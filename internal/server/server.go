@@ -1,135 +1,252 @@
-// Package server hosts the commander web renderer's backend. It serves the
-// embedded SPA and reverse-proxies Connect RPC calls to the daemon.
+// Package server is commander-web's HTTP side: it serves the page, passes
+// the page's WebSocket on to commanderd (one port to reach, the daemon's
+// own staying on the loopback interface), and serves files' bytes for the
+// page's pictures, PDFs and downloads, reading them from the daemon as a
+// client of its own.
+//
+// Security (tokens, host names, TLS) is pinned for later: anyone who reaches
+// the server reaches the daemon.
 package server
 
 import (
-	"embed"
+	"context"
 	"encoding/json"
+	"errors"
+	"fmt"
+	"io"
 	"io/fs"
+	"mime"
 	"net/http"
 	"net/http/httputil"
 	"net/url"
+	"path"
+	"strconv"
 	"strings"
 	"sync/atomic"
+	"time"
 
-	"github.com/codemodify/commanderd/pkg/columns"
-	"github.com/codemodify/commanderd/pkg/icons"
+	api "github.com/codemodify/commander/commanderapi"
+	"github.com/codemodify/commander/pkg/columns"
+	"github.com/codemodify/commander/pkg/icons"
+	httpserver "goframework.io/networking-http-server"
+	client "goframework.io/app-plugin/client"
 )
 
-// Handler builds the web renderer's HTTP handler.
-//
-// spa is the embedded SPA filesystem (must contain index.html). daemonAddr
-// is the initial commanderd address, e.g. "127.0.0.1:50000"; the SPA can
-// retarget the proxy at runtime via POST /api/daemon.
-func Handler(spa embed.FS, daemonAddr string) (http.Handler, error) {
-	target, err := parseDaemon(daemonAddr)
+// Config is what the server needs.
+type Config struct {
+	// Daemon is commanderd's clients' WebSocket: "ws://127.0.0.1:50000/clients".
+	Daemon string
+	// Page is the page's files (frontend.Files).
+	Page fs.FS
+	// Log hears what goes wrong.
+	Log func(format string, v ...any)
+}
+
+// anyToken is what the server presents to commanderd, which checks none.
+const anyToken = "none"
+
+// Server is the handler, and its connection to the daemon for files.
+type Server struct {
+	config  Config
+	handler http.Handler
+	daemon  atomic.Pointer[client.Connection]
+}
+
+// New returns the server; Connect makes its connection to the daemon.
+func New(config Config) (*Server, error) {
+	target, err := url.Parse(config.Daemon)
+	if err != nil || (target.Scheme != "ws" && target.Scheme != "wss") {
+		return nil, fmt.Errorf("the daemon's address %q is not a ws:// or wss:// URL", config.Daemon)
+	}
+	index, err := fs.ReadFile(config.Page, "index.html")
 	if err != nil {
 		return nil, err
 	}
-	var current atomic.Pointer[url.URL]
-	current.Store(target)
+	thisRef := &Server{config: config}
 
-	proxy := &httputil.ReverseProxy{
-		Director: func(req *http.Request) {
-			u := current.Load()
-			req.URL.Scheme = u.Scheme
-			req.URL.Host = u.Host
-			req.Host = u.Host
+	mux := httpserver.NewMux(httpserver.Recover(nil))
+	mux.HandleFunc("GET /{$}", func(w http.ResponseWriter, r *http.Request) {
+		w.Header().Set("Content-Type", "text/html; charset=utf-8")
+		w.Header().Set("Cache-Control", "no-store")
+		w.Write(index)
+	})
+	files := http.FileServerFS(config.Page)
+	for _, pattern := range []string{"GET /app.js", "GET /app.js.map", "GET /vendor/", "GET /fonts/"} {
+		mux.Handle(pattern, files)
+	}
+	sprite := []byte(icons.Sprite())
+	mux.HandleFunc("GET /icons.sprite.svg", func(w http.ResponseWriter, _ *http.Request) {
+		w.Header().Set("Content-Type", "image/svg+xml")
+		w.Write(sprite)
+	})
+	logo := icons.ReadPNG("logo")
+	for _, pattern := range []string{"GET /logo.png", "GET /favicon.ico"} {
+		mux.HandleFunc(pattern, func(w http.ResponseWriter, _ *http.Request) {
+			w.Header().Set("Content-Type", "image/png")
+			w.Write(logo)
+		})
+	}
+	mux.HandleFunc("GET /columns.json", func(w http.ResponseWriter, _ *http.Request) {
+		w.Header().Set("Content-Type", "application/json")
+		json.NewEncoder(w).Encode(columns.Default)
+	})
+	mux.Handle("/clients", thisRef.proxy(target))
+	mux.HandleFunc("GET /files", thisRef.serveFile)
+	thisRef.handler = mux
+	return thisRef, nil
+}
+
+// ServeHTTP serves a request.
+func (thisRef *Server) ServeHTTP(w http.ResponseWriter, r *http.Request) {
+	thisRef.handler.ServeHTTP(w, r)
+}
+
+// Connect connects to the daemon as a client, again whenever the connection
+// ends, until ctx ends; it does not wait for the first connection.
+func (thisRef *Server) Connect(ctx context.Context) {
+	go func() {
+		for ctx.Err() == nil {
+			// commanderd lets everyone in (security is pinned), but
+			// goframework's client will not connect without a token:
+			// commander's goframework-gaps.md #40
+			connection, err := client.Connect(ctx, client.Options{Address: thisRef.config.Daemon, Name: "web-server", Version: "0.1.0-dev", Token: anyToken})
+			{
+				if err == nil {
+					thisRef.daemon.Store(connection)
+					select {
+					case <-connection.Done():
+					case <-ctx.Done():
+					}
+					thisRef.daemon.Store(nil)
+					connection.Close()
+					continue
+				}
+			}
+			thisRef.config.Log("connecting to commanderd: %v", err)
+			select {
+			case <-ctx.Done():
+			case <-time.After(5 * time.Second):
+			}
+		}
+	}()
+}
+
+// proxy passes the page's WebSocket on to the daemon, as a client that is no
+// browser (no Origin): the daemon lists no origins to check it against.
+func (thisRef *Server) proxy(target *url.URL) http.Handler {
+	upstream := *target
+	upstream.Scheme = map[string]string{"ws": "http", "wss": "https"}[target.Scheme]
+	return &httputil.ReverseProxy{
+		Rewrite: func(request *httputil.ProxyRequest) {
+			request.Out.URL.Scheme, request.Out.URL.Host, request.Out.URL.Path = upstream.Scheme, upstream.Host, upstream.Path
+			request.Out.URL.RawPath = ""
+			request.Out.Host = upstream.Host
+			request.Out.Header.Del("Origin")
+		},
+		FlushInterval: -1,
+		ErrorHandler: func(w http.ResponseWriter, _ *http.Request, err error) {
+			thisRef.config.Log("passing a page's connection on to commanderd: %v", err)
+			http.Error(w, "commanderd cannot be reached", http.StatusBadGateway)
 		},
 	}
-
-	staticFS, err := fs.Sub(spa, "frontend")
-	if err != nil {
-		return nil, err
-	}
-
-	mux := http.NewServeMux()
-	mux.Handle("/commander.v1.Commander/", proxy)
-	// Terminal WebSocket: httputil.ReverseProxy transparently upgrades
-	// HTTP/1.1 Upgrade requests (Go >= 1.12), so the browser's native
-	// WebSocket talks straight to the daemon through this proxy.
-	mux.Handle("/ws/", proxy)
-	mux.HandleFunc("/api/daemon", func(w http.ResponseWriter, r *http.Request) {
-		switch r.Method {
-		case http.MethodGet:
-			w.Header().Set("Content-Type", "application/json")
-			_ = json.NewEncoder(w).Encode(map[string]string{"addr": current.Load().Host})
-		case http.MethodPost:
-			var body struct{ Addr string }
-			if err := json.NewDecoder(r.Body).Decode(&body); err != nil {
-				http.Error(w, err.Error(), http.StatusBadRequest)
-				return
-			}
-			next, err := parseDaemon(body.Addr)
-			if err != nil {
-				http.Error(w, err.Error(), http.StatusBadRequest)
-				return
-			}
-			current.Store(next)
-			w.Header().Set("Content-Type", "application/json")
-			_ = json.NewEncoder(w).Encode(map[string]string{"addr": next.Host})
-		default:
-			http.Error(w, "method not allowed", http.StatusMethodNotAllowed)
-		}
-	})
-	mux.HandleFunc("/columns.json", func(w http.ResponseWriter, _ *http.Request) {
-		w.Header().Set("Content-Type", "application/json")
-		_ = json.NewEncoder(w).Encode(columns.Default)
-	})
-	// Serve the shared icon sprite. Renderers pull the exact same glyphs the
-	// Fyne side consumes through `icons.<Name>`.
-	spriteBytes := []byte(icons.Sprite())
-	mux.HandleFunc("/icons.sprite.svg", func(w http.ResponseWriter, _ *http.Request) {
-		w.Header().Set("Content-Type", "image/svg+xml")
-		w.Header().Set("Cache-Control", "no-cache")
-		_, _ = w.Write(spriteBytes)
-	})
-	mux.Handle("/", spaHandler(staticFS))
-	return mux, nil
 }
 
-func parseDaemon(addr string) (*url.URL, error) {
-	addr = strings.TrimSpace(addr)
-	if addr == "" {
-		return nil, &url.Error{Op: "parse", URL: addr, Err: errEmptyAddr}
+// serveFile serves a file's bytes from the daemon: /files?place=<the Place as
+// JSON>, a single byte range when asked; &download=1 as an attachment.
+func (thisRef *Server) serveFile(w http.ResponseWriter, r *http.Request) {
+	connection := thisRef.daemon.Load()
+	if connection == nil {
+		http.Error(w, "commanderd cannot be reached", http.StatusServiceUnavailable)
+		return
 	}
-	if !strings.Contains(addr, "://") {
-		addr = "http://" + addr
+	var place api.Place
+	if err := json.Unmarshal([]byte(r.URL.Query().Get("place")), &place); err != nil || place.Path == "" && place.Archive == "" {
+		http.Error(w, "place: a commanderapi.Place as JSON", http.StatusBadRequest)
+		return
 	}
-	u, err := url.Parse(addr)
+	files := api.NewFiles(connection)
+	entry, err := files.Stat(r.Context(), place)
 	if err != nil {
-		return nil, err
+		http.Error(w, err.Error(), http.StatusNotFound)
+		return
 	}
-	if u.Host == "" {
-		return nil, &url.Error{Op: "parse", URL: addr, Err: errEmptyAddr}
+	if entry.Kind == api.FolderKind {
+		http.Error(w, "a folder", http.StatusBadRequest)
+		return
 	}
-	if u.Scheme == "" {
-		u.Scheme = "http"
+	offset, length, ranged, ok := byteRange(r.Header.Get("Range"), entry.Size)
+	if !ok {
+		w.Header().Set("Content-Range", "bytes */"+strconv.FormatInt(entry.Size, 10))
+		http.Error(w, "range not satisfiable", http.StatusRequestedRangeNotSatisfiable)
+		return
 	}
-	return u, nil
+	reader, err := files.Read(r.Context(), api.ReadRequest{Place: place, Offset: offset, Limit: length})
+	if err != nil {
+		http.Error(w, err.Error(), http.StatusBadGateway)
+		return
+	}
+	defer reader.Close()
+	header := w.Header()
+	header.Set("Accept-Ranges", "bytes")
+	header.Set("Content-Type", contentType(entry.Name))
+	header.Set("X-Content-Type-Options", "nosniff")
+	header.Set("Content-Security-Policy", "sandbox") // a served HTML or SVG runs nothing
+	if !entry.Modified.IsZero() {
+		header.Set("Last-Modified", entry.Modified.UTC().Format(http.TimeFormat))
+	}
+	if r.URL.Query().Get("download") != "" {
+		header.Set("Content-Disposition", mime.FormatMediaType("attachment", map[string]string{"filename": entry.Name}))
+	}
+	header.Set("Content-Length", strconv.FormatInt(length, 10))
+	if ranged {
+		header.Set("Content-Range", fmt.Sprintf("bytes %d-%d/%d", offset, offset+length-1, entry.Size))
+		w.WriteHeader(http.StatusPartialContent)
+	}
+	if _, err := io.Copy(w, reader); err != nil && !errors.Is(err, context.Canceled) {
+		thisRef.config.Log("serving %s: %v", entry.Name, err)
+	}
 }
 
-var errEmptyAddr = &simpleErr{"empty daemon address"}
-
-type simpleErr struct{ s string }
-
-func (e *simpleErr) Error() string { return e.s }
-
-// spaHandler serves static assets, falling back to index.html for unknown
-// paths — the minimal SPA routing.
-func spaHandler(f fs.FS) http.Handler {
-	fileServer := http.FileServer(http.FS(f))
-	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		// If the requested path exists in the fs, serve it; otherwise fall back.
-		p := strings.TrimPrefix(r.URL.Path, "/")
-		if p == "" {
-			p = "index.html"
+// byteRange reads a single "bytes=a-b" range of a file of size: the offset
+// and length to read, whether a range was asked, and false when it cannot be
+// served. Several ranges are served whole.
+func byteRange(header string, size int64) (offset, length int64, ranged, ok bool) {
+	spec, found := strings.CutPrefix(header, "bytes=")
+	if !found || strings.Contains(spec, ",") {
+		return 0, size, false, true
+	}
+	first, last, found := strings.Cut(spec, "-")
+	if !found {
+		return 0, size, false, true
+	}
+	switch {
+	case first == "": // the last N bytes
+		count, err := strconv.ParseInt(last, 10, 64)
+		if err != nil || count <= 0 {
+			return 0, 0, false, false
 		}
-		if _, err := fs.Stat(f, p); err == nil {
-			fileServer.ServeHTTP(w, r)
-			return
+		count = min(count, size)
+		return size - count, count, true, true
+	default:
+		start, err := strconv.ParseInt(first, 10, 64)
+		if err != nil || start < 0 || start >= size {
+			return 0, 0, false, false
 		}
-		// Fallback to index.
-		http.ServeFileFS(w, r, f, "index.html")
-	})
+		end := size - 1
+		if last != "" {
+			if end, err = strconv.ParseInt(last, 10, 64); err != nil || end < start {
+				return 0, 0, false, false
+			}
+			end = min(end, size-1)
+		}
+		return start, end - start + 1, true, true
+	}
+}
+
+// contentType is a file's media type by its extension.
+func contentType(name string) string {
+	if found := mime.TypeByExtension(strings.ToLower(path.Ext(name))); found != "" {
+		return found
+	}
+	return "application/octet-stream"
 }

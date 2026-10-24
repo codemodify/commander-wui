@@ -1,65 +1,104 @@
-// commander-web is the browser renderer for commander. It dials commanderd
-// at --daemon and serves a tiny SPA plus a reverse proxy to the daemon.
+// Command commander-web is commander's web renderer: it serves the page,
+// which shows commanderd's workspace in a browser, on the loopback
+// interface by default, and passes the page's connection on to commanderd.
+//
+// commander-web.json in the user's config folder for "commander"
+// (goframework.io/vfs-source-disk's UserPlaces) configures it (Config), the
+// environment's COMMANDER_WEB_* override that.
 package main
 
 import (
 	"context"
-	"flag"
-	"log"
+	"errors"
+	"fmt"
 	"net"
 	"net/http"
 	"os"
-	"os/signal"
-	"syscall"
+	"path/filepath"
 	"time"
 
-	web "github.com/codemodify/commander-web/internal"
-	webserver "github.com/codemodify/commander-web/internal/server"
-	"github.com/codemodify/commanderd/pkg/client"
+	"github.com/codemodify/commander-web/internal/frontend"
+	"github.com/codemodify/commander-web/internal/server"
+	app "goframework.io/app-as-service"
+	config "goframework.io/config-json"
+	source "goframework.io/config-source-file"
+	logconfig "goframework.io/logging-config"
+	disk "goframework.io/vfs-source-disk"
 )
 
+// Version is commander-web's version.
+const Version = "0.1.0-dev"
+
+// Config is commander-web.json.
+type Config struct {
+	// Listen is where the page is served: "127.0.0.1:50001" by default.
+	Listen string `json:"listen,omitempty"`
+	// Daemon is commanderd's clients' WebSocket: "ws://127.0.0.1:50000/clients".
+	Daemon string `json:"daemon,omitempty"`
+}
+
 func main() {
-	var (
-		bind   string
-		daemon string
-	)
-	flag.StringVar(&bind, "bind", "127.0.0.1:50001", "host:port to serve the web UI on")
-	flag.StringVar(&daemon, "daemon", "127.0.0.1:50000", "commanderd address (host:port)")
-	flag.Parse()
-
-	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
-	defer stop()
-
-	c, err := client.Dial(ctx, client.Config{Addr: daemon})
+	places, err := disk.UserPlaces("commander")
 	if err != nil {
-		log.Fatalf("commander-web: dial %s: %v", daemon, err)
+		fail(err)
+	}
+	var settings Config
+	if _, err := config.Load(&settings,
+		source.Open(filepath.Join(places.Config, "commander-web.json")),
+		source.Environment("COMMANDER_WEB"),
+	); err != nil {
+		fail(err)
+	}
+	if settings.Listen == "" {
+		settings.Listen = "127.0.0.1:50001"
+	}
+	if settings.Daemon == "" {
+		settings.Daemon = "ws://127.0.0.1:50000/clients"
 	}
 
-	h, err := webserver.Handler(web.SPA, c.Addr)
-	if err != nil {
-		log.Fatal(err)
-	}
+	var listener net.Listener
+	var httpServer *http.Server
+	stopConnecting := func() {}
+	app.Run(app.App[Config]{
+		Name:    "commander-web",
+		Version: Version,
+		Config:  settings,
+		Logging: logconfig.Config{Level: logconfig.Info},
+		Start: func(ctx context.Context, a *app.Context[Config]) error {
+			settings := a.Config()
+			web, err := server.New(server.Config{
+				Daemon: settings.Daemon,
+				Page: frontend.Files,
+				Log:  a.Log.Warningf,
+			})
+			if err != nil {
+				return err
+			}
+			connecting, cancel := context.WithCancel(context.Background())
+			stopConnecting = cancel
+			web.Connect(connecting)
+			listener, err = net.Listen("tcp", settings.Listen)
+			if err != nil {
+				cancel()
+				return err
+			}
+			httpServer = &http.Server{Handler: web, ReadHeaderTimeout: 10 * time.Second}
+			go func() {
+				if err := httpServer.Serve(listener); err != nil && !errors.Is(err, http.ErrServerClosed) {
+					a.Log.Errorf("serving: %v", err)
+				}
+			}()
+			a.Log.Infof("serving the page at http://%s/, commanderd at %s", listener.Addr(), settings.Daemon)
+			return nil
+		},
+		Stop: func(ctx context.Context, a *app.Context[Config]) error {
+			stopConnecting()
+			return httpServer.Shutdown(ctx)
+		},
+	})
+}
 
-	ln, err := net.Listen("tcp", bind)
-	if err != nil {
-		log.Fatal(err)
-	}
-	srv := &http.Server{
-		Handler:           h,
-		ReadHeaderTimeout: 5 * time.Second,
-	}
-	log.Printf("commander-web: http://%s (daemon=%s)", ln.Addr(), c.Addr)
-
-	errCh := make(chan error, 1)
-	go func() { errCh <- srv.Serve(ln) }()
-	select {
-	case <-ctx.Done():
-		shutCtx, cancel := context.WithTimeout(context.Background(), 3*time.Second)
-		defer cancel()
-		_ = srv.Shutdown(shutCtx)
-	case err := <-errCh:
-		if err != http.ErrServerClosed {
-			log.Fatal(err)
-		}
-	}
+func fail(err error) {
+	fmt.Fprintln(os.Stderr, "commander-web:", err)
+	os.Exit(1)
 }
