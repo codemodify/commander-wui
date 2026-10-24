@@ -11,8 +11,9 @@ commander-gui, the terminal UI commander-tui.
 
 # layout
 - `web/`: the page in TypeScript (`src/`: `panes/`, `features/`, the
-  workspace mirror; `commanderapi.ts` generated from commander's Go API),
-  bundled by `web/build.sh` (tsc and esbuild) into `internal/frontend`
+  workspace mirror; `commanderapi.ts` generated from commander's Go API,
+  its events' names and payloads included), bundled by `web/build.sh` (tsc
+  and esbuild) into `internal/frontend`
 - `internal/server`: the Go server, on goframework's networking-http-server
 - `main.go`: `commander-wui.json` in the user's config folder for
   "commander" configures it (`listen`, `daemon`), `COMMANDER_WUI_*` in the
@@ -25,6 +26,9 @@ Until goframework v0.0.5 is published, against the workspace at
 ```sh
 python3 ~/go/src/goframework.io/tools/app-workspace.py .   # writes go.work (ignored by git)
 go work use ../commander
+(cd ../commander/commanderapi && GOPROXY=off go run goframework.io/app-plugin/stub \
+	-typescript ../../commander-wui/web/src/commanderapi.ts -events Jobs=JobsEvents \
+	Workspace Files Jobs Terminals Connections Desktop Daemon)  # after changing the API
 (cd web && ./build.sh)                                      # after changing the page
 GOPROXY=off go build -o bin/ .
 ```

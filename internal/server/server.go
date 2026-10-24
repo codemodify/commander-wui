@@ -28,8 +28,8 @@ import (
 	api "github.com/codemodify/commander/commanderapi"
 	"github.com/codemodify/commander/pkg/columns"
 	"github.com/codemodify/commander/pkg/icons"
-	httpserver "goframework.io/networking-http-server"
 	client "goframework.io/app-plugin/client"
+	httpserver "goframework.io/networking-http-server"
 )
 
 // Config is what the server needs.
@@ -41,9 +41,6 @@ type Config struct {
 	// Log hears what goes wrong.
 	Log func(format string, v ...any)
 }
-
-// anyToken is what the server presents to commanderd, which checks none.
-const anyToken = "none"
 
 // Server is the handler, and its connection to the daemon for files.
 type Server struct {
@@ -106,10 +103,8 @@ func (thisRef *Server) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 func (thisRef *Server) Connect(ctx context.Context) {
 	go func() {
 		for ctx.Err() == nil {
-			// commanderd lets everyone in (security is pinned), but
-			// goframework's client will not connect without a token:
-			// commander's goframework-gaps.md #40
-			connection, err := client.Connect(ctx, client.Options{Address: thisRef.config.Daemon, Name: "web-server", Version: "0.1.0-dev", Token: anyToken})
+			// no token: commanderd lets everyone in (security is pinned)
+			connection, err := client.Connect(ctx, client.Options{Address: thisRef.config.Daemon, Name: "web-server", Version: "0.1.0-dev"})
 			{
 				if err == nil {
 					thisRef.daemon.Store(connection)

@@ -117,6 +117,12 @@ export interface Field {
 	help?: string;
 }
 
+export interface FileProgress {
+	path: string;
+	done: number;
+	size: number;
+}
+
 export interface Found {
 	path: string;
 	entry: Entry;
@@ -155,6 +161,17 @@ export interface Job {
 export interface JobControl {
 	id: string;
 	action: string;
+}
+
+export interface JobProgress {
+	id: string;
+	filesDone: number;
+	filesTotal: number;
+	bytesDone: number;
+	bytesTotal: number;
+	rate: number;
+	left?: number;
+	current?: FileProgress[] | null;
 }
 
 export interface JobRequest {
@@ -528,6 +545,20 @@ export function newDaemon(caller: Caller): Daemon {
 		Info: (options?: CallOptions) => caller.call(DaemonAPI + ".Info", {}, "value", options) as Promise<DaemonInfo>,
 		Stop: (options?: CallOptions) => caller.call(DaemonAPI + ".Stop", {}, "none", options) as Promise<void>,
 	};
+}
+
+// The events Jobs's side publishes.
+export const ProgressEvent = "commander.progress";
+
+// JobsEvents are the events Jobs's side publishes, each name to its payload's type.
+export interface JobsEvents {
+	"commander.progress": JobProgress[] | null;
+}
+
+// jobsEvents makes connect's events option from handlers of Jobs's events, each
+// typed by its payload.
+export function jobsEvents(handlers: { [Name in keyof JobsEvents]?: (payload: JobsEvents[Name]) => unknown }): Record<string, (payload: unknown) => unknown> {
+	return handlers as Record<string, (payload: unknown) => unknown>;
 }
 
 // WorkspaceImplementation is Workspace as a client implements it, to offer it.

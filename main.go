@@ -68,8 +68,8 @@ func main() {
 			settings := a.Config()
 			web, err := server.New(server.Config{
 				Daemon: settings.Daemon,
-				Page: frontend.Files,
-				Log:  a.Log.Warningf,
+				Page:   frontend.Files,
+				Log:    a.Log.Warningf,
 			})
 			if err != nil {
 				return err

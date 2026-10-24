@@ -1,8 +1,7 @@
 // What the jobs' dialogs show of a job: its verb and icon, its phase, which
 // jobs the queue lists, and a running job's progress as text. No DOM here.
 
-import type { Job } from "../commanderapi.ts";
-import type { JobProgress } from "../events.ts";
+import type { Job, JobProgress } from "../commanderapi.ts";
 import { baseName, duration, humanSize, percent, rate } from "./format.ts";
 
 /** The phases a job ends in. */

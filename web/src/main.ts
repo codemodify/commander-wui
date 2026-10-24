@@ -3,8 +3,7 @@
 // workspace, and shows it. The page's parts each get the App.
 
 import { connect } from "app-client-typescript";
-import { newConnections, newDaemon, newDesktop, newFiles, newJobs, newTerminals, newWorkspace } from "./commanderapi.ts";
-import { ProgressEvent, type JobProgress } from "./events.ts";
+import { jobsEvents, newConnections, newDaemon, newDesktop, newFiles, newJobs, newTerminals, newWorkspace, ProgressEvent } from "./commanderapi.ts";
 import { Progress, Views, type App } from "./app.ts";
 import { Workspace } from "./workspace.ts";
 import { wireCloseButtons } from "./dialogs.ts";
@@ -33,7 +32,7 @@ async function main(): Promise<void> {
 		name: "web",
 		version: Version,
 		reconnect: true,
-		events: { [ProgressEvent]: (payload) => progress.update(payload as JobProgress[] | null) },
+		events: jobsEvents({ [ProgressEvent]: (payload) => progress.update(payload) }),
 		onConnected: () => {
 			setStatus("connected", "Connected to commanderd");
 			workspace?.attach();

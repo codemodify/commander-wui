@@ -81,7 +81,9 @@ export class Actions {
 			}
 			return;
 		}
-		if (places.onDisk(place) && isArchive(item.entry.name, await this.shared.archives())) {
+		// an archive opens as a folder wherever it lies, on the disk or on a
+		// connection (not yet inside another archive: a place names one)
+		if (!place.archive && isArchive(item.entry.name, await this.shared.archives())) {
 			return this.navigate(id, { connection: place.connection, archive: place.path, path: "" });
 		}
 		this.openFile(id, place);
@@ -397,7 +399,7 @@ export class Actions {
 		const one = items.length === 1;
 		const readOnly = pane.readOnly();
 		const place = pane.placeOf(item);
-		const archive = one && !item.folder && places.onDisk(place) && this.archiveNow(item.entry.name);
+		const archive = one && !item.folder && !place.archive && this.archiveNow(item.entry.name);
 		const clipboard = this.app.workspace.state?.clipboard?.places ?? [];
 		const there = other(id);
 		const menu: MenuItem[] = [

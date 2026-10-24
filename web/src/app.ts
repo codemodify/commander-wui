@@ -5,10 +5,9 @@
 
 import type { Connection } from "app-client-typescript";
 import type {
-	Connections, Daemon, Desktop, Files, Jobs, Place, Terminals,
+	Connections, Daemon, Desktop, Files, JobProgress, Jobs, Place, Terminals,
 } from "./commanderapi.ts";
 import type { Workspace } from "./workspace.ts";
-import type { JobProgress } from "./events.ts";
 
 export interface APIs {
 	files: Files;
