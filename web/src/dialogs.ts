@@ -1,0 +1,101 @@
+// The page's small modal dialogs (info, confirm, input), as promises over
+// the <dialog> elements index.html holds, and the close-X every dialog's
+// header has.
+
+function element<T extends HTMLElement>(id: string): T {
+	const found = document.getElementById(id);
+	if (!found) throw new Error(`index.html has no #${id}`);
+	return found as T;
+}
+
+/** wireCloseButtons makes every dialog header's X close its dialog, as Esc does. */
+export function wireCloseButtons(): void {
+	document.addEventListener("click", (event) => {
+		const x = (event.target as Element | null)?.closest?.(".dlg-x");
+		x?.closest("dialog")?.close();
+	});
+}
+
+/** info shows a message until the person closes it. */
+export function info(message: string): Promise<void> {
+	const dialog = element<HTMLDialogElement>("info-dialog");
+	element("info-body").textContent = message;
+	return new Promise((resolve) => {
+		const done = () => {
+			dialog.removeEventListener("close", done);
+			resolve();
+		};
+		dialog.addEventListener("close", done);
+		element<HTMLButtonElement>("info-close").onclick = () => dialog.close();
+		dialog.showModal();
+	});
+}
+
+/** confirm asks a yes or no question: true for OK. */
+export function confirm(message: string): Promise<boolean> {
+	const dialog = element<HTMLDialogElement>("confirm-dialog");
+	element("confirm-body").textContent = message;
+	return new Promise((resolve) => {
+		let answer = false;
+		const done = () => {
+			dialog.removeEventListener("close", done);
+			resolve(answer);
+		};
+		dialog.addEventListener("close", done);
+		element<HTMLButtonElement>("confirm-ok").onclick = () => {
+			answer = true;
+			dialog.close();
+		};
+		element<HTMLButtonElement>("confirm-cancel").onclick = () => dialog.close();
+		dialog.showModal();
+		element<HTMLButtonElement>("confirm-ok").focus();
+	});
+}
+
+export interface InputOptions {
+	/** message is a line above the field. */
+	message?: string;
+	/** secret masks what is typed, and keeps it as typed (no trimming). */
+	secret?: boolean;
+}
+
+/** input asks for a line of text: what was typed (trimmed unless secret), or null when cancelled or empty. */
+export function input(title: string, initial = "", options: InputOptions = {}): Promise<string | null> {
+	const dialog = element<HTMLDialogElement>("input-dialog");
+	const form = element<HTMLFormElement>("input-form");
+	const field = element<HTMLInputElement>("input-field");
+	const message = element("input-message");
+	element("input-title").textContent = title;
+	message.textContent = options.message ?? "";
+	message.hidden = !options.message;
+	field.type = options.secret ? "password" : "text";
+	field.value = initial;
+	return new Promise((resolve) => {
+		let answer: string | null = null;
+		const done = () => {
+			dialog.removeEventListener("close", done);
+			form.onsubmit = null;
+			field.type = "text";
+			resolve(answer);
+		};
+		dialog.addEventListener("close", done);
+		form.onsubmit = (event) => {
+			event.preventDefault();
+			const value = options.secret ? field.value : field.value.trim();
+			answer = value === "" ? null : value;
+			dialog.close();
+		};
+		element<HTMLButtonElement>("input-cancel").onclick = () => dialog.close();
+		dialog.showModal();
+		field.focus();
+		// a name's base selected, its extension not, as file managers do
+		const dot = initial.lastIndexOf(".");
+		field.setSelectionRange(0, dot > 0 ? dot : initial.length);
+	});
+}
+
+/** failed shows an error a call returned. */
+export function failed(what: string, error: unknown): Promise<void> {
+	const message = error instanceof Error ? error.message : String(error);
+	return info(`${what}: ${message}`);
+}

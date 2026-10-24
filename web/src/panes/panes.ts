@@ -1,0 +1,140 @@
+// The two panes: their tabs, path rows, toolbars and file lists, the stash
+// in the header, the footer's shortcuts, and the page's keys. initPanes
+// makes them and follows the workspace.
+
+import { panes as paneIDs, type App, type PaneID } from "../app.ts";
+import type { SourceDescription } from "../commanderapi.ts";
+import { Actions } from "./actions.ts";
+import { Chrome } from "./chrome.ts";
+import { buildFooter } from "./footer.ts";
+import { wireKeys } from "./keys.ts";
+import { wireMenu } from "./menu.ts";
+import { PaneView } from "./pane.ts";
+import { archiveExtensions } from "./rules.ts";
+import { DefaultColumns, type Column, type Shared } from "./shared.ts";
+import { Stash } from "./stash.ts";
+
+export function initPanes(app: App): void {
+	wireMenu();
+	const views = new Map<PaneID, PaneView>();
+	const chromes = new Map<PaneID, Chrome>();
+	let pending: PaneID | null = null;
+	let os = "";
+	let archives: Promise<string[]> | null = null;
+
+	const shared: Shared = {
+		app,
+		columns: DefaultColumns,
+		activePane: () => pending ?? ((app.workspace.state?.activePane as PaneID) || "left"),
+		activate: (pane) => {
+			if (shared.activePane() === pane) return;
+			// the keys go to the pane asked for at once; the workspace says so a moment later
+			pending = pane;
+			renderActive();
+			app.workspace.apply({ activatePane: pane }).catch((error) => {
+				pending = null;
+				renderActive();
+				console.warn("activate pane:", error);
+			});
+		},
+		pane: (id) => views.get(id)!,
+		archives: () => {
+			archives ??= (app.hooks.sources?.() ?? Promise.resolve([] as SourceDescription[])).then(archiveExtensions, (error) => {
+				archives = null;
+				console.warn("sources:", error);
+				return [];
+			});
+			return archives;
+		},
+		os: () => os,
+	};
+
+	// the sources, once per connection, unless the features' part offers them
+	let sources: Promise<SourceDescription[]> | null = null;
+	app.hooks.sources ??= () => {
+		sources ??= app.api.connections.Sources().then((found) => found ?? [], (error) => {
+			sources = null;
+			throw error;
+		});
+		return sources;
+	};
+
+	const actions = new Actions(shared);
+	for (const id of paneIDs) {
+		const view = new PaneView(id, shared);
+		views.set(id, view);
+		chromes.set(id, new Chrome(shared, actions, view));
+	}
+	const stash = new Stash(app);
+	const active = () => shared.activePane();
+	buildFooter([
+		["F1", "Props", () => void actions.properties(active())],
+		["F2", "Rename", () => void actions.rename(active())],
+		["F3", "View", () => actions.view(active())],
+		["F4", "Edit", () => actions.edit(active())],
+		["F5", "Copy", () => void actions.transfer(active(), "copy")],
+		["F6", "Move", () => void actions.transfer(active(), "move")],
+		["F7", "MkDir", () => void actions.make(active(), "folder")],
+		["F8", "Delete", () => void actions.remove(active(), shared.pane(active()).targets())],
+		["F9", "Ops Q", () => app.hooks.showJobs?.()],
+		["F10", "Sync Jobs", () => app.hooks.showPairings?.()],
+	]);
+	wireKeys(shared, actions, (id) => chromes.get(id)!);
+
+	function renderActive(): void {
+		for (const id of paneIDs) views.get(id)!.el.section.classList.toggle("active", shared.activePane() === id);
+	}
+
+	function syncPane(id: PaneID): void {
+		views.get(id)!.sync();
+		chromes.get(id)!.render();
+	}
+
+	app.hooks.refreshPane = (pane) => views.get(pane as PaneID)?.refresh();
+	app.hooks.focusPane = (pane) => {
+		const id = pane as PaneID;
+		if (!views.has(id)) return;
+		shared.activate(id);
+		if (app.workspace.activeTab(id)?.kind === "terminal") app.hooks.focusTerminal?.(id);
+		else (document.activeElement as HTMLElement | null)?.blur?.();
+	};
+
+	app.workspace.listen((changed) => {
+		if (changed.whole) {
+			archives = null;
+			sources = null;
+		}
+		if (changed.whole || changed.activePane) {
+			pending = null;
+			renderActive();
+		}
+		if (changed.whole || changed.tabs.size > 0 || changed.panes.size > 0 || changed.clipboard) {
+			for (const id of paneIDs) syncPane(id);
+		}
+		if (changed.whole || changed.stash) stash.render();
+	});
+
+	void loadColumns().then((columns) => {
+		shared.columns = columns;
+		for (const id of paneIDs) views.get(id)!.arrange(true);
+	});
+	app.api.daemon.Info().then((info) => {
+		os = info.os;
+		if (os === "windows") for (const id of paneIDs) chromes.get(id)!.render();
+	}, () => {});
+	stash.render();
+}
+
+/** loadColumns reads the column model the web server serves. */
+async function loadColumns(): Promise<Column[]> {
+	try {
+		const response = await fetch("/columns.json");
+		if (response.ok) {
+			const columns = (await response.json()) as Column[];
+			if (Array.isArray(columns) && columns.length) return columns;
+		}
+	} catch (error) {
+		console.warn("columns:", error);
+	}
+	return DefaultColumns;
+}

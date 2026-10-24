@@ -1,2 +1,6 @@
 
 .gobuild*
+/go.work
+/go.work.sum
+/bin/
+/web/node_modules/

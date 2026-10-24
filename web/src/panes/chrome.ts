@@ -1,0 +1,616 @@
+// A pane's chrome: the tab strip, the path row, the toolbar, the filter
+// and search rows, the bookmarks and connections buttons, and the list's
+// mouse: clicks, menus, dragging entries out and dropping them in.
+
+import { other, type PaneID } from "../app.ts";
+import type { Place, Tab } from "../commanderapi.ts";
+import { failed, input } from "../dialogs.ts";
+import * as places from "../places.ts";
+import type { Actions } from "./actions.ts";
+import { tabTitle } from "./format.ts";
+import { glyph, separator, showMenu, showMenuBelow, type MenuItem } from "./menu.ts";
+import { confirmDrop } from "./opdialogs.ts";
+import type { PaneView } from "./pane.ts";
+import { expandHome, history, moveIndex } from "./rules.ts";
+import { apply, type Shared } from "./shared.ts";
+
+/** PathsType carries dragged entries: a JSON array of Places. */
+export const PathsType = "application/x-commander-paths";
+/** SourceType tells where they were dragged from: "list" or "stash". */
+export const SourceType = "application/x-commander-source";
+/** TabType carries a dragged tab's ID. */
+const TabType = "application/x-commander-tab";
+
+/** tabIcon is the icon of a tab's kind: a terminal, a connection's folder, an archive's, the disk's. */
+function tabIcon(tab: Tab): string {
+	if (tab.kind === "terminal") return tab.terminal?.host ? "icon-ssh" : "icon-terminal";
+	if (tab.place.archive) return "icon-pack";
+	if (tab.place.connection) return "icon-sftp";
+	return "icon-folder";
+}
+
+export class Chrome {
+	constructor(private shared: Shared, private actions: Actions, private pane: PaneView) {
+		this.wireTabs();
+		this.wirePathRow();
+		this.wireRows();
+		this.wireList();
+	}
+
+	private get app() {
+		return this.shared.app;
+	}
+
+	private get id(): PaneID {
+		return this.pane.id;
+	}
+
+	/** render draws the chrome from the workspace. */
+	render(): void {
+		this.renderTabs();
+		const tab = this.pane.folderTab();
+		if (!tab) return;
+		this.renderPath(tab);
+		this.renderToolbar(tab);
+		this.renderRows();
+	}
+
+	// --- tabs --------------------------------------------------------------
+
+	private renderTabs(): void {
+		const strip = this.pane.el.tabs;
+		const pane = this.app.workspace.pane(this.id);
+		let active: HTMLElement | null = null;
+		strip.replaceChildren(
+			...(pane?.tabs ?? []).map((id) => {
+				const tab = this.app.workspace.tab(id);
+				const element = document.createElement("div");
+				if (!tab) return element;
+				const shown = id === pane!.active;
+				element.className = "tab" + (shown ? " active" : "") + (tab.pinned ? " pinned" : "");
+				element.dataset.tab = id;
+				element.draggable = true;
+				if (shown) active = element;
+				if (tab.pinned) {
+					const pin = document.createElement("span");
+					pin.className = "pin-ind";
+					pin.title = "Pinned";
+					pin.textContent = "📌";
+					element.appendChild(pin);
+				}
+				const kind = document.createElement("span");
+				kind.className = "tab-icon";
+				kind.appendChild(glyph(tabIcon(tab)));
+				element.appendChild(kind);
+				const text = document.createElement("span");
+				text.className = "label";
+				text.textContent = tabTitle(tab);
+				element.title = tab.kind === "terminal" ? tabTitle(tab) : tab.display || tab.place.path;
+				element.appendChild(text);
+				if (!tab.pinned) {
+					const close = document.createElement("span");
+					close.className = "close";
+					close.title = "Close tab";
+					close.appendChild(glyph("icon-close"));
+					close.addEventListener("click", (event) => {
+						event.stopPropagation();
+						this.actions.closeTab(id);
+					});
+					element.appendChild(close);
+				}
+				return element;
+			}),
+		);
+		(active as HTMLElement | null)?.scrollIntoView({ inline: "nearest", block: "nearest" });
+		this.updateOverflow();
+	}
+
+	/** updateOverflow shows the "All tabs" button only when the tabs do not all fit. */
+	updateOverflow(): void {
+		const strip = this.pane.el.tabs;
+		this.pane.el.overflow.hidden = strip.scrollWidth - strip.clientWidth <= 1;
+	}
+
+	private tabMenu(tab: Tab, x: number, y: number): void {
+		const pane = this.app.workspace.pane(this.id);
+		const folder = tab.kind === "folder";
+		const bookmarked = folder && (this.app.workspace.state?.bookmarks ?? []).some((b) => places.same(b.place, tab.place));
+		const others = (pane?.tabs ?? []).filter((id) => id !== tab.id && !this.app.workspace.tab(id)?.pinned);
+		const there = other(this.id);
+		const items: MenuItem[] = [
+			{ label: "close", icon: "icon-close", disabled: !!tab.pinned, run: () => this.actions.closeTab(tab.id) },
+			{
+				label: "close others", icon: "icon-close", disabled: others.length === 0,
+				run: () => void apply(this.app, "Close tabs", ...others.map((id) => ({ closeTab: id }))),
+			},
+			separator,
+			{ label: tab.pinned ? "unpin" : "pin", emoji: "📌", run: () => void apply(this.app, "Pin", { setTab: { tab: tab.id, pinned: !tab.pinned } }) },
+			{
+				label: "rename", icon: "icon-edit",
+				run: async () => {
+					const title = await input("Tab title (empty: the folder's name)", tab.title ?? "");
+					await apply(this.app, "Rename tab", { setTab: { tab: tab.id, title: title ?? "" } });
+				},
+			},
+		];
+		if (folder) {
+			items.push({
+				label: "clone", icon: "icon-clone",
+				children: [
+					{ label: "tab here", icon: "icon-tab-new", run: () => void this.actions.newTab(this.id, tab.place) },
+					{ label: "tab there", icon: "icon-tab-new", run: () => void this.actions.newTab(there, tab.place) },
+				],
+			});
+		}
+		items.push({
+			label: "move to other pane", icon: "icon-arrow-" + (this.id === "left" ? "right" : "left"), disabled: (pane?.tabs.length ?? 0) <= 1,
+			run: () => void apply(this.app, "Move tab", { moveTab: { tab: tab.id, pane: there, index: -1 } }, { activateTab: tab.id }),
+		});
+		if (folder && !bookmarked) items.push({ label: "bookmark", icon: "icon-bookmarks", run: () => this.actions.bookmark(tab.place, tab.title || "") });
+		showMenu(x, y, items);
+	}
+
+	private wireTabs(): void {
+		const el = this.pane.el;
+		const strip = el.tabs;
+		strip.addEventListener("click", (event) => {
+			const element = (event.target as Element).closest<HTMLElement>(".tab");
+			const id = element?.dataset.tab;
+			if (!id) return;
+			this.shared.activate(this.id);
+			if (this.app.workspace.pane(this.id)?.active !== id) void apply(this.app, "Tab", { activateTab: id });
+		});
+		strip.addEventListener("contextmenu", (event) => {
+			const id = (event.target as Element).closest<HTMLElement>(".tab")?.dataset.tab;
+			const tab = id ? this.app.workspace.tab(id) : undefined;
+			if (!tab) return;
+			event.preventDefault();
+			this.tabMenu(tab, event.clientX, event.clientY);
+		});
+		// a vertical wheel scrolls the tabs sideways
+		strip.addEventListener("wheel", (event) => {
+			if (Math.abs(event.deltaY) < Math.abs(event.deltaX)) return;
+			strip.scrollLeft += event.deltaY;
+			event.preventDefault();
+		}, { passive: false });
+		new ResizeObserver(() => this.updateOverflow()).observe(strip);
+		// tabs dragged within the strip, or to the other pane's
+		strip.addEventListener("dragstart", (event) => {
+			const id = (event.target as Element).closest<HTMLElement>(".tab")?.dataset.tab;
+			if (!id || !event.dataTransfer) return;
+			event.dataTransfer.setData(TabType, id);
+			event.dataTransfer.effectAllowed = "move";
+		});
+		const row = strip.parentElement!;
+		row.addEventListener("dragover", (event) => {
+			if (!event.dataTransfer?.types.includes(TabType)) return;
+			event.preventDefault();
+			event.dataTransfer.dropEffect = "move";
+		});
+		row.addEventListener("drop", (event) => {
+			const id = event.dataTransfer?.getData(TabType);
+			if (!id) return;
+			event.preventDefault();
+			const tab = this.app.workspace.tab(id);
+			const pane = this.app.workspace.pane(this.id);
+			if (!tab || !pane) return;
+			const elements = [...strip.querySelectorAll<HTMLElement>(".tab")];
+			let drop = elements.findIndex((element) => {
+				const rect = element.getBoundingClientRect();
+				return event.clientX < rect.left + rect.width / 2;
+			});
+			if (drop < 0) drop = elements.length;
+			const same = tab.pane === this.id;
+			const index = moveIndex(same, same ? pane.tabs.indexOf(id) : -1, drop);
+			if (same && pane.tabs.indexOf(id) === index) return;
+			void apply(this.app, "Move tab", { moveTab: { tab: id, pane: this.id, index } }, { activateTab: id }, { activatePane: this.id });
+		});
+		el.overflow.addEventListener("click", (event) => {
+			event.stopPropagation();
+			const pane = this.app.workspace.pane(this.id);
+			const items: MenuItem[] = (pane?.tabs ?? []).map((id) => {
+				const tab = this.app.workspace.tab(id)!;
+				return {
+					label: tab ? tabTitle(tab) : id,
+					subtitle: tab?.kind === "folder" ? tab.display : undefined,
+					icon: tab ? tabIcon(tab) : "icon-folder",
+					run: () => {
+						this.shared.activate(this.id);
+						void apply(this.app, "Tab", { activateTab: id });
+					},
+				};
+			});
+			if (items.length === 0) items.push({ label: "(no tabs)", disabled: true });
+			showMenuBelow(el.overflow, items);
+		});
+		el.newTab.addEventListener("click", (event) => {
+			event.stopPropagation();
+			this.shared.activate(this.id);
+			void this.actions.newTab(this.id);
+		});
+		el.newTab.addEventListener("contextmenu", (event) => {
+			event.preventDefault();
+			event.stopPropagation();
+			this.shared.activate(this.id);
+			showMenuBelow(el.newTab, [
+				{ label: "file tab", icon: "icon-folder", run: () => void this.actions.newTab(this.id) },
+				{ label: "terminal tab", icon: "icon-terminal", run: () => this.actions.terminalTab(this.id) },
+			]);
+		});
+		el.connections.addEventListener("click", (event) => {
+			event.stopPropagation();
+			this.shared.activate(this.id);
+			this.app.hooks.showConnections?.(this.id, el.connections);
+		});
+		el.bookmarks.addEventListener("click", (event) => {
+			event.stopPropagation();
+			this.shared.activate(this.id);
+			this.bookmarksMenu();
+		});
+	}
+
+	private bookmarksMenu(): void {
+		const folder = this.pane.folder();
+		const bookmarks = this.app.workspace.state?.bookmarks ?? [];
+		const here = !!folder && bookmarks.some((bookmark) => places.same(bookmark.place, folder));
+		const items: MenuItem[] = [
+			{ label: "add", icon: "icon-folder-new", disabled: !folder || here, run: () => folder && this.actions.bookmark(folder, this.pane.folderTab()?.title ?? "") },
+			{ label: "remove", icon: "icon-trash", disabled: !folder || !here, run: () => folder && void apply(this.app, "Bookmark", { removeBookmark: folder }) },
+			separator,
+		];
+		if (bookmarks.length === 0) items.push({ label: "(no bookmarks)", disabled: true });
+		for (const bookmark of bookmarks) {
+			const shown = bookmark.display || bookmark.place.path;
+			items.push({
+				label: bookmark.name && bookmark.name !== shown && bookmark.name !== bookmark.place.path ? `${bookmark.name} — ${shown}` : shown,
+				icon: bookmark.place.connection ? "icon-globe" : bookmark.place.archive ? "icon-pack" : "icon-folder",
+				run: () => void this.actions.newTab(this.id, bookmark.place),
+				right: [{ icon: "icon-close", title: "Remove bookmark", run: () => void apply(this.app, "Bookmark", { removeBookmark: bookmark.place }) }],
+			});
+		}
+		showMenuBelow(this.pane.el.bookmarks, items);
+	}
+
+	// --- the path row ------------------------------------------------------
+
+	private renderPath(tab: Tab): void {
+		const el = this.pane.el;
+		const display = this.pane.display() || "—";
+		if (el.header.textContent !== display) {
+			el.header.textContent = display;
+			el.header.scrollLeft = el.header.scrollWidth;
+		}
+		const readOnly = this.pane.readOnly();
+		el.pathRow.classList.toggle("read-only", readOnly);
+		el.toolbar.classList.toggle("read-only", readOnly);
+		const at = tab.historyIndex ?? 0;
+		el.back.classList.toggle("nav-inactive", at <= 0);
+		el.forward.classList.toggle("nav-inactive", at >= (tab.history?.length ?? 0) - 1);
+		el.up.classList.toggle("nav-inactive", places.parent(tab.place) === null);
+	}
+
+	private historyMenu(anchor: HTMLElement, direction: "back" | "forward"): void {
+		const tab = this.pane.folderTab();
+		if (!tab) return;
+		const items: MenuItem[] = history(tab, direction).map((step) => ({
+			label: step.place.archive ? `${step.place.archive}:/${step.place.path}` : step.place.path || "/",
+			icon: step.place.archive ? "icon-pack" : "icon-folder",
+			run: () => this.actions.navigate(this.id, step.place),
+		}));
+		if (items.length === 0) items.push({ label: "(no entries)", disabled: true });
+		showMenuBelow(anchor, items);
+	}
+
+	private wirePathRow(): void {
+		const el = this.pane.el;
+		const gate = (button: HTMLElement, run: () => void) =>
+			button.addEventListener("click", () => {
+				if (!button.classList.contains("nav-inactive")) run();
+			});
+		gate(el.back, () => this.actions.back(this.id));
+		gate(el.forward, () => this.actions.forward(this.id));
+		gate(el.up, () => this.actions.up(this.id));
+		el.refresh.addEventListener("click", () => this.pane.refresh());
+		for (const [button, direction] of [[el.back, "back"], [el.forward, "forward"]] as const) {
+			// a right-click, or holding the button, lists the history
+			button.addEventListener("contextmenu", (event) => {
+				event.preventDefault();
+				this.historyMenu(button, direction);
+			});
+			let timer = 0;
+			let held = false;
+			button.addEventListener("pointerdown", (event) => {
+				if (event.button !== 0) return;
+				held = false;
+				timer = window.setTimeout(() => {
+					held = true;
+					this.historyMenu(button, direction);
+				}, 400);
+			});
+			for (const name of ["pointerup", "pointerleave", "pointercancel"]) button.addEventListener(name, () => clearTimeout(timer));
+			button.addEventListener("click", (event) => {
+				if (held) {
+					event.stopImmediatePropagation();
+					held = false;
+				}
+			}, true);
+		}
+		el.header.addEventListener("contextmenu", (event) => {
+			event.preventDefault();
+			this.shared.activate(this.id);
+			const folder = this.pane.folder();
+			showMenu(event.clientX, event.clientY, [
+				{ label: "copy", icon: "icon-copy", disabled: !folder, run: () => void this.actions.copyText(this.actions.pathText(this.id, null)) },
+				{
+					label: "CD into…", icon: "icon-folder",
+					run: async () => {
+						const current = this.pane.folder();
+						const typed = await input("CD into folder", current && places.onDisk(current) ? current.path : "");
+						if (!typed) return;
+						try {
+							const home = await this.app.api.files.Home();
+							const place: Place = { path: expandHome(typed, home.path) };
+							// a path typed elsewhere than the disk stays on the folder's connection
+							if (current?.connection && !typed.startsWith("/")) place.connection = current.connection;
+							this.actions.navigate(this.id, place);
+						} catch (error) {
+							await failed("CD", error);
+						}
+					},
+				},
+			]);
+		});
+	}
+
+	// --- the toolbar -------------------------------------------------------
+
+	private renderToolbar(tab: Tab): void {
+		const view = this.app.views.get(tab.id);
+		const readOnly = this.pane.readOnly();
+		const pasteable = (this.app.workspace.state?.clipboard?.places?.length ?? 0) > 0;
+		const button = (icon: string, title: string, run: () => void, disabled = false): HTMLButtonElement => {
+			const element = document.createElement("button");
+			element.type = "button";
+			element.className = "tool";
+			element.title = title;
+			element.appendChild(glyph(icon, ""));
+			element.disabled = disabled;
+			element.addEventListener("click", (event) => {
+				event.stopPropagation();
+				this.shared.activate(this.id);
+				run();
+			});
+			return element;
+		};
+		const write = (icon: string, title: string, run: () => void, disabled = false) => {
+			const element = button(icon, title, run, disabled || readOnly);
+			if (readOnly) element.title += " (read-only filesystem)";
+			return element;
+		};
+		const sep = () => Object.assign(document.createElement("span"), { className: "sep" });
+		const spacer = () => Object.assign(document.createElement("span"), { className: "spacer" });
+		const hidden = button(tab.showHidden ? "icon-eye" : "icon-eye-off", "Hidden Files", () => void apply(this.app, "Hidden files", { setTab: { tab: tab.id, showHidden: !tab.showHidden } }));
+		hidden.classList.toggle("active", !!tab.showHidden);
+		const filter = button("icon-funnel", "Filter Bar", () => this.toggleFilter());
+		filter.classList.toggle("active", view.filterShown);
+		const search = button("icon-search", "Search Bar", () => this.toggleSearch());
+		search.classList.toggle("active", view.searchShown);
+		const left: HTMLElement[] = [];
+		if (this.shared.os() === "windows") left.push(button("icon-disks", "List all disks", () => void this.disksMenu()));
+		left.push(button("icon-home", "Home", () => void this.actions.home(this.id)), button("icon-info", "Properties", () => void this.actions.properties(this.id)));
+		const signature = [tab.id, readOnly, pasteable, !!tab.showHidden, view.filterShown, view.searchShown, this.shared.os()].join("|");
+		if (this.pane.el.toolbar.dataset.signature === signature) return;
+		this.pane.el.toolbar.dataset.signature = signature;
+		this.pane.el.toolbar.replaceChildren(
+			...left,
+			sep(), write("icon-folder-new", "Create folder", () => void this.actions.make(this.id, "folder")),
+			write("icon-file-new", "Create file", () => void this.actions.make(this.id, "file")),
+			sep(), write("icon-trash", "Delete", () => void this.actions.remove(this.id, this.pane.targets())),
+			write("icon-clone", "Clone", () => void this.actions.clone(this.id)),
+			write("icon-link", "Symbolic Link", () => void this.actions.symlink(this.id)),
+			sep(), write("icon-cut", "Cut", () => this.actions.clipboard(this.id, true)),
+			button("icon-copy", "Copy", () => this.actions.clipboard(this.id, false)),
+			write("icon-paste", "Paste", () => void this.actions.paste(this.id), !pasteable),
+			spacer(),
+			filter, hidden, search,
+			button("icon-terminal", "Open in Terminal", () => {
+				const folder = this.pane.folder();
+				if (folder && places.onDisk(folder)) this.actions.launch("terminal", [folder]);
+				else this.actions.terminalTab(this.id, folder);
+			}),
+		);
+	}
+
+	private async disksMenu(): Promise<void> {
+		try {
+			const volumes = (await this.app.api.connections.Volumes()) ?? [];
+			showMenuBelow(this.pane.el.toolbar.firstElementChild ?? this.pane.el.toolbar, volumes.map((volume) => ({
+				label: volume.label ? `${volume.place.path} ${volume.label}` : volume.place.path,
+				icon: "icon-disks",
+				run: () => this.actions.navigate(this.id, volume.place),
+			})));
+		} catch (error) {
+			await failed("Disks", error);
+		}
+	}
+
+	// --- the filter and search rows ----------------------------------------
+
+	/** toggleFilter opens the filter row (empty) or closes it; it and the search row are never open together. */
+	toggleFilter(): void {
+		const view = this.pane.view();
+		if (!view) return;
+		view.filterShown = !view.filterShown;
+		view.filter = "";
+		if (view.filterShown && view.searchShown) {
+			view.searchShown = false;
+			this.pane.stopSearch();
+		}
+		this.render();
+		this.pane.scheduleArrange();
+		if (view.filterShown) this.pane.el.filter.focus();
+	}
+
+	toggleSearch(): void {
+		const view = this.pane.view();
+		if (!view) return;
+		view.searchShown = !view.searchShown;
+		if (view.searchShown && view.filterShown) {
+			view.filterShown = false;
+			view.filter = "";
+		}
+		if (!view.searchShown) this.pane.stopSearch();
+		this.render();
+		this.pane.scheduleArrange();
+		if (view.searchShown) this.pane.el.search.focus();
+	}
+
+	private renderRows(): void {
+		const el = this.pane.el;
+		const view = this.pane.view();
+		el.filterRow.hidden = !view?.filterShown;
+		el.searchRow.hidden = !view?.searchShown;
+		if (!view) return;
+		if (el.filter.value !== view.filter) el.filter.value = view.filter;
+		if (document.activeElement !== el.search && el.search.value !== view.search) el.search.value = view.search;
+		el.searchCase.classList.toggle("active", view.searchCaseSensitive);
+	}
+
+	private wireRows(): void {
+		const el = this.pane.el;
+		el.filter.addEventListener("input", () => {
+			const view = this.pane.view();
+			if (!view) return;
+			view.filter = el.filter.value;
+			this.pane.scheduleArrange();
+		});
+		el.filter.addEventListener("keydown", (event) => {
+			if (event.key === "Escape" || event.key === "Enter" || event.key === "ArrowDown") {
+				event.preventDefault();
+				el.filter.blur();
+			}
+		});
+		el.filterClear.addEventListener("click", () => {
+			const view = this.pane.view();
+			if (!view) return;
+			view.filter = "";
+			el.filter.value = "";
+			this.pane.scheduleArrange();
+			el.filter.focus();
+		});
+		const run = () => {
+			const view = this.pane.view();
+			if (!view) return;
+			view.search = el.search.value;
+			el.search.blur();
+			this.pane.startSearch();
+		};
+		el.search.addEventListener("keydown", (event) => {
+			if (event.key === "Enter") {
+				event.preventDefault();
+				run();
+			} else if (event.key === "Escape") {
+				event.preventDefault();
+				el.search.blur();
+			}
+		});
+		el.searchGo.addEventListener("click", run);
+		el.searchCase.addEventListener("click", () => {
+			const view = this.pane.view();
+			if (!view) return;
+			view.searchCaseSensitive = !view.searchCaseSensitive;
+			el.searchCase.classList.toggle("active", view.searchCaseSensitive);
+			if (this.pane.searching()) this.pane.startSearch();
+		});
+	}
+
+	// --- the list ----------------------------------------------------------
+
+	private rowIndex(event: Event): number {
+		const row = (event.target as Element).closest<HTMLElement>(".row");
+		return row?.dataset.index !== undefined ? Number(row.dataset.index) : -1;
+	}
+
+	private wireList(): void {
+		const el = this.pane.el;
+		const list = el.list;
+		// any press in the pane makes it the active one
+		el.section.addEventListener("pointerdown", () => this.shared.activate(this.id), true);
+		// A double click is the second click's count (event.detail), not a
+		// dblclick event: the first click may draw the rows again (the pane
+		// becoming the active one), and a browser sends dblclick only when
+		// both clicks land on one element.
+		list.addEventListener("click", (event) => {
+			const index = this.rowIndex(event);
+			if (index < 0) return;
+			if (event.detail === 2 && !event.ctrlKey && !event.shiftKey && !event.metaKey) {
+				const item = this.pane.rows[index];
+				this.pane.setCursor(item.key);
+				void this.actions.open(this.id, item);
+				return;
+			}
+			this.pane.click(index, event);
+		});
+		list.addEventListener("contextmenu", (event) => {
+			event.preventDefault();
+			const index = this.rowIndex(event);
+			const item = index >= 0 ? this.pane.rows[index] : undefined;
+			if (!item || item.parent) {
+				if (!item) this.actions.folderMenu(this.id, event.clientX, event.clientY);
+				return;
+			}
+			this.pane.setCursor(item.key);
+			this.actions.rowMenu(this.id, item, event.clientX, event.clientY);
+		});
+		list.addEventListener("dragstart", (event) => {
+			const index = this.rowIndex(event);
+			const item = this.pane.rows[index];
+			if (!item || item.parent || !event.dataTransfer) return;
+			const view = this.pane.view();
+			const items = view?.selection.has(item.key) ? this.pane.targets() : [item];
+			const dragged = items.map((one) => this.pane.placeOf(one));
+			event.dataTransfer.setData(PathsType, JSON.stringify(dragged));
+			event.dataTransfer.setData(SourceType, "list");
+			event.dataTransfer.setData("text/plain", items.map((one) => this.actions.pathText(this.id, one)).join("\n"));
+			event.dataTransfer.effectAllowed = "copyMove";
+		});
+		list.addEventListener("dragover", (event) => {
+			if (!event.dataTransfer?.types.includes(PathsType) || !this.pane.folder() || this.pane.readOnly()) return;
+			event.preventDefault();
+			event.dataTransfer.dropEffect = "copy";
+			list.classList.add("drop-hover");
+		});
+		list.addEventListener("dragleave", (event) => {
+			if (list.contains(event.relatedTarget as Node | null)) return;
+			list.classList.remove("drop-hover");
+		});
+		list.addEventListener("drop", (event) => {
+			list.classList.remove("drop-hover");
+			const raw = event.dataTransfer?.getData(PathsType);
+			if (!raw) return;
+			event.preventDefault();
+			void this.dropped(raw);
+		});
+	}
+
+	/** dropped asks how entries dropped on the list go into its folder, and starts the job. */
+	private async dropped(raw: string): Promise<void> {
+		const target = this.pane.folder();
+		if (!target) return;
+		let sources: Place[];
+		try {
+			sources = JSON.parse(raw) as Place[];
+		} catch {
+			return;
+		}
+		if (!Array.isArray(sources) || sources.length === 0) return;
+		// entries already in the folder stay
+		if (sources.every((source) => places.same(places.parent(source), target))) return;
+		this.shared.activate(this.id);
+		const what = sources.length === 1 ? `"${places.base(sources[0])}"` : `${sources.length} items`;
+		const answer = await confirmDrop(`${what} → ${this.pane.display()}`);
+		if (!answer) return;
+		const kind = answer.endsWith("move") ? "move" : "copy";
+		await this.actions.start({ kind, sources, target, queue: answer.startsWith("queue") });
+	}
+}
