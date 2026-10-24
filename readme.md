@@ -1,36 +1,33 @@
-# install - quick try
+# commander-wui
+commander's web UI: the page that shows commanderd's workspace in a
+browser, and the small Go server that serves it on the loopback interface
+(`127.0.0.1:50001`), passes the page's connection on to commanderd and
+serves files' bytes for the quick viewer. One port to reach, so a machine
+far away (a Pi, a box behind RemoteIt) is used from any browser.
+
+The daemon, its API and the source plugins are in
+[commander](https://github.com/codemodify/commander); the desktop UI is
+commander-gui, the terminal UI commander-tui.
+
+# layout
+- `web/`: the page in TypeScript (`src/`: `panes/`, `features/`, the
+  workspace mirror; `commanderapi.ts` generated from commander's Go API),
+  bundled by `web/build.sh` (tsc and esbuild) into `internal/frontend`
+- `internal/server`: the Go server, on goframework's networking-http-server
+- `main.go`: `commander-wui.json` in the user's config folder for
+  "commander" configures it (`listen`, `daemon`), `COMMANDER_WUI_*` in the
+  environment override it
+
+# building
+Until goframework v0.0.5 is published, against the workspace at
+`~/go/src/goframework.io`, with commander beside this repository:
+
 ```sh
-# linux amd64 version (check version)
-bash -c 'VERSION=2026.04.26; ARCH=x86_64; curl -L -o ~/commander-web "https://github.com/codemodify/commander-web/releases/download/${VERSION}/commander-web_linux-${ARCH}"'
-
-bash -c 'VERSION=2026.04.26; ARCH=x86_64; curl -L -o ~/commanderd "https://github.com/codemodify/commanderd/releases/download/${VERSION}/commanderd_linux-${ARCH}"'
-
-chmod +x ~/commanderd
-chmod +x ~/commander-web
-
-~/commanderd &
-~/commander-web &
-chromium --app=http://127.0.0.1:50001
-firefox --no-remote -P default -new-window http://127.0.0.1:50001 --no-url
+python3 ~/go/src/goframework.io/tools/app-workspace.py .   # writes go.work (ignored by git)
+go work use ../commander
+(cd web && ./build.sh)                                      # after changing the page
+GOPROXY=off go build -o bin/ .
 ```
 
-# install binary + systemd
-- use this systemd [commander-web.service](./sysadmin/commander-web.service) and set the USER/GROUP
-
-```sh
-# linux amd64 version (check version)
-sudo bash -c 'VERSION=2026.04.26; ARCH=x86_64; curl -L -o /usr/local/bin/commander-web "https://github.com/codemodify/commander-web/releases/download/${VERSION}/commander-web_linux-${ARCH}"'
-
-sudo chmod +x /usr/local/bin/commander-web
-sudo cp sysadmin/commander-web.service /etc/systemd/system/
-sudo systemctl daemon-reload && sudo systemctl enable commander-web && sudo systemctl start commander-web
-```
-
-# what
-- see https://github.com/codemodify/commanderd
-- basically the Web Renderer for the `commanderd`
-- run `commander-web` manually or from system service as above
-- open with `chromium --app=http://127.0.0.1:50001` or similar
-
-# screens
-![](./screen.png)
+Security (tokens, host names, TLS) is pinned for later: whoever reaches the
+server reaches the daemon.

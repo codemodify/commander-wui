@@ -1,3 +1,3 @@
-module github.com/codemodify/commander-web
+module github.com/codemodify/commander-wui
 
 go 1.27

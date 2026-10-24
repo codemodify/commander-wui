@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <title>commander</title>
   <!-- Favicon served from commanderd's pkg/icons via /logo.png (which
-       commander-web's HTTP server publishes). Same asset the tray
+       commander-wui's HTTP server publishes). Same asset the tray
        sidecar loads via icons.ReadPNG("logo") for its systray icon —
        one source of truth for the commander mark across every surface. -->
   <link rel="icon" type="image/png" href="/logo.png">
@@ -1258,7 +1258,7 @@
       <div class="sp-records" id="sync-pairings-records"></div>
     </div>
   </dialog>
-  <!-- Icon sprite placeholder. commander-web serves /icons.sprite.svg whose
+  <!-- Icon sprite placeholder. commander-wui serves /icons.sprite.svg whose
        contents come from internal/renderers/shared/icons/icons.go — the same
        glyphs Fyne uses. app.js fetches and injects the sprite on boot so
        <use href="#icon-..."/> references resolve. -->

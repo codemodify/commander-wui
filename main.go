@@ -1,10 +1,10 @@
-// Command commander-web is commander's web renderer: it serves the page,
+// Command commander-wui is commander's web renderer: it serves the page,
 // which shows commanderd's workspace in a browser, on the loopback
 // interface by default, and passes the page's connection on to commanderd.
 //
-// commander-web.json in the user's config folder for "commander"
+// commander-wui.json in the user's config folder for "commander"
 // (goframework.io/vfs-source-disk's UserPlaces) configures it (Config), the
-// environment's COMMANDER_WEB_* override that.
+// environment's COMMANDER_WUI_* override that.
 package main
 
 import (
@@ -17,8 +17,8 @@ import (
 	"path/filepath"
 	"time"
 
-	"github.com/codemodify/commander-web/internal/frontend"
-	"github.com/codemodify/commander-web/internal/server"
+	"github.com/codemodify/commander-wui/internal/frontend"
+	"github.com/codemodify/commander-wui/internal/server"
 	app "goframework.io/app-as-service"
 	config "goframework.io/config-json"
 	source "goframework.io/config-source-file"
@@ -26,10 +26,10 @@ import (
 	disk "goframework.io/vfs-source-disk"
 )
 
-// Version is commander-web's version.
+// Version is commander-wui's version.
 const Version = "0.1.0-dev"
 
-// Config is commander-web.json.
+// Config is commander-wui.json.
 type Config struct {
 	// Listen is where the page is served: "127.0.0.1:50001" by default.
 	Listen string `json:"listen,omitempty"`
@@ -44,8 +44,8 @@ func main() {
 	}
 	var settings Config
 	if _, err := config.Load(&settings,
-		source.Open(filepath.Join(places.Config, "commander-web.json")),
-		source.Environment("COMMANDER_WEB"),
+		source.Open(filepath.Join(places.Config, "commander-wui.json")),
+		source.Environment("COMMANDER_WUI"),
 	); err != nil {
 		fail(err)
 	}
@@ -60,7 +60,7 @@ func main() {
 	var httpServer *http.Server
 	stopConnecting := func() {}
 	app.Run(app.App[Config]{
-		Name:    "commander-web",
+		Name:    "commander-wui",
 		Version: Version,
 		Config:  settings,
 		Logging: logconfig.Config{Level: logconfig.Info},
@@ -99,6 +99,6 @@ func main() {
 }
 
 func fail(err error) {
-	fmt.Fprintln(os.Stderr, "commander-web:", err)
+	fmt.Fprintln(os.Stderr, "commander-wui:", err)
 	os.Exit(1)
 }

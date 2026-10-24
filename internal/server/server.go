@@ -1,4 +1,4 @@
-// Package server is commander-web's HTTP side: it serves the page, passes
+// Package server is commander-wui's HTTP side: it serves the page, passes
 // the page's WebSocket on to commanderd (one port to reach, the daemon's
 // own staying on the loopback interface), and serves files' bytes for the
 // page's pictures, PDFs and downloads, reading them from the daemon as a
