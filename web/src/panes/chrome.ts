@@ -8,6 +8,7 @@ import { failed, input } from "../dialogs.ts";
 import * as places from "../places.ts";
 import type { Actions } from "./actions.ts";
 import { tabTitle } from "./format.ts";
+import { letterMenus, type MenuAction } from "./keytable.ts";
 import { glyph, separator, showMenu, showMenuBelow, type MenuItem } from "./menu.ts";
 import { confirmDrop } from "./opdialogs.ts";
 import type { PaneView } from "./pane.ts";
@@ -111,18 +112,24 @@ export class Chrome {
 		this.pane.el.overflow.hidden = strip.scrollWidth - strip.clientWidth <= 1;
 	}
 
-	private tabMenu(tab: Tab, x: number, y: number): void {
+	/** tabMenu is a tab's menu: at (x, y), else under the tab the pane shows (Ctrl+Shift+F10). */
+	tabMenu(tab?: Tab, x?: number, y?: number): void {
+		if (!tab) {
+			tab = this.app.workspace.activeTab(this.id);
+			const element = this.pane.el.tabs.querySelector<HTMLElement>(".tab.active");
+			if (!tab || !element) return;
+			element.scrollIntoView({ inline: "nearest", block: "nearest" });
+			const rect = element.getBoundingClientRect();
+			[x, y] = [rect.left, rect.bottom];
+		}
 		const pane = this.app.workspace.pane(this.id);
 		const folder = tab.kind === "folder";
 		const bookmarked = folder && (this.app.workspace.state?.bookmarks ?? []).some((b) => places.same(b.place, tab.place));
-		const others = (pane?.tabs ?? []).filter((id) => id !== tab.id && !this.app.workspace.tab(id)?.pinned);
+		const others = this.actions.otherTabs(this.id, tab.id);
 		const there = other(this.id);
 		const items: MenuItem[] = [
 			{ label: "close", icon: "icon-close", disabled: !!tab.pinned, run: () => this.actions.closeTab(tab.id) },
-			{
-				label: "close others", icon: "icon-close", disabled: others.length === 0,
-				run: () => void apply(this.app, "Close tabs", ...others.map((id) => ({ closeTab: id }))),
-			},
+			{ label: "close others", icon: "icon-close", disabled: others.length === 0, run: () => this.actions.closeOthers(this.id, tab.id) },
 			separator,
 			{ label: tab.pinned ? "unpin" : "pin", emoji: "📌", run: () => void apply(this.app, "Pin", { setTab: { tab: tab.id, pinned: !tab.pinned } }) },
 			{
@@ -147,7 +154,7 @@ export class Chrome {
 			run: () => void apply(this.app, "Move tab", { moveTab: { tab: tab.id, pane: there, index: -1 } }, { activateTab: tab.id }),
 		});
 		if (folder && !bookmarked) items.push({ label: "bookmark", icon: "icon-bookmarks", run: () => this.actions.bookmark(tab.place, tab.title || "") });
-		showMenu(x, y, items);
+		showMenu(x ?? 0, y ?? 0, items);
 	}
 
 	private wireTabs(): void {
@@ -207,21 +214,7 @@ export class Chrome {
 		});
 		el.overflow.addEventListener("click", (event) => {
 			event.stopPropagation();
-			const pane = this.app.workspace.pane(this.id);
-			const items: MenuItem[] = (pane?.tabs ?? []).map((id) => {
-				const tab = this.app.workspace.tab(id)!;
-				return {
-					label: tab ? tabTitle(tab) : id,
-					subtitle: tab?.kind === "folder" ? tab.display : undefined,
-					icon: tab ? tabIcon(tab) : "icon-folder",
-					run: () => {
-						this.shared.activate(this.id);
-						void apply(this.app, "Tab", { activateTab: id });
-					},
-				};
-			});
-			if (items.length === 0) items.push({ label: "(no tabs)", disabled: true });
-			showMenuBelow(el.overflow, items);
+			this.allTabs();
 		});
 		el.newTab.addEventListener("click", (event) => {
 			event.stopPropagation();
@@ -249,13 +242,38 @@ export class Chrome {
 		});
 	}
 
-	private bookmarksMenu(): void {
+	/** allTabs lists the pane's tabs, the one picked shown ("All tabs", Ctrl+Shift+L). */
+	allTabs(): void {
+		const el = this.pane.el;
+		const pane = this.app.workspace.pane(this.id);
+		const items: MenuItem[] = (pane?.tabs ?? []).map((id) => {
+			const tab = this.app.workspace.tab(id)!;
+			return {
+				label: tab ? tabTitle(tab) : id,
+				subtitle: tab?.kind === "folder" ? tab.display : undefined,
+				icon: tab ? tabIcon(tab) : "icon-folder",
+				run: () => {
+					this.shared.activate(this.id);
+					void apply(this.app, "Tab", { activateTab: id });
+				},
+			};
+		});
+		if (items.length === 0) items.push({ label: "(no tabs)", disabled: true });
+		// under the button, or under the strip while every tab fits (the button hidden)
+		showMenuBelow(el.overflow.hidden ? el.tabs : el.overflow, items);
+	}
+
+	/** bookmarksMenu is the bookmarks button's menu and Ctrl+B's: B bookmarks the folder, R removes its bookmark, then the bookmarks to open. */
+	bookmarksMenu(): void {
 		const folder = this.pane.folder();
 		const bookmarks = this.app.workspace.state?.bookmarks ?? [];
 		const here = !!folder && bookmarks.some((bookmark) => places.same(bookmark.place, folder));
+		const does: Partial<Record<MenuAction, MenuItem>> = {
+			bookmarkFolder: { icon: "icon-folder-new", disabled: !folder || here, run: () => folder && this.actions.bookmark(folder, this.pane.folderTab()?.title ?? "") },
+			unbookmarkFolder: { icon: "icon-trash", disabled: !folder || !here, run: () => folder && void apply(this.app, "Bookmark", { removeBookmark: folder }) },
+		};
 		const items: MenuItem[] = [
-			{ label: "add", icon: "icon-folder-new", disabled: !folder || here, run: () => folder && this.actions.bookmark(folder, this.pane.folderTab()?.title ?? "") },
-			{ label: "remove", icon: "icon-trash", disabled: !folder || !here, run: () => folder && void apply(this.app, "Bookmark", { removeBookmark: folder }) },
+			...letterMenus["Ctrl+B"]!.map((item) => ({ ...does[item.action!], key: item.key, label: item.label })),
 			separator,
 		];
 		if (bookmarks.length === 0) items.push({ label: "(no bookmarks)", disabled: true });
@@ -289,7 +307,8 @@ export class Chrome {
 		el.up.classList.toggle("nav-inactive", places.parent(tab.place) === null);
 	}
 
-	private historyMenu(anchor: HTMLElement, direction: "back" | "forward"): void {
+	/** historyMenu lists where Back or Forward go (under the Back button: Ctrl+H). */
+	historyMenu(anchor: HTMLElement = this.pane.el.back, direction: "back" | "forward" = "back"): void {
 		const tab = this.pane.folderTab();
 		if (!tab) return;
 		const items: MenuItem[] = history(tab, direction).map((step) => ({
@@ -341,25 +360,25 @@ export class Chrome {
 			const folder = this.pane.folder();
 			showMenu(event.clientX, event.clientY, [
 				{ label: "copy", icon: "icon-copy", disabled: !folder, run: () => void this.actions.copyText(this.actions.pathText(this.id, null)) },
-				{
-					label: "CD into…", icon: "icon-folder",
-					run: async () => {
-						const current = this.pane.folder();
-						const typed = await input("CD into folder", current && places.onDisk(current) ? current.path : "");
-						if (!typed) return;
-						try {
-							const home = await this.app.api.files.Home();
-							const place: Place = { path: expandHome(typed, home.path) };
-							// a path typed elsewhere than the disk stays on the folder's connection
-							if (current?.connection && !typed.startsWith("/")) place.connection = current.connection;
-							this.actions.navigate(this.id, place);
-						} catch (error) {
-							await failed("CD", error);
-						}
-					},
-				},
+				{ label: "CD into…", icon: "icon-folder", run: () => void this.cdInto() },
 			]);
 		});
+	}
+
+	/** cdInto shows a folder typed in a dialog ("~" the home folder). */
+	async cdInto(): Promise<void> {
+		const current = this.pane.folder();
+		const typed = await input("CD into folder", current && places.onDisk(current) ? current.path : "");
+		if (!typed) return;
+		try {
+			const home = await this.app.api.files.Home();
+			const place: Place = { path: expandHome(typed, home.path) };
+			// a path typed elsewhere than the disk stays on the folder's connection
+			if (current?.connection && !typed.startsWith("/")) place.connection = current.connection;
+			this.actions.navigate(this.id, place);
+		} catch (error) {
+			await failed("CD", error);
+		}
 	}
 
 	// --- the toolbar -------------------------------------------------------
@@ -413,11 +432,7 @@ export class Chrome {
 			write("icon-paste", "Paste", () => void this.actions.paste(this.id), !pasteable),
 			spacer(),
 			filter, hidden, search,
-			button("icon-terminal", "Open in Terminal", () => {
-				const folder = this.pane.folder();
-				if (folder && places.onDisk(folder)) this.actions.launch("terminal", [folder]);
-				else this.actions.terminalTab(this.id, folder);
-			}),
+			button("icon-terminal", "Open in Terminal", () => this.actions.openInTerminal(this.id)),
 		);
 	}
 

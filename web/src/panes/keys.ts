@@ -1,147 +1,290 @@
-// The page's one keydown dispatcher, as the old UI's keymap: the pane's
-// keys, the F-keys, the Ctrl combinations; the features' keys call their
-// hooks. It listens in the capture phase and, while the page captures the
-// keys (the header's toggle), takes every key it sees from the browser.
-// Keys pass through while a dialog is open, while a text field has the
-// focus, and while a terminal has it in a pane showing a terminal; with
+// The page's one keydown dispatcher: a key event is a chord (keytable.ts's
+// chordOf), the chord an action (keytable.ts's bindings, the help's list),
+// the action a handler here; a printable key is type-to-search's, or the
+// letter of the letter menu showing. It listens in the capture phase and,
+// while the page captures the keys (the header's toggle), takes every key
+// it sees from the browser. Keys pass through while a dialog is open, while
+// a text field has the focus, and while a terminal has it in a pane showing
+// a terminal (but Ctrl+Shift+F, and the letters of the menu it opens); with
 // the capture off, the browser keeps its shortcuts (Ctrl, Alt, Meta
 // combinations and F-keys) and the panes keep the plain keys.
 
 import { other, type PaneID } from "../app.ts";
+import type { Place } from "../commanderapi.ts";
+import * as places from "../places.ts";
 import type { Actions } from "./actions.ts";
 import type { Chrome } from "./chrome.ts";
-import { hideMenu, menuOpen } from "./menu.ts";
-import type { Shared } from "./shared.ts";
+import { bindings, chordOf, filesOnly, inTerminal, letterMenus, printable, type Action, type LetterItem, type MenuAction } from "./keytable.ts";
+import { hideMenu, menuHasLetters, menuLetter, menuOpen, showMenu, type MenuItem } from "./menu.ts";
+import { apply, type Shared } from "./shared.ts";
 
 /** PageRows is how far PageUp and PageDown move the cursor. */
 const PageRows = 10;
 
+/** inTerminalHost tells whether an element is (in) a terminal. */
+function inTerminalHost(element: Element | null): boolean {
+	return !!element?.closest?.(".term-host, .term-wrap");
+}
+
 export function wireKeys(shared: Shared, actions: Actions, chrome: (pane: PaneID) => Chrome): void {
 	const app = shared.app;
+	const showsTerminal = (id: PaneID) => app.workspace.activeTab(id)?.kind === "terminal";
+
 	document.addEventListener("keydown", (event) => {
 		if (document.querySelector("dialog[open]")) return;
 		const target = event.target as HTMLElement | null;
 		const active = shared.activePane();
-		const showsTerminal = app.workspace.activeTab(active)?.kind === "terminal";
-		if (target?.closest?.(".term-host, .term-wrap")) {
+		const chord = chordOf(event);
+		// a letter menu showing takes the printable keys, from a terminal too
+		const letter = printable(event) && menuHasLetters();
+		if (inTerminalHost(target)) {
 			// the terminal's own keys, unless the active pane shows files: then the keys are the panes'
-			if (showsTerminal) return;
-			target.blur();
+			if (showsTerminal(active) && !letter && !inTerminal.has(chord) && !(chord === "Escape" && menuOpen())) return;
+			if (!showsTerminal(active)) target!.blur();
 		} else if (target && (target.tagName === "INPUT" || target.tagName === "TEXTAREA" || target.tagName === "SELECT" || target.isContentEditable)) {
 			return;
 		}
 		const browsers = event.ctrlKey || event.altKey || event.metaKey || /^F\d{1,2}$/.test(event.key);
 		if (!app.keysCaptured() && browsers) return;
-		if (app.keysCaptured()) {
+		if (app.keysCaptured() || letter || inTerminalHost(target)) {
 			event.preventDefault();
 			event.stopPropagation();
 		}
-		handle(event, active);
+		if (letter) return menuLetter(event.key);
+		if (printable(event) || (chord === "Space" && showsTerminal(active))) {
+			// type-to-search; a pane showing a terminal gives it the keyboard
+			if (showsTerminal(active)) app.hooks.focusTerminal?.(active);
+			else if (printable(event)) shared.pane(active).typeSearch(event.key);
+			return;
+		}
+		const action = bindings[chord];
+		if (!action || (filesOnly.has(action) && showsTerminal(active))) return;
+		handlers[action](active, chord);
 	}, true);
 
-	function handle(event: KeyboardEvent, id: PaneID): void {
+	/** spot is where a menu opened from the keyboard shows: under the cursor's row, else at the pane's top left. */
+	const spot = (id: PaneID): { x: number; y: number } => {
 		const pane = shared.pane(id);
-		const key = event.key;
-		const lower = key.toLowerCase();
-		const ctrl = event.ctrlKey && !event.metaKey && !event.altKey && !event.shiftKey;
-		const ctrlShift = event.ctrlKey && event.shiftKey && !event.metaKey && !event.altKey;
-		const alt = event.altKey && !event.ctrlKey && !event.metaKey && !event.shiftKey;
-		const plain = !event.ctrlKey && !event.altKey && !event.metaKey;
+		const host = showsTerminal(id) ? pane.el.terminal : pane.el.list;
+		const area = host.getBoundingClientRect();
+		const row = showsTerminal(id) ? null : pane.el.list.querySelector(".row.cursor")?.getBoundingClientRect();
+		if (row && row.bottom > area.top && row.bottom < area.bottom) return { x: row.left + 40, y: row.bottom };
+		return { x: area.left + 24, y: area.top + 8 };
+	};
 
-		if (key === "Escape") {
+	const tabID = (id: PaneID) => app.workspace.activeTab(id)?.id;
+
+	const handlers: Record<Action, (id: PaneID, chord: string) => void> = {
+		switchPane: (id) => shared.activate(other(id)),
+		open: (id) => void actions.open(id, shared.pane(id).cursorItem()),
+		up: (id) => actions.up(id),
+		back: (id) => actions.back(id),
+		forward: (id) => actions.forward(id),
+		openInLeft: (id) => actions.openIn(id, "left"),
+		openInRight: (id) => actions.openIn(id, "right"),
+		cursorUp: (id) => shared.pane(id).moveCursor(-1),
+		cursorDown: (id) => shared.pane(id).moveCursor(1),
+		pageUp: (id) => shared.pane(id).moveCursor(-PageRows),
+		pageDown: (id) => shared.pane(id).moveCursor(PageRows),
+		first: (id) => shared.pane(id).cursorTo(0),
+		last: (id) => shared.pane(id).cursorTo(shared.pane(id).rows.length - 1),
+		history: (id) => chrome(id).historyMenu(),
+
+		toggleSelect: (id) => {
+			// Total Commander's: select the row and go on
+			const pane = shared.pane(id);
+			const view = pane.view();
+			const item = pane.cursorItem();
+			if (view && item && !item.parent) {
+				if (view.selection.has(item.key)) view.selection.delete(item.key);
+				else view.selection.add(item.key);
+			}
+			pane.moveCursor(1);
+		},
+		extendUp: (id) => shared.pane(id).moveCursor(-1, true),
+		extendDown: (id) => shared.pane(id).moveCursor(1, true),
+		extendPageUp: (id) => shared.pane(id).moveCursor(-PageRows, true),
+		extendPageDown: (id) => shared.pane(id).moveCursor(PageRows, true),
+		extendFirst: (id) => shared.pane(id).cursorTo(0, true),
+		extendLast: (id) => shared.pane(id).cursorTo(shared.pane(id).rows.length - 1, true),
+		selectAll: (id) => shared.pane(id).selectAll(),
+
+		properties: (id) => void actions.properties(id),
+		rename: (id) => void actions.rename(id),
+		view: (id) => actions.view(id),
+		edit: (id) => actions.edit(id),
+		copy: (id) => void actions.transfer(id, "copy"),
+		move: (id) => void actions.transfer(id, "move"),
+		mkdir: (id) => void actions.make(id, "folder"),
+		delete: (id) => void actions.remove(id, shared.pane(id).targets()),
+		size: (id) => {
+			const item = shared.pane(id).cursorItem();
+			if (item?.folder) void shared.pane(id).computeSize(item);
+		},
+		sizeAll: (id) => void shared.pane(id).computeAll(),
+		escape: (id) => {
+			// a menu, else the panes' overlay (a search, sizes), else a quick viewer
 			if (menuOpen()) return hideMenu();
 			if (shared.pane("left").cancelOverlay() || shared.pane("right").cancelOverlay()) return;
-			if (app.hooks.closeViewer?.(other(id)) || app.hooks.closeViewer?.(id)) return;
-			return;
-		}
-		if (ctrl && lower === "t") return void actions.newTab(id);
-		if (ctrl && lower === "w") {
-			const tab = app.workspace.activeTab(id);
-			if (tab) actions.closeTab(tab.id);
-			return;
-		}
-		if (ctrlShift && lower === "t") return actions.terminalTab(id);
-		if (ctrl && lower === "a") return pane.selectAll();
-		if (ctrl && lower === "c") return actions.clipboard(id, false);
-		if (ctrl && lower === "x") return actions.clipboard(id, true);
-		if (ctrl && lower === "v") return void actions.paste(id);
-		if (ctrl && lower === "q") return actions.view(id);
-		if (ctrl && lower === "f") return chrome(id).toggleFilter();
-		if (ctrl && lower === "r") return pane.refresh();
-		if (ctrl && (key === "ArrowLeft" || key === "ArrowRight")) return actions.openIn(id, key === "ArrowLeft" ? "left" : "right");
-		if (alt && key === "ArrowLeft") return actions.back(id);
-		if (alt && key === "ArrowRight") return actions.forward(id);
-		if (alt && key === "ArrowUp") return actions.up(id);
-		if (event.altKey && event.shiftKey && !event.ctrlKey && !event.metaKey && key === "Enter") return void pane.computeAll();
+			if (!app.hooks.closeViewer?.(other(id))) app.hooks.closeViewer?.(id);
+		},
 
-		if (app.workspace.activeTab(id)?.kind === "terminal") {
-			// a pane showing a terminal: typing goes to it
-			if (key.length === 1 && plain) app.hooks.focusTerminal?.(id);
-			else if (key === "Tab" && plain) shared.activate(other(id));
-			return;
-		}
-		// type-to-search: a printable key alone (Shift aside), not Space
-		if (key.length === 1 && key !== " " && plain) return pane.typeSearch(key);
+		filter: (id) => chrome(id).toggleFilter(),
+		search: (id) => chrome(id).toggleSearch(),
+		refresh: (id) => shared.pane(id).refresh(),
 
-		const shift = event.shiftKey && plain;
-		switch (key) {
-			case "Tab":
-				if (plain) shared.activate(other(id));
-				return;
-			case "Enter":
-				if (plain && !event.shiftKey) void actions.open(id, pane.cursorItem());
-				return;
-			case "Backspace":
-				if (plain) actions.up(id);
-				return;
-			case " ": {
-				const item = pane.cursorItem();
-				if (item?.folder) void pane.computeSize(item);
-				return;
-			}
-			case "Insert": {
-				// Total Commander's: select the row and go on
-				const view = pane.view();
-				const item = pane.cursorItem();
-				if (view && item && !item.parent) {
-					if (view.selection.has(item.key)) view.selection.delete(item.key);
-					else view.selection.add(item.key);
-				}
-				return pane.moveCursor(1);
-			}
-			case "ArrowDown":
-				return pane.moveCursor(1, shift);
-			case "ArrowUp":
-				return pane.moveCursor(-1, shift);
-			case "PageDown":
-				return pane.moveCursor(PageRows, shift);
-			case "PageUp":
-				return pane.moveCursor(-PageRows, shift);
-			case "Home":
-				return pane.cursorTo(0, shift);
-			case "End":
-				return pane.cursorTo(pane.rows.length - 1, shift);
-			case "F1":
-				return void actions.properties(id);
-			case "F2":
-				return void actions.rename(id);
-			case "F3":
-				return actions.view(id);
-			case "F4":
-				return actions.edit(id);
-			case "F5":
-				return void actions.transfer(id, "copy");
-			case "F6":
-				return void actions.transfer(id, "move");
-			case "F7":
-				return void actions.make(id, "folder");
-			case "F8":
-			case "Delete":
-				return void actions.remove(id, pane.targets());
-			case "F9":
-				return app.hooks.showJobs?.();
-			case "F10":
-				return app.hooks.showPairings?.();
-		}
+		clipCopy: (id) => actions.clipboard(id, false),
+		clipCut: (id) => actions.clipboard(id, true),
+		paste: (id) => void actions.paste(id),
+
+		newTab: (id) => void actions.newTab(id),
+		closeTab: (id) => {
+			const tab = tabID(id);
+			if (tab) actions.closeTab(tab);
+		},
+		terminalTab: (id) => actions.terminalTab(id),
+		quickView: (id) => actions.view(id),
+		nextTab: (id) => actions.cycleTab(id, 1),
+		previousTab: (id) => actions.cycleTab(id, -1),
+		tabLeft: (id) => actions.shiftTab(id, -1),
+		tabRight: (id) => actions.shiftTab(id, 1),
+		toLeftPane: (id) => actions.tabToPane(id, "left"),
+		toRightPane: (id) => actions.tabToPane(id, "right"),
+		closeOthers: (id) => {
+			const tab = tabID(id);
+			if (tab) actions.closeOthers(id, tab);
+		},
+		allTabs: (id) => chrome(id).allTabs(),
+		itemMenu: (id) => {
+			// the cursor's row's menu (the folder's on ".."), at the row
+			const pane = shared.pane(id);
+			pane.reveal(pane.cursorIndex());
+			pane.paint();
+			const row = pane.el.list.querySelector(".row.cursor") ?? pane.el.list;
+			const rect = row.getBoundingClientRect();
+			const item = pane.cursorItem();
+			if (item && !item.parent) actions.rowMenu(id, item, rect.left + 40, rect.bottom);
+			else actions.folderMenu(id, rect.left + 40, rect.bottom);
+		},
+		tabMenu: (id) => chrome(id).tabMenu(),
+
+		connections: (id) => app.hooks.showConnections?.(id, shared.pane(id).el.connections),
+		jobs: () => app.hooks.showJobs?.(),
+		pairings: () => app.hooks.showPairings?.(),
+
+		letterMenu: (id, chord) => {
+			if (chord === "Ctrl+B") return chrome(id).bookmarksMenu();
+			const does = menuActions(id);
+			const build = (items: readonly LetterItem[]): MenuItem[] =>
+				items.map((item) => {
+					if (!item.children) return { ...does[item.action as Exclude<MenuAction, OnBookmarks>], key: item.key, label: item.label };
+					const children = build(item.children);
+					return { key: item.key, label: item.label, children, disabled: children.every((child) => child.disabled) };
+				});
+			const at = spot(id);
+			showMenu(at.x, at.y, build(letterMenus[chord] ?? []));
+		},
+	};
+
+	type OnBookmarks = "bookmarkFolder" | "unbookmarkFolder";
+
+	/** menuActions are what the letter menus' items do in a pane, as it is now (the bookmarks' are the chrome's). */
+	function menuActions(id: PaneID): Record<Exclude<MenuAction, OnBookmarks>, MenuItem> {
+		const pane = shared.pane(id);
+		const tab = pane.folderTab();
+		const folder = pane.folder();
+		const writable = !!folder && !pane.readOnly();
+		const targets = pane.targets();
+		const view = pane.view();
+		const selected = view && view.selection.size > 0 ? targets : [];
+		const terminalHasKeys = inTerminalHost(document.activeElement);
+		const sort = (column: string): MenuItem => {
+			const current = tab?.sort.column || "name";
+			return {
+				disabled: !tab,
+				subtitle: current === column ? (tab?.sort.descending ? "▼" : "▲") : undefined,
+				run: () => tab && void apply(app, "Sort", { setTab: { tab: tab.id, sort: { column, descending: current === column && !tab.sort.descending } } }),
+			};
+		};
+		const click = (element: string) => () => document.getElementById(element)?.click();
+		return {
+			home: { icon: "icon-home", disabled: !tab, run: () => void actions.home(id) },
+			cdInto: { icon: "icon-folder", disabled: !tab, run: () => void chrome(id).cdInto() },
+			newFile: { icon: "icon-file-new", disabled: !writable, run: () => void actions.make(id, "file") },
+			clone: { icon: "icon-clone", disabled: !writable || targets.length === 0, run: () => void actions.clone(id) },
+			compare: { icon: "icon-compare", disabled: !folder || targets.length > 2, run: () => actions.compare(id) },
+			copyPath: { icon: "icon-copy", disabled: !folder, run: () => void actions.copyPaths(id) },
+			symlink: { icon: "icon-link", disabled: !writable || targets.length === 0, run: () => void actions.symlink(id) },
+			unpack: {
+				icon: "icon-pack", disabled: !(targets.length === 1 && actions.unpackable(id, targets[0])),
+				run: () => actions.unpack(id, targets[0]!),
+			},
+			openWith: {
+				icon: "icon-gear", disabled: targets.length === 0 || targets.some((item) => item.folder),
+				run: () => {
+					const at = spot(id);
+					showMenu(at.x, at.y, actions.openWith(id, targets));
+				},
+			},
+			openInTerminal: { icon: "icon-terminal", disabled: !folder, run: () => actions.openInTerminal(id) },
+			stash: { icon: "icon-stash", disabled: targets.length === 0, run: () => actions.stash(id) },
+			showStash: { icon: "icon-stash", run: () => stashMenu(id) },
+			note: {
+				icon: "icon-form-edit", subtitle: selected.length ? `${selected.length} selected` : "none: the notes",
+				run: async () => {
+					if (selected.length && !(await actions.note(selected.map((item) => actions.pathText(id, item)).join("\n")))) return;
+					click("notes-btn")();
+				},
+			},
+			hidden: {
+				icon: tab?.showHidden ? "icon-eye" : "icon-eye-off", disabled: !tab, subtitle: tab?.showHidden ? "shown" : "hidden",
+				run: () => tab && void apply(app, "Hidden files", { setTab: { tab: tab.id, showHidden: !tab.showHidden } }),
+			},
+			sortName: sort("name"),
+			sortTime: sort("mtime"),
+			sortSize: sort("size"),
+			download: { icon: "icon-download", disabled: !writable, run: click("download-btn") },
+			settings: { icon: "icon-gear", run: () => app.hooks.showSettings?.() },
+			help: { icon: "icon-info", run: () => app.hooks.showHelp?.() },
+			captureKeys: { icon: "icon-keyboard", subtitle: app.keysCaptured() ? "on" : "off", run: click("capture-keys-btn") },
+			leaveTerminal: {
+				icon: "icon-arrow-" + (id === "left" ? "right" : "left"), disabled: !terminalHasKeys,
+				run: () => {
+					(document.activeElement as HTMLElement | null)?.blur?.();
+					app.hooks.focusPane?.(other(id));
+				},
+			},
+			terminalMenu: {
+				icon: "icon-terminal", disabled: !showsTerminal(id),
+				run: () => {
+					const there = shared.pane(other(id));
+					const dropped: Place[] = there.targets().map((item) => there.placeOf(item));
+					const at = spot(id);
+					app.hooks.terminalMenu?.(id, at.x, at.y, dropped);
+				},
+			},
+		};
+	}
+
+	/** stashMenu lists the stash: an entry picked is shown in the pane (its folder, the cursor on it); × takes it out. */
+	function stashMenu(id: PaneID): void {
+		const stash = app.workspace.state?.stash ?? [];
+		const items: MenuItem[] = stash.map((place) => ({
+			label: places.base(place),
+			subtitle: places.archivePath(place),
+			icon: "icon-file",
+			run: () => {
+				const up = places.parent(place);
+				if (!up) return;
+				const tab = shared.pane(id).folderTab();
+				if (!tab) return void actions.newTab(id, up);
+				shared.pane(id).expect(tab.id, up, places.base(place));
+				actions.navigate(id, up);
+			},
+			right: [{ icon: "icon-close", title: "Remove from stash", run: () => void apply(app, "Stash", { removeStash: [place] }) }],
+		}));
+		if (items.length === 0) items.push({ label: "(the stash is empty)", disabled: true });
+		const at = spot(id);
+		showMenu(at.x, at.y, items);
 	}
 }

@@ -106,6 +106,9 @@ export interface Hooks {
 	hideTerminal?: (pane: string) => void;
 	/** focusTerminal gives a pane's terminal the keyboard. */
 	focusTerminal?: (pane: string) => void;
+	/** terminalMenu shows the menu of the terminal a pane shows at (x, y): copy, paste, clear the scrollback, close, and
+	 * places (the other pane's) to paste or upload; it tells whether the pane shows one. */
+	terminalMenu?: (pane: string, x: number, y: number, places: Place[]) => boolean;
 	/** openTerminal opens a terminal tab in a pane: on the daemon's machine in folder, or on an SSH host. */
 	openTerminal?: (pane: string, folder: Place | null, host?: string) => void;
 	/** refreshPane lists a pane's folder again. */

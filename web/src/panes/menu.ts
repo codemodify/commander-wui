@@ -1,6 +1,8 @@
 // The context menu (#ctx-menu) and its submenu (#ctx-submenu), as the old
 // UI drew them: items with an icon, a label, an optional subtitle, a
-// submenu, buttons at their right edge.
+// submenu, buttons at their right edge. An item may carry a letter, shown
+// before it: the letter picks it from the keyboard (menuLetter, for every
+// menu shown in #ctx-menu, the features' too).
 
 export interface RightAction {
 	icon?: string;
@@ -11,6 +13,8 @@ export interface RightAction {
 }
 
 export interface MenuItem {
+	/** key is the letter that picks the item (or opens its submenu) while the menu shows. */
+	key?: string;
 	label?: string;
 	/** icon is a sprite icon's ID ("icon-copy"); emoji stands in for one. */
 	icon?: string;
@@ -56,7 +60,15 @@ export function menuOpen(): boolean {
 	return menuElement().style.display === "block";
 }
 
-function buildItem(item: MenuItem, anyIcon: boolean, onLeaf: () => void): HTMLElement {
+/** letterCell is an item's letter as its menu shows it (blank for an item without one, so that the labels line up). */
+function letterCell(key: string | undefined): HTMLElement {
+	const cell = document.createElement("span");
+	cell.className = "ctx-key";
+	cell.textContent = key ?? "";
+	return cell;
+}
+
+function buildItem(item: MenuItem, anyIcon: boolean, anyKey: boolean, onLeaf: () => void): HTMLElement {
 	if (item.separator) {
 		const line = document.createElement("div");
 		line.className = "ctx-sep";
@@ -66,6 +78,8 @@ function buildItem(item: MenuItem, anyIcon: boolean, onLeaf: () => void): HTMLEl
 	const parent = !!item.children?.length;
 	const right = item.right ?? [];
 	row.className = "item" + (item.disabled ? " disabled" : "") + (parent ? " has-children" : "") + (right.length ? " has-right-action" : "");
+	if (item.key) row.dataset.key = item.key.toUpperCase();
+	if (anyKey) row.appendChild(letterCell(item.key));
 	if (item.icon) row.appendChild(glyph(item.icon));
 	else if (item.emoji) {
 		const emoji = document.createElement("span");
@@ -101,7 +115,10 @@ function buildItem(item: MenuItem, anyIcon: boolean, onLeaf: () => void): HTMLEl
 		caret.appendChild(glyph("icon-arrow-right", ""));
 		row.appendChild(caret);
 		if (!item.disabled) row.addEventListener("mouseenter", () => openSubmenu(row, item.children!));
-		row.addEventListener("click", (event) => event.stopPropagation());
+		row.addEventListener("click", (event) => {
+			event.stopPropagation();
+			if (!item.disabled) openSubmenu(row, item.children!);
+		});
 	}
 	right.forEach((action, index) => {
 		const button = document.createElement("span");
@@ -128,6 +145,10 @@ function hasIcon(items: MenuItem[]): boolean {
 	return items.some((item) => item.icon || item.emoji);
 }
 
+function hasKey(items: MenuItem[]): boolean {
+	return items.some((item) => item.key);
+}
+
 /** place puts a menu at (x, y), moved back on the screen when it would leave it. */
 function place(element: HTMLElement, x: number, y: number): void {
 	element.style.left = x + "px";
@@ -142,7 +163,8 @@ function place(element: HTMLElement, x: number, y: number): void {
 function openSubmenu(anchor: HTMLElement, children: MenuItem[]): void {
 	const submenu = submenuElement();
 	const anyIcon = hasIcon(children);
-	submenu.replaceChildren(...children.map((child) => buildItem(child, anyIcon, () => {})));
+	const anyKey = hasKey(children);
+	submenu.replaceChildren(...children.map((child) => buildItem(child, anyIcon, anyKey, () => {})));
 	// measured away from the screen first: it opens to the right of its
 	// item, or flips to the left of the menu when it would not fit
 	submenu.style.display = "block";
@@ -165,9 +187,10 @@ export function showMenu(x: number, y: number, items: MenuItem[]): void {
 	const menu = menuElement();
 	submenuElement().style.display = "none";
 	const anyIcon = hasIcon(items);
+	const anyKey = hasKey(items);
 	menu.replaceChildren(
 		...items.map((item) => {
-			const row = buildItem(item, anyIcon, () => {});
+			const row = buildItem(item, anyIcon, anyKey, () => {});
 			if (!item.children?.length) row.addEventListener("mouseenter", () => (submenuElement().style.display = "none"));
 			return row;
 		}),
@@ -179,6 +202,31 @@ export function showMenu(x: number, y: number, items: MenuItem[]): void {
 export function showMenuBelow(anchor: Element, items: MenuItem[]): void {
 	const rect = anchor.getBoundingClientRect();
 	showMenu(rect.left, rect.bottom, items);
+}
+
+/** letterScope is where a letter picks now: the submenu while it shows, else the menu; null when no menu shows. */
+function letterScope(): HTMLElement | null {
+	if (!menuOpen()) return null;
+	const submenu = submenuElement();
+	return submenu.style.display === "block" ? submenu : menuElement();
+}
+
+/** menuHasLetters tells whether the menu showing (its submenu, when that shows) has items picked by a letter. */
+export function menuHasLetters(): boolean {
+	return !!letterScope()?.querySelector(":scope > .item[data-key]");
+}
+
+/**
+ * menuLetter picks the item of the menu showing (of its submenu, when that
+ * shows) whose letter was typed: it runs, or opens its submenu. A dimmed
+ * item's letter does nothing.
+ */
+export function menuLetter(letter: string): void {
+	const scope = letterScope();
+	if (!scope) return;
+	const wanted = letter.toUpperCase();
+	const row = Array.from(scope.querySelectorAll<HTMLElement>(":scope > .item[data-key]")).find((found) => found.dataset.key === wanted);
+	if (row && !row.classList.contains("disabled")) row.click();
 }
 
 /** wireMenu closes the menu on a click elsewhere, on blur, and keeps the browser's own menu off the page (inputs keep it). */

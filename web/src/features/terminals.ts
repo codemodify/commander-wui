@@ -11,7 +11,7 @@ import { base } from "../places.ts";
 import { failed } from "../dialogs.ts";
 import { shellQuote } from "./argv.ts";
 import { byId, make, messageOf } from "./dom.ts";
-import { showMenu } from "./menu.ts";
+import { showMenu, type MenuItem } from "./menu.ts";
 
 // The parts of xterm.js used here: it comes without types, as globals.
 interface XTerm {
@@ -242,6 +242,8 @@ export function initTerminals(app: App): void {
 				void paste(entry);
 				return false;
 			}
+			// commander's from inside a terminal: its commands' menu (the page's dispatcher opens it)
+			if (ctrlShift && key === "f") return false;
 			return true;
 		});
 		term.onData((data) => write(entry, data));
@@ -261,13 +263,7 @@ export function initTerminals(app: App): void {
 		wrap.addEventListener("contextmenu", (event) => {
 			event.preventDefault();
 			event.stopPropagation();
-			showMenu(event.clientX, event.clientY, [
-				{ label: "copy", icon: "icon-copy", disabled: !entry.term.hasSelection(), onClick: () => copySelection(entry) },
-				{ label: "paste", icon: "icon-paste", onClick: () => void paste(entry) },
-				{ separator: true },
-				{ label: "clear scrollback", icon: "icon-trash", onClick: () => entry.term.clear() },
-				{ label: "close terminal", icon: "icon-close", onClick: () => close(entry) },
-			]);
+			showMenu(event.clientX, event.clientY, terminalItems(entry));
 		}, true);
 		wrap.addEventListener("dragover", (event) => {
 			if (event.dataTransfer?.types.includes(PathsType)) {
@@ -294,20 +290,36 @@ export function initTerminals(app: App): void {
 		return entry;
 	};
 
-	/** dropMenu asks what to do with places dropped on a terminal, as the old UI did. */
-	const dropMenu = (entry: Entry, places: Place[], x: number, y: number) => {
-		if (places.length === 0) return;
+	/** terminalItems are a terminal's menu: copy, paste, clear the scrollback, close. */
+	const terminalItems = (entry: Entry): MenuItem[] => [
+		{ label: "copy", icon: "icon-copy", disabled: !entry.term.hasSelection(), onClick: () => copySelection(entry) },
+		{ label: "paste", icon: "icon-paste", onClick: () => void paste(entry) },
+		{ separator: true },
+		{ label: "clear scrollback", icon: "icon-trash", onClick: () => entry.term.clear() },
+		{ label: "close terminal", icon: "icon-close", onClick: () => close(entry) },
+	];
+
+	/** placeItems are what a terminal does with places (dropped on it, or the other pane's): paste their names or paths,
+	 * upload them to an SSH terminal's host. */
+	const placeItems = (entry: Entry, places: Place[]): MenuItem[] => {
 		const tab = app.workspace.tab(entry.tab);
 		const remote = !!tab?.terminal?.host;
-		showMenu(x, y, [
-			{ label: "paste name only", icon: "icon-paste", onClick: () => write(entry, places.map((place) => shellQuote(base(place))).join(" ") + " ") },
-			{ label: "paste full path", icon: "icon-paste", onClick: () => write(entry, places.map((place) => shellQuote(place.path)).join(" ") + " ") },
+		const none = places.length === 0;
+		return [
+			{ label: "paste name only", icon: "icon-paste", disabled: none, onClick: () => write(entry, places.map((place) => shellQuote(base(place))).join(" ") + " ") },
+			{ label: "paste full path", icon: "icon-paste", disabled: none, onClick: () => write(entry, places.map((place) => shellQuote(place.path)).join(" ") + " ") },
 			{
-				label: "upload file", icon: "icon-arrow-up", disabled: !remote,
+				label: "upload file", icon: "icon-arrow-up", disabled: !remote || none,
 				title: remote ? `copy to ${tab?.terminal?.host}'s home folder` : "the terminal is on this machine: nothing to upload",
 				onClick: () => void upload(entry, places),
 			},
-		]);
+		];
+	};
+
+	/** dropMenu asks what to do with places dropped on a terminal, as the old UI did. */
+	const dropMenu = (entry: Entry, places: Place[], x: number, y: number) => {
+		if (places.length === 0) return;
+		showMenu(x, y, placeItems(entry, places));
 	};
 
 	const upload = async (entry: Entry, places: Place[]) => {
@@ -390,6 +402,13 @@ export function initTerminals(app: App): void {
 		const size = estimateSize(document.getElementById(`term-${pane}`) ?? document.getElementById(`list-${pane}`));
 		const request = { pane, columns: size.columns, rows: size.rows, ...(host ? { host } : {}), ...(folder && !host ? { folder } : {}) };
 		app.api.terminals.Open(request).catch((error) => failed(host ? `open a terminal on ${host}` : "open a terminal", error));
+	};
+
+	app.hooks.terminalMenu = (pane, x, y, places) => {
+		const entry = [...entries.values()].find((found) => found.pane === pane && found.wrap.classList.contains("active"));
+		if (!entry) return false;
+		showMenu(x, y, [...terminalItems(entry), { separator: true }, ...placeItems(entry, places)]);
+		return true;
 	};
 
 	app.hooks.dropOnTerminal = (terminal, places) => {

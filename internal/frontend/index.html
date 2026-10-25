@@ -307,6 +307,9 @@
     #ctx-menu .item { display: flex; align-items: center; gap: 8px; padding: 4px 12px; font-size: 12px; color: var(--fg); user-select: none; white-space: nowrap; }
     #ctx-menu .item svg.glyph { width: 14px; height: 14px; flex: 0 0 auto; color: currentColor; }
     #ctx-menu .item .glyph-placeholder { width: 14px; height: 14px; flex: 0 0 auto; }
+    /* an item's letter (it picks the item from the keyboard), before its icon */
+    #ctx-menu .item .ctx-key, #ctx-submenu .item .ctx-key { flex: 0 0 auto; width: 1.2em; margin-right: 2px; text-align: center; font-family: "Mononoki", ui-monospace, monospace; font-weight: bold; color: var(--accent); }
+    #ctx-menu .item:hover .ctx-key, #ctx-submenu .item:hover .ctx-key { color: var(--on-accent); }
     #ctx-menu .item .glyph-emoji { display: inline-flex; align-items: center; justify-content: center; width: 14px; height: 14px; font-size: 12px; line-height: 1; flex: 0 0 auto; }
     #ctx-menu .item:hover { background: var(--accent); color: var(--on-accent); }
     #ctx-menu .item.disabled { opacity: 0.4; cursor: default; }

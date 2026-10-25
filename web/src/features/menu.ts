@@ -1,5 +1,7 @@
 // The page's context menu (#ctx-menu, #ctx-submenu): items with an icon,
-// a label, a subtitle, a submenu, and buttons flush right, as the old UI's.
+// a label, a subtitle, a submenu, and buttons flush right, as the old UI's;
+// an item may carry a letter, shown before it, that picks it from the
+// keyboard (the panes' menuLetter, for every menu in #ctx-menu).
 
 import { glyph, svgIcon } from "./dom.ts";
 
@@ -13,6 +15,8 @@ export interface RightAction {
 }
 
 export interface MenuItem {
+	/** key is the letter that picks the item while the menu shows (the panes' menuLetter reads it from the row). */
+	key?: string;
 	label?: string;
 	icon?: string;
 	/** iconSvg is a source's own SVG. */
@@ -77,7 +81,7 @@ function wire(): void {
 	}, true);
 }
 
-function build(item: MenuItem, anyIcon: boolean, close: () => void): HTMLElement {
+function build(item: MenuItem, anyIcon: boolean, anyKey: boolean, close: () => void): HTMLElement {
 	if (item.separator) {
 		const separator = document.createElement("div");
 		separator.className = "ctx-sep";
@@ -89,6 +93,8 @@ function build(item: MenuItem, anyIcon: boolean, close: () => void): HTMLElement
 	row.className = ["item", item.disabled ? "disabled" : "", children.length ? "has-children" : "", actions.length ? "has-right-action" : "",
 		item.inert ? "inert" : "", item.header ? "header" : ""].filter(Boolean).join(" ");
 	if (item.title) row.title = item.title;
+	if (item.key) row.dataset.key = item.key.toUpperCase();
+	if (anyKey) row.appendChild(Object.assign(document.createElement("span"), { className: "ctx-key", textContent: item.key ?? "" }));
 	const own = item.iconSvg ? svgIcon(item.iconSvg) : null;
 	if (own) row.appendChild(own);
 	else if (item.icon) row.appendChild(glyph(item.icon));
@@ -137,7 +143,8 @@ function hasIcon(items: readonly MenuItem[]): boolean {
 function openSubmenu(anchor: HTMLElement, children: MenuItem[]): void {
 	const sub = submenu();
 	const anyIcon = hasIcon(children);
-	sub.replaceChildren(...children.map((child) => build(child, anyIcon, hideMenu)));
+	const anyKey = children.some((child) => child.key);
+	sub.replaceChildren(...children.map((child) => build(child, anyIcon, anyKey, hideMenu)));
 	sub.style.display = "block";
 	sub.style.left = "-9999px";
 	sub.style.top = "-9999px";
@@ -160,7 +167,8 @@ export function showMenu(x: number, y: number, items: MenuItem[]): void {
 	hideSubmenu();
 	const main = menu();
 	const anyIcon = hasIcon(items);
-	main.replaceChildren(...items.map((item) => build(item, anyIcon, hideMenu)));
+	const anyKey = items.some((item) => item.key);
+	main.replaceChildren(...items.map((item) => build(item, anyIcon, anyKey, hideMenu)));
 	shown = main.firstElementChild;
 	for (const child of Array.from(main.children)) {
 		if (!child.classList.contains("has-children")) child.addEventListener("mouseenter", hideSubmenu);

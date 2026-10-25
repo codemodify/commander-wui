@@ -144,6 +144,44 @@ export class Actions {
 		this.app.workspace.apply({ closeTab: tab }).catch((error) => console.debug("close tab:", error));
 	}
 
+	/** otherTabs are a pane's tabs but one, the pinned ones aside: what "close others" closes. */
+	otherTabs(id: PaneID, tab: string): string[] {
+		return (this.app.workspace.pane(id)?.tabs ?? []).filter((one) => one !== tab && !this.app.workspace.tab(one)?.pinned);
+	}
+
+	/** closeOthers closes a pane's tabs but one (and the pinned ones). */
+	closeOthers(id: PaneID, tab: string): void {
+		const others = this.otherTabs(id, tab);
+		if (others.length) void apply(this.app, "Close tabs", ...others.map((one) => ({ closeTab: one })));
+	}
+
+	/** cycleTab shows the pane's next tab (step 1) or previous (-1), round from the last to the first. */
+	cycleTab(id: PaneID, step: 1 | -1): void {
+		const pane = this.app.workspace.pane(id);
+		const tabs = pane?.tabs ?? [];
+		if (tabs.length < 2) return;
+		const at = Math.max(0, tabs.indexOf(pane!.active));
+		void apply(this.app, "Tab", { activateTab: tabs[(at + step + tabs.length) % tabs.length] });
+	}
+
+	/** shiftTab moves the pane's tab one place left (-1) or right (1) in its strip. */
+	shiftTab(id: PaneID, step: 1 | -1): void {
+		const pane = this.app.workspace.pane(id);
+		const tabs = pane?.tabs ?? [];
+		const at = pane ? tabs.indexOf(pane.active) : -1;
+		const to = at + step;
+		if (at < 0 || to < 0 || to >= tabs.length) return;
+		void apply(this.app, "Move tab", { moveTab: { tab: pane!.active, pane: id, index: to } });
+	}
+
+	/** tabToPane moves the pane's tab to the other pane (into, when it is not this one), shown there with the keys; a
+	 * pane keeps its last tab. */
+	tabToPane(id: PaneID, into: PaneID): void {
+		const pane = this.app.workspace.pane(id);
+		if (into === id || !pane || pane.tabs.length <= 1) return;
+		void apply(this.app, "Move tab", { moveTab: { tab: pane.active, pane: into, index: -1 } }, { activateTab: pane.active }, { activatePane: into });
+	}
+
 	/** terminalTab opens a terminal tab in a pane, in its folder when that is on the disk. */
 	terminalTab(id: PaneID, folder?: Place | null): void {
 		const where = folder === undefined ? this.pane(id).folder() : folder;
@@ -300,10 +338,10 @@ export class Actions {
 	}
 
 	/** note adds a line to the workspace's notes. */
-	note(line: string): void {
+	note(line: string): Promise<boolean> {
 		const notes = this.app.workspace.state?.notes ?? "";
 		const next = notes ? (notes.endsWith("\n") ? notes + line : notes + "\n" + line) : line;
-		void apply(this.app, "Notes", { setNotes: next });
+		return apply(this.app, "Notes", { setNotes: next });
 	}
 
 	// --- describing and launching ------------------------------------------
@@ -326,6 +364,28 @@ export class Actions {
 		} catch (error) {
 			await failed("Copy", error);
 		}
+	}
+
+	/** copyPaths copies the entries' paths (the folder's, with none) as text. */
+	copyPaths(id: PaneID, items = this.pane(id).targets()): Promise<void> {
+		return this.copyText(items.length ? items.map((item) => this.pathText(id, item)).join("\n") : this.pathText(id, null));
+	}
+
+	/** openInTerminal opens the pane's folder in the terminal program (on the disk), else in a terminal tab. */
+	openInTerminal(id: PaneID): void {
+		const folder = this.pane(id).folder();
+		if (folder && places.onDisk(folder)) this.launch("terminal", [folder]);
+		else this.terminalTab(id, folder);
+	}
+
+	/** openWith are the programs an entry's "open with" offers. */
+	openWith(id: PaneID, items: Item[]): MenuItem[] {
+		const pane = this.pane(id);
+		return [
+			{ label: "editor", icon: "icon-edit", run: () => this.launch("editor", items.map((i) => pane.placeOf(i))) },
+			{ label: "system default", icon: "icon-file", run: () => this.launch("open", items.map((i) => pane.placeOf(i))) },
+			{ label: "quick viewer", icon: "icon-eye", disabled: items.length !== 1, run: () => this.app.hooks.openViewer?.(id, pane.placeOf(items[0]!)) },
+		];
 	}
 
 	/** launch opens places with a program on the daemon's machine (Desktop.Launch). */
@@ -400,23 +460,16 @@ export class Actions {
 		const one = items.length === 1;
 		const readOnly = pane.readOnly();
 		const place = pane.placeOf(item);
-		const archive = one && !item.folder && !place.archive && this.archiveNow(item.entry.name); // one archive level for now
+		const archive = one && this.unpackable(id, item);
 		const clipboard = this.app.workspace.state?.clipboard?.places ?? [];
 		const there = other(id);
 		const menu: MenuItem[] = [
 			{ label: "in new tab here", icon: "icon-tab-new", disabled: !(one && item.folder), run: () => void this.newTab(id, place) },
 			{ label: "in new tab there", icon: "icon-tab-new", disabled: !(one && item.folder), run: () => void this.newTab(there, place) },
-			{
-				label: "open with", icon: "icon-gear", disabled: item.folder,
-				children: [
-					{ label: "editor", icon: "icon-edit", run: () => this.launch("editor", items.map((i) => pane.placeOf(i))) },
-					{ label: "system default", icon: "icon-file", run: () => this.launch("open", items.map((i) => pane.placeOf(i))) },
-					{ label: "quick viewer", icon: "icon-eye", disabled: !one, run: () => this.app.hooks.openViewer?.(id, place) },
-				],
-			},
+			{ label: "open with", icon: "icon-gear", disabled: item.folder, children: this.openWith(id, items) },
 			{ label: "unpack", icon: "icon-pack", disabled: !archive, run: () => this.unpack(id, item) },
 			separator,
-			{ label: "copy path", icon: "icon-copy", run: () => void this.copyText(items.map((i) => this.pathText(id, i)).join("\n")) },
+			{ label: "copy path", icon: "icon-copy", run: () => void this.copyPaths(id, items) },
 			...(item.entry.kind === "link" && one
 				? [{ label: "copy target path", icon: "icon-target", run: () => void this.copyText(item.entry.target ?? "") }]
 				: []),
@@ -463,6 +516,12 @@ export class Actions {
 			{ label: "properties", icon: "icon-info", run: () => void this.properties(id, []) },
 			{ label: "refresh", icon: "icon-refresh", run: () => pane.refresh() },
 		]);
+	}
+
+	/** unpackable tells whether an entry is an archive the unpack takes: a file, not inside an archive (one archive level for now). */
+	unpackable(id: PaneID, item: Item | undefined): boolean {
+		if (!item || item.parent || item.folder || this.pane(id).placeOf(item).archive) return false;
+		return this.archiveNow(item.entry.name);
 	}
 
 	private archiveList: string[] = [];

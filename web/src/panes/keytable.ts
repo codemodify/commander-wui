@@ -1,0 +1,230 @@
+// The page's keys as data: the chords the one dispatcher (keys.ts) binds,
+// what each does, and the letter menus Ctrl+B, Ctrl+G and Ctrl+Shift+F
+// open. The help (header.ts's keymap) lists the same keys with the same
+// meaning; keytable.test.ts holds the two equal. No DOM.
+
+/** Action is what a bound chord does; keys.ts gives each its handler. */
+export type Action =
+	// navigation
+	| "switchPane" | "open" | "up" | "back" | "forward" | "openInLeft" | "openInRight"
+	| "cursorUp" | "cursorDown" | "pageUp" | "pageDown" | "first" | "last" | "history"
+	// selection
+	| "toggleSelect" | "extendUp" | "extendDown" | "extendPageUp" | "extendPageDown" | "extendFirst" | "extendLast" | "selectAll"
+	// file operations
+	| "properties" | "rename" | "view" | "edit" | "copy" | "move" | "mkdir" | "delete" | "size" | "sizeAll" | "escape"
+	// the pane
+	| "filter" | "search" | "refresh"
+	// the clipboard
+	| "clipCopy" | "clipCut" | "paste"
+	// tabs
+	| "newTab" | "closeTab" | "terminalTab" | "quickView" | "nextTab" | "previousTab" | "tabLeft" | "tabRight"
+	| "toLeftPane" | "toRightPane" | "closeOthers" | "allTabs" | "itemMenu" | "tabMenu"
+	// connections, jobs
+	| "connections" | "jobs" | "pairings"
+	// a letter menu: the chord's in letterMenus
+	| "letterMenu";
+
+/**
+ * bindings are every chord the dispatcher takes, as chordOf writes them,
+ * and what it does. Besides them it takes the printable keys (type-to-search;
+ * a letter in a letter menu).
+ */
+export const bindings: Readonly<Record<string, Action>> = {
+	"Tab": "switchPane",
+	"Enter": "open",
+	"Backspace": "up",
+	"Alt+ArrowLeft": "back",
+	"Alt+ArrowRight": "forward",
+	"Alt+ArrowUp": "up",
+	"Ctrl+ArrowLeft": "openInLeft",
+	"Ctrl+ArrowRight": "openInRight",
+	"ArrowUp": "cursorUp",
+	"ArrowDown": "cursorDown",
+	"PageUp": "pageUp",
+	"PageDown": "pageDown",
+	"Home": "first",
+	"End": "last",
+	"Ctrl+H": "history",
+	"Ctrl+G": "letterMenu",
+
+	"Insert": "toggleSelect",
+	"Shift+ArrowUp": "extendUp",
+	"Shift+ArrowDown": "extendDown",
+	"Shift+PageUp": "extendPageUp",
+	"Shift+PageDown": "extendPageDown",
+	"Shift+Home": "extendFirst",
+	"Shift+End": "extendLast",
+	"Ctrl+A": "selectAll",
+
+	"F1": "properties",
+	"F2": "rename",
+	"F3": "view",
+	"F4": "edit",
+	"F5": "copy",
+	"F6": "move",
+	"F7": "mkdir",
+	"F8": "delete",
+	"Delete": "delete",
+	"Space": "size",
+	"Shift+Alt+Enter": "sizeAll",
+	"Escape": "escape",
+
+	"Ctrl+F": "filter",
+	"Ctrl+S": "search",
+	"Ctrl+R": "refresh",
+
+	"Ctrl+C": "clipCopy",
+	"Ctrl+X": "clipCut",
+	"Ctrl+V": "paste",
+
+	"Ctrl+T": "newTab",
+	"Ctrl+W": "closeTab",
+	"Ctrl+Shift+T": "terminalTab",
+	"Ctrl+Q": "quickView",
+	"Ctrl+Tab": "nextTab",
+	"Ctrl+Shift+Tab": "previousTab",
+	"Shift+Alt+ArrowLeft": "tabLeft",
+	"Shift+Alt+ArrowRight": "tabRight",
+	"Shift+ArrowLeft": "toLeftPane",
+	"Shift+ArrowRight": "toRightPane",
+	"Ctrl+Shift+Alt+W": "closeOthers",
+	"Ctrl+Shift+L": "allTabs",
+	"Shift+F10": "itemMenu",
+	"Ctrl+Shift+F10": "tabMenu",
+
+	"Ctrl+B": "letterMenu",
+	"Ctrl+N": "connections",
+	"Ctrl+Shift+F": "letterMenu",
+
+	"F9": "jobs",
+	"F10": "pairings",
+};
+
+/**
+ * filesOnly are the actions that act on a pane's list: a pane showing a
+ * terminal takes none of them (a printable key there gives the terminal the
+ * keyboard).
+ */
+export const filesOnly: ReadonlySet<Action> = new Set<Action>([
+	"open", "up", "back", "forward", "openInLeft", "openInRight", "cursorUp", "cursorDown", "pageUp", "pageDown",
+	"first", "last", "history", "toggleSelect", "extendUp", "extendDown", "extendPageUp", "extendPageDown",
+	"extendFirst", "extendLast", "selectAll", "properties", "rename", "view", "edit", "copy", "move", "mkdir",
+	"delete", "size", "sizeAll", "filter", "search", "refresh", "clipCopy", "clipCut", "paste", "quickView", "itemMenu",
+]);
+
+/** inTerminal are the chords commander takes from a terminal that has the keyboard (its other keys are the program's). */
+export const inTerminal: ReadonlySet<string> = new Set(["Ctrl+Shift+F"]);
+
+/**
+ * boundElsewhere are the help's keys the dispatcher leaves to others, and
+ * who takes them.
+ */
+export const boundElsewhere: Readonly<Record<string, string>> = {
+	"Ctrl+Shift+C": "a terminal's (features/terminals.ts)",
+	"Ctrl+Shift+V": "a terminal's (features/terminals.ts)",
+	"Alt+R": "the Ops Q dialog's (features/jobs.ts)",
+};
+
+/** notInWeb are the help's keys the web page does not bind: F12 quits the desktop and terminal UIs; a page cannot close. */
+export const notInWeb: ReadonlySet<string> = new Set(["F12"]);
+
+/** MenuAction is what a letter menu's item does; keys.ts and chrome.ts give each its handler. */
+export type MenuAction =
+	| "bookmarkFolder" | "unbookmarkFolder"
+	| "home" | "cdInto"
+	| "newFile" | "clone" | "compare" | "copyPath" | "symlink" | "unpack" | "openWith" | "openInTerminal"
+	| "stash" | "showStash" | "note" | "hidden" | "sortName" | "sortTime" | "sortSize" | "download"
+	| "settings" | "help" | "captureKeys" | "leaveTerminal" | "terminalMenu";
+
+/** LetterItem is a letter menu's item: its letter, its label, and what it does or the submenu it opens. */
+export interface LetterItem {
+	key: string;
+	label: string;
+	action?: MenuAction;
+	children?: LetterItem[];
+}
+
+/** letterMenus are the menus a chord opens at the active pane, by chord ("X then Y" in the help). */
+export const letterMenus: Readonly<Record<string, readonly LetterItem[]>> = {
+	"Ctrl+B": [
+		{ key: "B", label: "bookmark the folder", action: "bookmarkFolder" },
+		{ key: "R", label: "remove the folder's bookmark", action: "unbookmarkFolder" },
+	],
+	"Ctrl+G": [
+		{ key: "H", label: "home folder", action: "home" },
+		{ key: "C", label: "CD into…", action: "cdInto" },
+	],
+	"Ctrl+Shift+F": [
+		{ key: "N", label: "new file", action: "newFile" },
+		{
+			key: "C", label: "copy", children: [
+				{ key: "L", label: "clone", action: "clone" },
+				{ key: "M", label: "compare", action: "compare" },
+				{ key: "P", label: "copy path", action: "copyPath" },
+			],
+		},
+		{ key: "L", label: "sym-link", action: "symlink" },
+		{ key: "U", label: "unpack", action: "unpack" },
+		{
+			key: "O", label: "open", children: [
+				{ key: "W", label: "open with…", action: "openWith" },
+				{ key: "T", label: "open in terminal", action: "openInTerminal" },
+			],
+		},
+		{
+			key: "M", label: "stash", children: [
+				{ key: "S", label: "stash the selection", action: "stash" },
+				{ key: "V", label: "the stash", action: "showStash" },
+			],
+		},
+		{ key: "E", label: "note the selection", action: "note" },
+		{ key: ".", label: "hidden files", action: "hidden" },
+		{
+			key: "S", label: "sort", children: [
+				{ key: "N", label: "by name", action: "sortName" },
+				{ key: "T", label: "by time", action: "sortTime" },
+				{ key: "S", label: "by size", action: "sortSize" },
+			],
+		},
+		{ key: "D", label: "download a URL", action: "download" },
+		{ key: "T", label: "settings", action: "settings" },
+		{ key: "H", label: "help", action: "help" },
+		{ key: "K", label: "capture keys", action: "captureKeys" },
+		{ key: "R", label: "leave the terminal for the panes", action: "leaveTerminal" },
+		{ key: "X", label: "the terminal…", action: "terminalMenu" },
+	],
+};
+
+/** KeyEvent is what chordOf reads of a KeyboardEvent. */
+export interface KeyEvent {
+	key: string;
+	code: string;
+	ctrlKey: boolean;
+	shiftKey: boolean;
+	altKey: boolean;
+	metaKey: boolean;
+}
+
+/**
+ * chordOf writes a key event as the bindings name it: the modifiers in the
+ * order Ctrl, Shift, Alt, Meta, then the key (a letter by its place on the
+ * keyboard, upper case, whatever Alt or Shift made of it; " " as Space).
+ */
+export function chordOf(event: KeyEvent): string {
+	let key = event.key;
+	if (/^Key[A-Z]$/.test(event.code)) key = event.code.slice(3);
+	else if (key === " ") key = "Space";
+	else if (key.length === 1) key = key.toUpperCase();
+	const parts: string[] = [];
+	if (event.ctrlKey) parts.push("Ctrl");
+	if (event.shiftKey) parts.push("Shift");
+	if (event.altKey) parts.push("Alt");
+	if (event.metaKey) parts.push("Meta");
+	parts.push(key);
+	return parts.join("+");
+}
+
+/** printable tells whether a key event types a character (Shift aside): type-to-search's, a letter menu's. */
+export function printable(event: KeyEvent): boolean {
+	return event.key.length === 1 && event.key !== " " && !event.ctrlKey && !event.altKey && !event.metaKey;
+}
