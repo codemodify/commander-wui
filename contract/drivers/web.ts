@@ -241,7 +241,7 @@ class Driver {
 			case "type":
 				// a fast typist's pace: the page sends each key to a terminal as a call of its own, and calls
 				// sent at once can reach the shell out of order (the readme's known problems)
-				await this.cdp.type(valueOf(s.type as Value), 20);
+				await this.cdp.type(valueOf(s.type as Value), 0);
 				await sleep(120);
 				return;
 			case "fill": {

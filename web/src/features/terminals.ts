@@ -65,6 +65,9 @@ interface Entry {
 	ended: boolean;
 	exited: boolean;
 	resizeTimer: ReturnType<typeof setTimeout> | undefined;
+	/** writing: a Write is in flight; pending, what was typed meanwhile. */
+	writing: boolean;
+	pending: Uint8Array[];
 	titleTimer: ReturnType<typeof setTimeout> | undefined;
 	title: string;
 }
@@ -78,16 +81,28 @@ export function initTerminals(app: App): void {
 	document.addEventListener("mousemove", (event) => (pointer = { x: event.clientX, y: event.clientY }), true);
 
 	const encoder = new TextEncoder();
+	// One write in flight a terminal: the daemon serves calls side by side,
+	// so two sent at once can reach the shell swapped ("ecoh" for "echo");
+	// what is typed meanwhile goes in the next call, whole and in order.
+	const send = (entry: Entry, bytes: Uint8Array) => {
+		if (!bytes.length || entry.exited) return;
+		if (entry.writing) {
+			entry.pending.push(bytes);
+			return;
+		}
+		entry.writing = true;
+		app.api.terminals.Write({ terminal: entry.terminal, data: base64(bytes) })
+			.catch((error) => console.debug("terminal write:", messageOf(error)))
+			.finally(() => {
+				entry.writing = false;
+				const queued = entry.pending.splice(0);
+				if (queued.length) send(entry, concat(queued));
+			});
+	};
 	const write = (entry: Entry, text: string) => {
-		if (!text || entry.exited) return;
-		app.api.terminals.Write({ terminal: entry.terminal, data: base64(encoder.encode(text)) }).catch((error) => {
-			console.debug("terminal write:", messageOf(error));
-		});
+		if (text) send(entry, encoder.encode(text));
 	};
-	const writeBinary = (entry: Entry, data: string) => {
-		const bytes = Uint8Array.from(data, (c) => c.charCodeAt(0) & 0xff);
-		app.api.terminals.Write({ terminal: entry.terminal, data: base64(bytes) }).catch(() => {});
-	};
+	const writeBinary = (entry: Entry, data: string) => send(entry, Uint8Array.from(data, (c) => c.charCodeAt(0) & 0xff));
 
 	const resize = (entry: Entry, now = false) => {
 		clearTimeout(entry.resizeTimer);
@@ -222,7 +237,7 @@ export function initTerminals(app: App): void {
 		}
 		const entry: Entry = {
 			tab: tab.id, terminal, pane: tab.pane, wrap, canvas, banner: bannerElement, term, fit: fitAddon, output: null,
-			ended: false, exited: false, resizeTimer: undefined, titleTimer: undefined, title: tab.title ?? "",
+			ended: false, exited: false, resizeTimer: undefined, writing: false, pending: [], titleTimer: undefined, title: tab.title ?? "",
 		};
 		term.attachCustomKeyEventHandler((event) => {
 			if (event.type !== "keydown") return true;
@@ -459,4 +474,15 @@ function base64(bytes: Uint8Array): string {
 	let binary = "";
 	for (let i = 0; i < bytes.length; i += 0x8000) binary += String.fromCharCode(...bytes.subarray(i, i + 0x8000));
 	return btoa(binary);
+}
+
+/** concat joins byte chunks into one. */
+function concat(chunks: Uint8Array[]): Uint8Array {
+	const joined = new Uint8Array(chunks.reduce((total, chunk) => total + chunk.length, 0));
+	let at = 0;
+	for (const chunk of chunks) {
+		joined.set(chunk, at);
+		at += chunk.length;
+	}
+	return joined;
 }
