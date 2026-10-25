@@ -81,10 +81,11 @@ export class Actions {
 			}
 			return;
 		}
-		// an archive opens as a folder wherever it lies: on the disk, on a
-		// connection or inside another archive
+		// an archive opens as a folder on the disk or on a connection; one
+		// inside an archive does nothing (one archive level for now)
 		if (isArchive(item.entry.name, await this.shared.archives())) {
-			return this.navigate(id, places.archiveRoot(place));
+			if (!place.archive) return this.navigate(id, places.archiveRoot(place));
+			return;
 		}
 		this.openFile(id, place);
 	}
@@ -399,7 +400,7 @@ export class Actions {
 		const one = items.length === 1;
 		const readOnly = pane.readOnly();
 		const place = pane.placeOf(item);
-		const archive = one && !item.folder && this.archiveNow(item.entry.name);
+		const archive = one && !item.folder && !place.archive && this.archiveNow(item.entry.name); // one archive level for now
 		const clipboard = this.app.workspace.state?.clipboard?.places ?? [];
 		const there = other(id);
 		const menu: MenuItem[] = [
