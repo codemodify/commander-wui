@@ -200,7 +200,9 @@ function initDownload(app: App): void {
 
 // --- help ---
 
-/** keymap is the help's table, as the old UI's: the keys the page takes. */
+/** keymap is the help's table: every key the page takes, the one list the
+ * desktop and terminal renderers mirror (their keymaps and bindings follow
+ * it), and last the actions with no key yet, to be given one here first. */
 const keymap: [string, [string, string][]][] = [
 	["Navigation", [
 		["Tab", "switch between panes"],
@@ -216,6 +218,13 @@ const keymap: [string, [string, string][]][] = [
 		["Home / End", "jump to first / last entry"],
 		["printable keys", "type-to-search (jumps cursor to first match)"],
 	]],
+	["Selection", [
+		["Insert", "select / unselect the row at the cursor and move down"],
+		["Shift+Arrow Up / Down", "extend the selection by one row"],
+		["Shift+PageUp / PageDown", "extend the selection by ten rows"],
+		["Shift+Home / End", "extend the selection to the first / last entry"],
+		["Ctrl+A", "select all"],
+	]],
 	["File operations", [
 		["F1", "properties"],
 		["F2", "rename selection"],
@@ -227,10 +236,13 @@ const keymap: [string, [string, string][]][] = [
 		["F8 / Delete", "delete selection"],
 		["Space", "compute folder size at cursor"],
 		["Alt+Shift+Enter", "compute folder size for every folder in pane"],
-		["Esc", "cancel active pane overlay (search / bulk compute)"],
+		["Esc", "cancel the pane's overlay (search / bulk compute), else close the quick viewer or a menu"],
+	]],
+	["Pane", [
+		["Ctrl+F", "filter the rows shown"],
+		["Ctrl+R", "refresh the folder"],
 	]],
 	["Clipboard", [
-		["Ctrl+A", "select all"],
 		["Ctrl+C", "copy selection to clipboard"],
 		["Ctrl+X", "cut selection to clipboard"],
 		["Ctrl+V", "paste from clipboard"],
@@ -242,6 +254,7 @@ const keymap: [string, [string, string][]][] = [
 		["Ctrl+W", "close active tab"],
 		["Ctrl+Shift+T", "open local terminal tab in active pane"],
 		["Ctrl+Q", "toggle quick-viewer in the other pane"],
+		["Alt+X", "quit (the desktop and terminal UIs; the web page closes with its browser tab)"],
 	]],
 	["Operations queue", [
 		["F9", "open Ops Q dialog"],
@@ -249,7 +262,41 @@ const keymap: [string, [string, string][]][] = [
 		["Alt+R (in Ops Q)", "run every queued operation"],
 	]],
 	["Dialogs", [
+		["Enter", "confirm the field (the path, a question's answer)"],
 		["Esc", "dismiss the current dialog"],
+	]],
+	["Not assigned yet (from the menus and buttons only)", [
+		["—", "the item's menu (right click)"],
+		["—", "the tab's menu"],
+		["—", "next / previous tab"],
+		["—", "move the tab left / right"],
+		["—", "move the tab to the other pane"],
+		["—", "close the other tabs"],
+		["—", "all tabs (the list)"],
+		["—", "folder history"],
+		["—", "home folder"],
+		["—", "CD into…"],
+		["—", "bookmarks; bookmark the folder"],
+		["—", "connections"],
+		["—", "new file"],
+		["—", "clone"],
+		["—", "sym-link"],
+		["—", "unpack"],
+		["—", "compare"],
+		["—", "copy path"],
+		["—", "open with (editor, system default)"],
+		["—", "open in terminal; terminal here"],
+		["—", "stash the selection; the stash"],
+		["—", "note; notes"],
+		["—", "search"],
+		["—", "hidden files on / off"],
+		["—", "sort by name / time / size"],
+		["—", "download a URL"],
+		["—", "settings"],
+		["—", "help"],
+		["—", "capture keys on / off"],
+		["—", "leave a terminal tab for the panes"],
+		["—", "a terminal: clear scrollback, close, paste full path / name, upload file"],
 	]],
 ];
 
