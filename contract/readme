@@ -43,7 +43,10 @@ Shape (version 1):
   (the rows it lists from the workspace: bookmarks, tabs…; their rows'
   ID is "<menu>.entry"), `entryButtons[]`. A menu item's ID in steps and
   on the page is "<menu>.<item>".
-- `dialogs[]`: `id`, `title`, `fields[]`, `buttons[]` (IDs).
+- `dialogs[]`: `id`, `title`, `fields[]`, `buttons[]` (IDs), `uis[]`
+  (only these UIs: `quit`, F12's question, is the desktop's and the
+  terminal's; the web declares it in uitable.ts as it declares F12 in
+  keytable.ts's `notInWeb`).
 - `settings[]`: `key`, `kind`, `about`, `values[]`, `default`.
 - `themes`: by kind of renderer, the web's (`names`, `default`); the
   desktop's and the terminal's are their toolkits'.
@@ -76,7 +79,10 @@ and the scenarios still run one after the other in one UI process.
 `--port`, 50341 by default: the daemon's, then eight for the UIs), runs
 each UI's driver that exists, one after the other, and prints the matrix
 scenario × UI (pass, fail @step, skip, missing, no driver) and each UI's
-coverage; it exits 1 on any failure or missing result. Options: `--ui
+coverage; it exits 1 on any failure or missing result, and on a contract
+ID a UI's coverage misses unless its repository lists it as waiting on a
+goframework gap (beside NotApplicable / NotHere in its contract.go, with
+the gap's number). Options: `--ui
 web,desktop,terminal`, `--only name,name`, `--work dir` (kept), `--keep`.
 `./run start` starts a session and leaves the daemon running (`./run stop
 <session.json>` stops it), for a driver run by hand.
@@ -103,8 +109,10 @@ and the environment:
 - `CONTRACT_RESULTS`: the file to write, JSON: `{"ui": "desktop",
   "results": [{"scenario": "tabs", "status": "pass" | "fail" | "skip",
   "step": 3, "note": "…", "ms": 812}], "coverage": {"has": [IDs],
-  "missing": [IDs]}}`; `step` is the failing step's index (0 the first),
-  `coverage` (optional) the contract IDs the UI has and lacks.
+  "missing": [IDs], "waiting": {ID: gap}}}`; `step` is the failing
+  step's index (0 the first), `coverage` (optional) the contract IDs the
+  UI has and lacks, `waiting` those of missing that wait on a goframework
+  gap, by its number (commander/goframework-gaps.md).
 - `CONTRACT_SCENARIOS` (the scenarios' folder), `CONTRACT_FILE`
   (contract.json), `CONTRACT_UI` (web, desktop, terminal), `CONTRACT_ONLY`
   (scenario names, comma separated; empty: all), `CONTRACT_DAEMON`,

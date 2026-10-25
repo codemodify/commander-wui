@@ -3166,6 +3166,16 @@
 				"question.ok",
 				"question.cancel"
 			]
+		},
+		{
+			"id": "quit",
+			"title": "Quit commander?",
+			"fields": [],
+			"buttons": [],
+			"uis": [
+				"desktop",
+				"terminal"
+			]
 		}
 	],
 	"settings": [

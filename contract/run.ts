@@ -3,7 +3,8 @@
 // (fixture.ts), runs each UI's scenario driver that exists, and prints the
 // matrix of scenarios by UI (pass, fail, skip, or no driver) and each UI's
 // coverage of the contract when its driver reports it. It exits 1 on any
-// failure. Every scenario starts clean: before each, the driver runs the
+// failure, and on an ID a UI's coverage misses that its repository does not
+// list as waiting on a goframework gap. Every scenario starts clean: before each, the driver runs the
 // session's reset, which stops the daemon, puts back a fresh copy of the
 // sample home and an empty state, and starts the daemon again on the same
 // address (readme: why).
@@ -67,8 +68,13 @@ export interface Result {
 export interface Results {
 	ui: string;
 	results: Result[];
-	/** coverage is the contract's IDs the UI has and lacks (phase 2's drivers). */
-	coverage?: { has: string[]; missing: string[] };
+	/**
+	 * coverage is the contract's IDs the UI has and lacks; waiting, those of
+	 * missing its repository lists as waiting on a goframework gap, by the
+	 * gap's number (commander/goframework-gaps.md). A missing ID not waiting
+	 * fails the run.
+	 */
+	coverage?: { has: string[]; missing: string[]; waiting?: Record<string, number> };
 }
 
 const uis = ["web", "desktop", "terminal"] as const;
@@ -279,8 +285,13 @@ function matrix(names: string[], outcomes: Map<UI, Results | string>, chosen: UI
 			if (result.status !== "pass" && result.note) console.log(`${ui} ${result.scenario} ${result.status}${result.step !== undefined ? ` at step ${result.step}` : ""}: ${result.note}`);
 		}
 		if (outcome?.coverage) {
-			const { has, missing } = outcome.coverage;
-			console.log(`${ui} coverage: ${has.length} of ${has.length + missing.length} contract IDs${missing.length ? `; missing: ${missing.join(", ")}` : ""}`);
+			const { has, missing, waiting = {} } = outcome.coverage;
+			const lacking = missing.filter((id) => waiting[id] === undefined);
+			const gaps = new Map<number, string[]>();
+			for (const id of missing) if (waiting[id] !== undefined) gaps.set(waiting[id]!, [...(gaps.get(waiting[id]!) ?? []), id]);
+			const waits = [...gaps].sort(([a], [b]) => a - b).map(([gap, ids]) => `; waiting on goframework #${gap}: ${ids.length} (${ids.join(", ")})`).join("");
+			console.log(`${ui} coverage: ${has.length} of ${has.length + missing.length} contract IDs${waits}${lacking.length ? `; missing: ${lacking.join(", ")}` : ""}`);
+			if (lacking.length) failed = true;
 		}
 	}
 	return !failed;

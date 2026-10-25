@@ -467,16 +467,20 @@ export interface FieldDef {
 	readonly about?: string;
 }
 
-/** DialogDef is a dialog the code makes (index.html holds the others): its title and fields; its buttons are buttons' "dialog:<id>". */
+/** DialogDef is a dialog the code makes (index.html holds the others): its title and fields; its buttons are buttons' "dialog:<id>"; uis, when given, the only UIs that have it (the web not among them: a dialog of the others the web declares, as keytable.ts's notInWeb a key). */
 export interface DialogDef {
 	readonly title: string;
 	readonly fields: readonly FieldDef[];
+	readonly uis?: readonly ("web" | "desktop" | "terminal")[];
 }
 
-/** dialogs are the dialogs the code makes, by ID. */
+/** dialogs are the dialogs the code makes, by ID, and those only the other UIs have. */
 export const dialogs: Readonly<Record<string, DialogDef>> = {
 	question: {
 		title: "Question",
 		fields: [{ id: "question.answer", kind: "text", about: "the answer; a password masked; absent for a yes or no question" }],
 	},
+	// F12's question (keytable.ts's notInWeb): the desktop and the
+	// terminal quit; a page cannot close, so the web has neither
+	quit: { title: "Quit commander?", fields: [], uis: ["desktop", "terminal"] },
 };

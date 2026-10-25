@@ -16,7 +16,7 @@ import { readFileSync, writeFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { bindings, boundElsewhere, filesOnly, inTerminal, letterMenus, notInWeb, type LetterItem } from "../web/src/panes/keytable.ts";
 import { keymap } from "../web/src/features/header.ts";
-import { buttons, conditions, dialogs as codeDialogs, menus, type ButtonDef, type MenuDef, type MenuItemDef } from "../web/src/uitable.ts";
+import { buttons, conditions, dialogs as codeDialogs, menus, type ButtonDef, type DialogDef, type MenuDef, type MenuItemDef } from "../web/src/uitable.ts";
 import { programs } from "../web/src/features/settings.ts";
 import { customGroupsKey, defaults as typeDefaults, doubleClickKey, groups, key as typeKey } from "../web/src/features/filetypes.ts";
 import { defaultTheme, themes, webRenderer } from "../web/src/features/themes.ts";
@@ -163,6 +163,7 @@ export interface Dialog {
 	title: string;
 	fields: string[];
 	buttons: string[];
+	uis?: string[];
 }
 
 export interface Setting {
@@ -338,7 +339,7 @@ export function generate(): Contract {
 	}
 	const fields = [...html.fields];
 	const dialogs = html.dialogs.map((dialog) => ({ ...dialog, buttons: [...dialog.buttons] }));
-	for (const [id, def] of Object.entries(codeDialogs)) dialogs.push({ id, title: def.title, fields: def.fields.map((field) => field.id), buttons: [] });
+	for (const [id, def] of Object.entries(codeDialogs) as [string, DialogDef][]) dialogs.push({ id, title: def.title, fields: def.fields.map((field) => field.id), buttons: [], ...(def.uis ? { uis: [...def.uis] } : {}) });
 	for (const [id, def] of Object.entries(codeDialogs)) for (const field of def.fields) fields.push({ id: field.id, where: `dialog:${id}`, kind: field.kind, ...(field.about ? { about: field.about } : {}) });
 	for (const button of all.values()) {
 		if (!button.where.startsWith("dialog:") || html.buttons.some((found) => found.id === button.id)) continue;

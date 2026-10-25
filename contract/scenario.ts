@@ -139,7 +139,7 @@ export function idsOf(contract: {
 	};
 }
 
-/** check finds what is wrong with a scenario: unknown steps or keys, IDs the contract lacks (dialogs only the other UIs have may be named in steps the web skips). */
+/** check finds what is wrong with a scenario: unknown steps or keys, IDs the contract lacks (it has those of the other UIs alone too: uis). */
 export function check(scenario: Scenario, ids: IDs): string[] {
 	const problems: string[] = [];
 	if (typeof scenario.about !== "string") problems.push("no about");
@@ -154,9 +154,8 @@ export function check(scenario: Scenario, ids: IDs): string[] {
 		}
 		for (const key of Object.keys(step)) if (key !== verb && !common.includes(key) && !(extras[verb] ?? []).includes(key)) problems.push(`step ${index}: ${verb} takes no "${key}"`);
 		const value = (step as unknown as Record<string, unknown>)[verb];
-		const webTakes = (!scenario.uis || scenario.uis.includes("web")) && (!step.uis || step.uis.includes("web"));
 		const known = (set: Set<string>, what: string) => {
-			if (webTakes && typeof value === "string" && !set.has(value)) problems.push(`step ${index}: the contract has no ${what} ${value}`);
+			if (typeof value === "string" && !set.has(value)) problems.push(`step ${index}: the contract has no ${what} ${value}`);
 		};
 		if (verb === "click" || verb === "expectButton") known(ids.buttons, "button");
 		if (verb === "fill") known(ids.fields, "field");
