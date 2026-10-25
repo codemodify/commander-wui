@@ -956,12 +956,7 @@
     <div class="dlg-body">
       <div style="display:grid;grid-template-columns:auto 1fr;gap:8px 12px;align-items:center;min-width:380px">
         <label for="theme-select" style="color:var(--fg-dim);font-size:12px">Theme</label>
-        <select id="theme-select">
-          <option value="dark">Dark</option>
-          <option value="light">Light</option>
-          <option value="high-contrast-dark">High Contrast · Dark</option>
-          <option value="high-contrast-light">High Contrast · Light</option>
-        </select>
+        <select id="theme-select"><!-- the web's themes, from src/features/themes.ts --></select>
         <label for="settings-viewer" style="color:var(--fg-dim);font-size:12px">Viewer (F3)</label>
         <div style="display:flex;gap:4px;align-items:center">
           <select id="settings-viewer" style="flex:1 1 auto"></select>

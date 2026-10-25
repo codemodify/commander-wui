@@ -9,6 +9,7 @@ import { Workspace } from "./workspace.ts";
 import { wireCloseButtons } from "./dialogs.ts";
 import { initPanes } from "./panes/panes.ts";
 import { initFeatures } from "./features/features.ts";
+import { webRenderer, webTheme } from "./features/themes.ts";
 
 /** Version is the web renderer's. */
 const Version = "0.1.0-dev";
@@ -76,7 +77,7 @@ async function main(): Promise<void> {
 	}
 
 	workspace.listen((changed) => {
-		if (changed.whole || changed.theme) document.body.dataset.theme = workspace!.state?.theme || "dark";
+		if (changed.whole || changed.themes.has(webRenderer)) document.body.dataset.theme = webTheme(workspace!.state?.themes);
 		if (changed.whole || changed.tabs.size > 0) app.views.keep(workspace!.state?.tabs.map((tab) => tab.id) ?? []);
 	});
 	initPanes(app);

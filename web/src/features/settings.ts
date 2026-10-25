@@ -1,4 +1,5 @@
-// The settings dialog (the gear): the theme (SetTheme); the programs the
+// The settings dialog (the gear): the web's theme (SetTheme for the web
+// renderer, themes.ts); the programs the
 // daemon launches, kept as its settings "launch.editor", "launch.terminal",
 // "launch.compare" (and "launch.viewer"), each a JSON array, the program
 // and its arguments, picked from lists of command lines kept beside them
@@ -11,6 +12,7 @@ import { failed, info, input } from "../dialogs.ts";
 import { argvSetting, formatCommandLine, parseArgvSetting, parseChoices, parseCommandLine } from "./argv.ts";
 import { byId, glyph, iconButton, make, svgIcon } from "./dom.ts";
 import { customGroups, customGroupsKey, defaults, doubleClickKey, groupLabel, groups, key as typeKey, validGroupName } from "./filetypes.ts";
+import { label as themeLabel, setTheme, themes, webRenderer, webTheme } from "./themes.ts";
 
 /** A program the daemon launches: its setting, its list, its select in the dialog, its defaults. */
 interface Program {
@@ -39,10 +41,11 @@ export function initSettings(app: App): void {
 	const set = (key: string, value: string) =>
 		app.workspace.apply({ setSetting: { key, value } }).catch((error) => failed(`save ${key}`, error));
 
-	// theme
+	// the web's theme: index.html's palettes
 	const theme = byId<HTMLSelectElement>("theme-select");
+	theme.replaceChildren(...themes.map((found) => new Option(themeLabel(found), found.name)));
 	theme.addEventListener("change", () => {
-		app.workspace.apply({ setTheme: theme.value }).catch((error) => failed("set the theme", error));
+		app.workspace.apply(setTheme(theme.value)).catch((error) => failed("set the theme", error));
 	});
 
 	// the programs
@@ -191,7 +194,7 @@ export function initSettings(app: App): void {
 	const paint = () => {
 		const typing = dialog.contains(document.activeElement) && document.activeElement instanceof HTMLInputElement && document.activeElement.type === "text"
 			? document.activeElement : null;
-		theme.value = app.workspace.state?.theme || "dark";
+		theme.value = webTheme(app.workspace.state?.themes);
 		for (const program of programs) fillProgram(program);
 		doubleClick.checked = settings()[doubleClickKey] === "true";
 		for (const [group] of groups) {
@@ -202,7 +205,7 @@ export function initSettings(app: App): void {
 	};
 
 	app.workspace.listen((changed) => {
-		if (dialog.open && (changed.whole || changed.settings || changed.theme)) paint();
+		if (dialog.open && (changed.whole || changed.settings || changed.themes.has(webRenderer))) paint();
 	});
 	byId("settings-close").onclick = () => dialog.close();
 	app.hooks.showSettings = () => {

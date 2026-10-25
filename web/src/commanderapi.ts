@@ -23,7 +23,7 @@ export interface Change {
 	bookmarks?: Bookmark[] | null;
 	stash?: Place[] | null;
 	notes?: string | null;
-	theme?: string | null;
+	theme?: Theme | null;
 	setting?: Setting | null;
 	connection?: Connection | null;
 	connectionRemoved?: string;
@@ -59,7 +59,7 @@ export interface Command {
 	removeStash?: Place[] | null;
 	clearStash?: boolean;
 	setNotes?: string | null;
-	setTheme?: string | null;
+	setTheme?: Theme | null;
 	setSetting?: Setting | null;
 	saveConnection?: SaveConnection | null;
 	removeConnection?: string;
@@ -307,7 +307,7 @@ export interface Snapshot {
 	bookmarks: Bookmark[] | null;
 	stash: Place[] | null;
 	notes: string;
-	theme: string;
+	themes: Record<string, string> | null;
 	settings: Record<string, string> | null;
 	connections: Connection[] | null;
 	pairings: Pairing[] | null;
@@ -381,6 +381,11 @@ export interface TerminalState {
 export interface TerminalUpload {
 	terminal: string;
 	places: Place[] | null;
+}
+
+export interface Theme {
+	renderer: string;
+	theme: string;
 }
 
 export interface Update {

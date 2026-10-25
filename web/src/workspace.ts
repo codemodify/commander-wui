@@ -7,16 +7,18 @@ import type {
 	Bookmark, Change, Command, Connection, Job, Pairing, Pane as PaneValue, Place, Question, Snapshot, Tab,
 	Workspace as WorkspaceAPI,
 } from "./commanderapi.ts";
+import { applyTheme } from "./features/themes.ts";
 
 /** Pane is a pane as the mirror holds it: its tabs never null. */
 export type Pane = Omit<PaneValue, "tabs"> & { tabs: string[] };
 
 /** State is the workspace as the mirror holds it: a Snapshot whose collections are never null. */
-export type State = Omit<Snapshot, "panes" | "tabs" | "bookmarks" | "stash" | "settings" | "connections" | "pairings" | "jobs" | "questions"> & {
+export type State = Omit<Snapshot, "panes" | "tabs" | "bookmarks" | "stash" | "themes" | "settings" | "connections" | "pairings" | "jobs" | "questions"> & {
 	panes: Pane[];
 	tabs: Tab[];
 	bookmarks: Bookmark[];
 	stash: Place[];
+	themes: Record<string, string>;
 	settings: Record<string, string>;
 	connections: Connection[];
 	pairings: Pairing[];
@@ -35,7 +37,8 @@ export interface Changed {
 	bookmarks: boolean;
 	stash: boolean;
 	notes: boolean;
-	theme: boolean;
+	/** themes: the kinds of renderer whose theme changed. */
+	themes: Set<string>;
 	settings: boolean;
 	connections: boolean;
 	pairings: boolean;
@@ -48,7 +51,7 @@ export type Listener = (changed: Changed) => void;
 function nothing(whole: boolean): Changed {
 	return {
 		whole, tabs: new Set(), panes: new Set(), activePane: false, clipboard: false, bookmarks: false, stash: false,
-		notes: false, theme: false, settings: false, connections: false, pairings: false, jobs: false, questions: false,
+		notes: false, themes: new Set(), settings: false, connections: false, pairings: false, jobs: false, questions: false,
 	};
 }
 
@@ -58,7 +61,12 @@ export class Workspace {
 	private listeners = new Set<Listener>();
 	private attachment: AbortController | null = null;
 
-	constructor(private api: WorkspaceAPI) {}
+	private api: WorkspaceAPI;
+
+	// a plain field, not a parameter property: node's type stripping runs the tests
+	constructor(api: WorkspaceAPI) {
+		this.api = api;
+	}
 
 	/** listen calls listener after every change; the returned function stops it. */
 	listen(listener: Listener): () => void {
@@ -161,9 +169,9 @@ export class Workspace {
 		} else if (change.notes !== undefined && change.notes !== null) {
 			state.notes = change.notes;
 			changed.notes = true;
-		} else if (change.theme !== undefined && change.theme !== null) {
-			state.theme = change.theme;
-			changed.theme = true;
+		} else if (change.theme) {
+			applyTheme(state.themes, change.theme);
+			changed.themes.add(change.theme.renderer);
 		} else if (change.setting) {
 			state.settings ??= {};
 			if (change.setting.value === "") delete state.settings[change.setting.key];
@@ -205,6 +213,7 @@ function normalize(snapshot: Snapshot): State {
 		tabs: snapshot.tabs ?? [],
 		bookmarks: snapshot.bookmarks ?? [],
 		stash: snapshot.stash ?? [],
+		themes: snapshot.themes ?? {},
 		settings: snapshot.settings ?? {},
 		connections: snapshot.connections ?? [],
 		pairings: snapshot.pairings ?? [],
