@@ -215,8 +215,11 @@ test("viewer: kinds, limits, binary, URLs", () => {
 	assert.equal(readLimit({ path: "/a" }), 4 << 20);
 	assert.equal(readLimit({ connection: "c", path: "a" }), 1 << 20);
 	assert.equal(readLimit({ archive: "/a.zip", path: "a" }), 1 << 20);
+	assert.equal(readLimit({ archive: "b.zip", outer: ["/a.zip"], path: "a" }), 1 << 20);
 	assert.equal(looksBinary(new TextEncoder().encode("hello")), false);
 	assert.equal(looksBinary(new Uint8Array([104, 0, 105])), true);
 	assert.equal(filesURL({ path: "/a b" }), "/files?place=" + encodeURIComponent(`{"path":"/a b"}`));
 	assert.ok(filesURL({ path: "/a" }, true).endsWith("&download=1"));
+	const nested = { path: "x", archive: "in/b.zip", outer: ["/a.zip"] };
+	assert.deepEqual(JSON.parse(new URLSearchParams(filesURL(nested).split("?")[1]).get("place")!), nested);
 });

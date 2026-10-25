@@ -293,7 +293,7 @@ export class Chrome {
 		const tab = this.pane.folderTab();
 		if (!tab) return;
 		const items: MenuItem[] = history(tab, direction).map((step) => ({
-			label: step.place.archive ? `${step.place.archive}:/${step.place.path}` : step.place.path || "/",
+			label: step.place.archive ? places.archivePath(step.place) : step.place.path || "/",
 			icon: step.place.archive ? "icon-pack" : "icon-folder",
 			run: () => this.actions.navigate(this.id, step.place),
 		}));

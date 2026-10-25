@@ -53,7 +53,7 @@ export class Stash {
 		const chip = document.createElement("span");
 		chip.className = "chip" + (folder ? " dir" : "");
 		chip.draggable = true;
-		chip.title = place.connection || place.archive ? `${place.archive ?? place.connection}:/${place.path}` : place.path;
+		chip.title = place.archive ? places.archivePath(place) : place.connection ? `${place.connection}:/${place.path}` : place.path;
 		chip.appendChild(glyph(folder ? "icon-folder" : "icon-file"));
 		chip.appendChild(Object.assign(document.createElement("span"), { textContent: places.base(place) }));
 		const remove = Object.assign(document.createElement("span"), { className: "x", textContent: "×", title: "Remove from stash" });

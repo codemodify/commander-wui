@@ -4,7 +4,7 @@
 
 import type { Place } from "../commanderapi.ts";
 import type { State } from "../workspace.ts";
-import { base, parent, same } from "../places.ts";
+import { archivePath, base, parent, same } from "../places.ts";
 
 /** displayOf writes a place for a person. */
 export function displayOf(state: State | null, place: Place | undefined): string {
@@ -15,7 +15,7 @@ export function displayOf(state: State | null, place: Place | undefined): string
 	const folder = parent(place);
 	const holding = folder ? tabs.find((tab) => tab.kind === "folder" && tab.display && same(tab.place, folder)) : undefined;
 	if (holding?.display) return holding.display.replace(/\/+$/, "") + "/" + base(place);
-	let path = place.archive ? `${place.archive}/${place.path}`.replace(/\/+$/, "") : place.path;
+	let path = archivePath(place);
 	if (place.connection) {
 		const connection = state?.connections.find((found) => found.id === place.connection);
 		const root = connection ? connection.location.replace(/\/+$/, "") : place.connection;

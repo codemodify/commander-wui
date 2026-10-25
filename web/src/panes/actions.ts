@@ -81,10 +81,10 @@ export class Actions {
 			}
 			return;
 		}
-		// an archive opens as a folder wherever it lies, on the disk or on a
-		// connection (not yet inside another archive: a place names one)
-		if (!place.archive && isArchive(item.entry.name, await this.shared.archives())) {
-			return this.navigate(id, { connection: place.connection, archive: place.path, path: "" });
+		// an archive opens as a folder wherever it lies: on the disk, on a
+		// connection or inside another archive
+		if (isArchive(item.entry.name, await this.shared.archives())) {
+			return this.navigate(id, places.archiveRoot(place));
 		}
 		this.openFile(id, place);
 	}
@@ -222,7 +222,7 @@ export class Actions {
 		const place = pane.placeOf(item);
 		const target = pane.readOnly() ? this.pane(other(id)).folder() : folder;
 		if (!target) return;
-		void this.start({ kind: "unpack", sources: [{ connection: place.connection, archive: place.path, path: "" }], target });
+		void this.start({ kind: "unpack", sources: [places.archiveRoot(place)], target });
 	}
 
 	// --- making and changing entries ---------------------------------------
@@ -367,7 +367,7 @@ export class Actions {
 					one.folder ? Promise.resolve(null) : files.Inspect(one.place).catch(() => null),
 					one.folder ? files.Size(one.place).catch((error: unknown) => error as Error) : Promise.resolve(null),
 				]);
-				const lines = [`Name:        ${one.name}`, `Path:        ${one.place.archive ? `${one.place.archive}:/${one.place.path}` : one.place.path}`];
+				const lines = [`Name:        ${one.name}`, `Path:        ${places.archivePath(one.place)}`];
 				if (stat instanceof Error) {
 					lines.push(`Error:       ${stat.message}`);
 				} else {
@@ -399,7 +399,7 @@ export class Actions {
 		const one = items.length === 1;
 		const readOnly = pane.readOnly();
 		const place = pane.placeOf(item);
-		const archive = one && !item.folder && !place.archive && this.archiveNow(item.entry.name);
+		const archive = one && !item.folder && this.archiveNow(item.entry.name);
 		const clipboard = this.app.workspace.state?.clipboard?.places ?? [];
 		const there = other(id);
 		const menu: MenuItem[] = [

@@ -29,6 +29,7 @@ import (
 	"github.com/codemodify/commander/pkg/columns"
 	"github.com/codemodify/commander/pkg/icons"
 	client "goframework.io/app-plugin/client"
+	_ "goframework.io/app-spec/protocol/transport/websocket" // Daemon is a ws:// address
 	httpserver "goframework.io/networking-http-server"
 )
 

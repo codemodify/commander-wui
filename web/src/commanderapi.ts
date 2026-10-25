@@ -240,6 +240,7 @@ export interface Place {
 	connection?: string;
 	path: string;
 	archive?: string;
+	outer?: string[] | null;
 }
 
 export interface Question {
