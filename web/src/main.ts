@@ -62,10 +62,16 @@ async function main(): Promise<void> {
 	};
 	const captureButton = document.getElementById("capture-keys-btn");
 	if (captureButton) {
-		captureButton.classList.toggle("on", captured);
+		// "active" is the header toggles' lit state (index.html's .header-btn.toggle.active)
+		const show = () => {
+			captureButton.classList.toggle("active", captured);
+			captureButton.setAttribute("aria-pressed", String(captured));
+			captureButton.title = `Capture keys: ${captured ? "on" : "off (shortcuts pass through to the browser)"}`;
+		};
+		show();
 		captureButton.addEventListener("click", () => {
 			captured = !captured;
-			captureButton.classList.toggle("on", captured);
+			show();
 		});
 	}
 
