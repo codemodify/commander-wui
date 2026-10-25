@@ -15,6 +15,13 @@ commander-gui, the terminal UI commander-tui.
   its events' names and payloads included), bundled by `web/build.sh` (tsc
   and esbuild) into `internal/frontend`
 - `internal/server`: the Go server, on goframework's networking-http-server
+- `contract/`: commander's UI contract, which the desktop and terminal UIs
+  are held to: `contract.json`, the web's keys, buttons, icons, menus,
+  dialogs and settings by ID, generated from the page's code
+  (`web/src/uitable.ts`, `panes/keytable.ts`, index.html's `data-ui`
+  attributes) by `web/build.sh`; `scenarios/`, behaviour every UI plays on
+  a sample home; `./contract/run`, which runs every UI's scenario driver
+  against a fresh daemon and prints the matrix (`contract/readme`)
 - `main.go`: `commander-wui.json` in the user's config folder for
   "commander" configures it (`listen`, `daemon`), `COMMANDER_WUI_*` in the
   environment override it
@@ -29,7 +36,9 @@ go work use ../commander
 (cd ../commander/commanderapi && GOPROXY=off go run goframework.io/app-plugin/stub \
 	-typescript ../../commander-wui/web/src/commanderapi.ts -events Jobs=JobsEvents \
 	Workspace Files Jobs Terminals Connections Desktop Daemon)  # after changing the API
-(cd web && ./build.sh)                                      # after changing the page
+(cd web && ./build.sh)                                      # after changing the page (writes contract/contract.json too)
+(cd web && node --test src/)                                # the page's tests, the contract's freshness among them
+./contract/run --ui web                                     # the scenarios, in a headless chromium
 GOPROXY=off go build -o bin/ .
 ```
 

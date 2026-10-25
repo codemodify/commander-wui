@@ -1,0 +1,15 @@
+{
+	"about": "F5 copies the entry at the cursor into the other pane's folder, after its dialog",
+	"steps": [
+		{ "go": "docs", "pane": "right" },
+		{ "activate": "left" },
+		{ "cursor": "hello.txt" },
+		{ "press": "F5" },
+		{ "expectDialog": "opConfirm" },
+		{ "click": "opConfirm.ok" },
+		{ "expectNoDialog": "opConfirm" },
+		{ "expectFile": "docs/hello.txt", "content": "hello world\n" },
+		{ "expectFile": "hello.txt", "content": "hello world\n" },
+		{ "expectRow": "hello.txt", "pane": "right" }
+	]
+}

@@ -8,6 +8,7 @@ import * as places from "../places.ts";
 import { PathsType, SourceType } from "./chrome.ts";
 import { glyph } from "./menu.ts";
 import { apply } from "./shared.ts";
+import { buttons } from "../uitable.ts";
 
 export class Stash {
 	private chips = document.getElementById("stash-chips")!;
@@ -54,9 +55,11 @@ export class Stash {
 		chip.className = "chip" + (folder ? " dir" : "");
 		chip.draggable = true;
 		chip.title = place.archive ? places.archivePath(place) : place.connection ? `${place.connection}:/${place.path}` : place.path;
-		chip.appendChild(glyph(folder ? "icon-folder" : "icon-file"));
+		chip.dataset.ui = "stash.chip";
+		chip.appendChild(glyph(folder ? buttons["stash.chip"].iconWhen.folder : buttons["stash.chip"].icon));
 		chip.appendChild(Object.assign(document.createElement("span"), { textContent: places.base(place) }));
-		const remove = Object.assign(document.createElement("span"), { className: "x", textContent: "×", title: "Remove from stash" });
+		const remove = Object.assign(document.createElement("span"), { className: "x", textContent: buttons["stash.remove"].text, title: buttons["stash.remove"].title });
+		remove.dataset.ui = "stash.remove";
 		remove.addEventListener("click", (event) => {
 			event.stopPropagation();
 			void apply(this.app, "Stash", { removeStash: [place] });

@@ -10,7 +10,8 @@ import type { Pairing, Place } from "../commanderapi.ts";
 import { base } from "../places.ts";
 import { confirm, failed, info } from "../dialogs.ts";
 import { displayOf } from "./display.ts";
-import { byId, glyph, iconButton, make } from "./dom.ts";
+import { byId, glyph, make, uiButton } from "./dom.ts";
+import { buttons } from "../uitable.ts";
 import { excludeFilter } from "./excludes.ts";
 
 /** initPairings sets showPairings and newPairing. */
@@ -90,17 +91,17 @@ export function initPairings(app: App): void {
 		const job = pairing.lastJob ? app.workspace.job(pairing.lastJob) : undefined;
 		let run: HTMLButtonElement;
 		if (job?.phase === "running" || job?.phase === "planning") {
-			run = iconButton("icon-pause", "Pause", () => void control(job.id, "pause"), "primary icon-btn");
+			run = uiButton("syncJobs.pause", () => void control(job.id, "pause"), "primary icon-btn");
 		} else if (job?.phase === "paused") {
-			run = iconButton("icon-play", "Resume", () => void control(job.id, "resume"), "primary icon-btn");
+			run = uiButton("syncJobs.resume", () => void control(job.id, "resume"), "primary icon-btn");
 		} else {
-			run = iconButton("icon-play", "Run now", () => {
+			run = uiButton("syncJobs.runNow", () => {
 				app.api.jobs.Start({ kind: "mirror", pairing: pairing.id }).then((id) => app.hooks.showJob?.(id))
 					.catch((error) => failed("run the sync job", error));
 			}, "primary icon-btn");
 		}
-		const editButton = iconButton("icon-edit", "Edit", () => edit(pairing, pairing.source, pairing.target, pairing.name));
-		const remove = iconButton("icon-trash", "Remove", async () => {
+		const editButton = uiButton("syncJobs.edit", () => edit(pairing, pairing.source, pairing.target, pairing.name));
+		const remove = uiButton("syncJobs.remove", async () => {
 			if (!(await confirm(`remove sync pairing "${pairing.name || pairing.id}"?`))) return;
 			app.workspace.apply({ removePairing: pairing.id }).catch((error) => failed("remove the sync job", error));
 		}, "icon-btn cancel");
@@ -110,6 +111,7 @@ export function initPairings(app: App): void {
 		box.addEventListener("change", () => {
 			void save({ ...pairing, disabled: !box.checked }).then((saved) => saved || (box.checked = !box.checked));
 		});
+		box.dataset.ui = "syncJobs.enabled";
 		const toggle = make("label", {
 			className: "toggle-switch",
 			title: pairing.disabled ? "disabled — click to resume scheduled runs" : "enabled — click to pause the scheduler for this job",
@@ -140,8 +142,9 @@ export function initPairings(app: App): void {
 	};
 
 	// a footer to add one: the old UI added them from a folder's menu only
-	const add = make("button", { className: "primary", title: "Sync the active pane's folder into the other pane's", style: "display:inline-flex;align-items:center;gap:4px;margin-left:auto" }, glyph("icon-sync"), " New…");
+	const add = make("button", { className: "primary", title: buttons["syncJobs.new"].title, style: "display:inline-flex;align-items:center;gap:4px;margin-left:auto" }, glyph(buttons["syncJobs.new"].icon), " " + buttons["syncJobs.new"].text);
 	add.type = "button";
+	add.dataset.ui = "syncJobs.new";
 	add.onclick = newFromPanes;
 	manager.appendChild(make("div", { className: "dlg-footer" }, add));
 

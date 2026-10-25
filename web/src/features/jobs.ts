@@ -8,7 +8,7 @@ import type { App } from "../app.ts";
 import type { Job } from "../commanderapi.ts";
 import { failed } from "../dialogs.ts";
 import { displayOf } from "./display.ts";
-import { byId, glyph, iconButton, make, toast } from "./dom.ts";
+import { byId, glyph, make, toast, uiButton } from "./dom.ts";
 import {
 	active, describe, ended, failureText, kindIcon, kindLabel, phaseLabel, queued, shown, verb, waiting,
 } from "./jobsmodel.ts";
@@ -120,18 +120,18 @@ export function initJobs(app: App): void {
 			}));
 		}
 		const pause = make("span", { style: "display:inline-flex;align-items:center;justify-content:center;width:24px" });
-		if (job.phase === "running") pause.appendChild(iconButton("icon-pause", "Pause", () => void control(job.id, "pause")));
-		else if (job.phase === "paused" || job.resumable) pause.appendChild(iconButton("icon-play", "Resume", () => void control(job.id, "resume")));
+		if (job.phase === "running") pause.appendChild(uiButton("opsQueue.pause", () => void control(job.id, "pause")));
+		else if (job.phase === "paused" || job.resumable) pause.appendChild(uiButton("opsQueue.resume", () => void control(job.id, "resume")));
 		let run: HTMLButtonElement;
 		if (active(job) || job.phase === "paused") {
-			run = iconButton("icon-info", "Details", () => follow(job.id));
+			run = uiButton("opsQueue.details", () => follow(job.id));
 		} else {
-			run = iconButton("icon-play", "Run", () => void control(job.id, "start"));
+			run = uiButton("opsQueue.run", () => void control(job.id, "start"));
 			run.disabled = job.phase !== "queued";
 		}
 		const remove = ended(job)
-			? iconButton("icon-trash", "Remove", () => void control(job.id, "forget"))
-			: iconButton("icon-trash", "Cancel", () => void control(job.id, "cancel"));
+			? uiButton("opsQueue.remove", () => void control(job.id, "forget"))
+			: uiButton("opsQueue.cancel", () => void control(job.id, "cancel"));
 		const type = make("span", {
 			text: kindLabel(job),
 			style: "color:var(--fg-dim);font-size:10px;text-transform:uppercase;letter-spacing:0.5px;padding-left:6px;border-left:1px solid var(--border-subtle);min-width:46px;text-align:right",

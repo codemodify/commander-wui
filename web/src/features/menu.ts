@@ -6,6 +6,8 @@
 import { glyph, svgIcon } from "./dom.ts";
 
 export interface RightAction {
+	/** id is the button's in uitable.ts, on it as data-ui. */
+	id?: string;
 	icon?: string;
 	label?: string;
 	title?: string;
@@ -15,6 +17,8 @@ export interface RightAction {
 }
 
 export interface MenuItem {
+	/** id is the item's in uitable.ts ("menu.item"), on its row as data-ui. */
+	id?: string;
 	/** key is the letter that picks the item while the menu shows (the panes' menuLetter reads it from the row). */
 	key?: string;
 	label?: string;
@@ -93,6 +97,7 @@ function build(item: MenuItem, anyIcon: boolean, anyKey: boolean, close: () => v
 	row.className = ["item", item.disabled ? "disabled" : "", children.length ? "has-children" : "", actions.length ? "has-right-action" : "",
 		item.inert ? "inert" : "", item.header ? "header" : ""].filter(Boolean).join(" ");
 	if (item.title) row.title = item.title;
+	if (item.id) row.dataset.ui = item.id;
 	if (item.key) row.dataset.key = item.key.toUpperCase();
 	if (anyKey) row.appendChild(Object.assign(document.createElement("span"), { className: "ctx-key", textContent: item.key ?? "" }));
 	const own = item.iconSvg ? svgIcon(item.iconSvg) : null;
@@ -124,6 +129,7 @@ function build(item: MenuItem, anyIcon: boolean, anyKey: boolean, close: () => v
 		const button = document.createElement("span");
 		button.className = "ctx-right-action" + (action.color ? ` ctx-right-action-${action.color}` : "") + (index > 0 ? " ctx-right-action-extra" : "");
 		button.title = action.title ?? "";
+		if (action.id) button.dataset.ui = action.id;
 		if (action.icon) button.appendChild(glyph(action.icon));
 		if (action.label) button.appendChild(Object.assign(document.createElement("span"), { className: "ctx-ra-label", textContent: action.label }));
 		button.onclick = (event) => {

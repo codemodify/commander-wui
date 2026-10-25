@@ -17,6 +17,7 @@ import type { Chrome } from "./chrome.ts";
 import { bindings, chordOf, filesOnly, inTerminal, letterMenus, printable, type Action, type LetterItem, type MenuAction } from "./keytable.ts";
 import { hideMenu, menuHasLetters, menuLetter, menuOpen, showMenu, type MenuItem } from "./menu.ts";
 import { apply, type Shared } from "./shared.ts";
+import { letterItemID, rightAction } from "../uitable.ts";
 
 /** PageRows is how far PageUp and PageDown move the cursor. */
 const PageRows = 10;
@@ -177,9 +178,10 @@ export function wireKeys(shared: Shared, actions: Actions, chrome: (pane: PaneID
 			const does = menuActions(id);
 			const build = (items: readonly LetterItem[]): MenuItem[] =>
 				items.map((item) => {
-					if (!item.children) return { ...does[item.action as Exclude<MenuAction, OnBookmarks>], key: item.key, label: item.label };
+					const id = letterItemID(chord, item);
+					if (!item.children) return { id, icon: item.icon, ...does[item.action as Exclude<MenuAction, OnBookmarks>], key: item.key, label: item.label };
 					const children = build(item.children);
-					return { key: item.key, label: item.label, children, disabled: children.every((child) => child.disabled) };
+					return { id, key: item.key, label: item.label, children, disabled: children.every((child) => child.disabled) };
 				});
 			const at = spot(id);
 			showMenu(at.x, at.y, build(letterMenus[chord] ?? []));
@@ -208,29 +210,29 @@ export function wireKeys(shared: Shared, actions: Actions, chrome: (pane: PaneID
 		};
 		const click = (element: string) => () => document.getElementById(element)?.click();
 		return {
-			home: { icon: "icon-home", disabled: !tab, run: () => void actions.home(id) },
-			cdInto: { icon: "icon-folder", disabled: !tab, run: () => void chrome(id).cdInto() },
-			newFile: { icon: "icon-file-new", disabled: !writable, run: () => void actions.make(id, "file") },
-			clone: { icon: "icon-clone", disabled: !writable || targets.length === 0, run: () => void actions.clone(id) },
-			compare: { icon: "icon-compare", disabled: !folder || targets.length > 2, run: () => actions.compare(id) },
-			copyPath: { icon: "icon-copy", disabled: !folder, run: () => void actions.copyPaths(id) },
-			symlink: { icon: "icon-link", disabled: !writable || targets.length === 0, run: () => void actions.symlink(id) },
+			home: { disabled: !tab, run: () => void actions.home(id) },
+			cdInto: { disabled: !tab, run: () => void chrome(id).cdInto() },
+			newFile: { disabled: !writable, run: () => void actions.make(id, "file") },
+			clone: { disabled: !writable || targets.length === 0, run: () => void actions.clone(id) },
+			compare: { disabled: !folder || targets.length > 2, run: () => actions.compare(id) },
+			copyPath: { disabled: !folder, run: () => void actions.copyPaths(id) },
+			symlink: { disabled: !writable || targets.length === 0, run: () => void actions.symlink(id) },
 			unpack: {
-				icon: "icon-pack", disabled: !(targets.length === 1 && actions.unpackable(id, targets[0])),
+				disabled: !(targets.length === 1 && actions.unpackable(id, targets[0])),
 				run: () => actions.unpack(id, targets[0]!),
 			},
 			openWith: {
-				icon: "icon-gear", disabled: targets.length === 0 || targets.some((item) => item.folder),
+				disabled: targets.length === 0 || targets.some((item) => item.folder),
 				run: () => {
 					const at = spot(id);
 					showMenu(at.x, at.y, actions.openWith(id, targets));
 				},
 			},
-			openInTerminal: { icon: "icon-terminal", disabled: !folder, run: () => actions.openInTerminal(id) },
-			stash: { icon: "icon-stash", disabled: targets.length === 0, run: () => actions.stash(id) },
-			showStash: { icon: "icon-stash", run: () => stashMenu(id) },
+			openInTerminal: { disabled: !folder, run: () => actions.openInTerminal(id) },
+			stash: { disabled: targets.length === 0, run: () => actions.stash(id) },
+			showStash: { run: () => stashMenu(id) },
 			note: {
-				icon: "icon-form-edit", subtitle: selected.length ? `${selected.length} selected` : "none: the notes",
+				subtitle: selected.length ? `${selected.length} selected` : "none: the notes",
 				run: async () => {
 					if (selected.length && !(await actions.note(selected.map((item) => actions.pathText(id, item)).join("\n")))) return;
 					click("notes-btn")();
@@ -243,10 +245,10 @@ export function wireKeys(shared: Shared, actions: Actions, chrome: (pane: PaneID
 			sortName: sort("name"),
 			sortTime: sort("mtime"),
 			sortSize: sort("size"),
-			download: { icon: "icon-download", disabled: !writable, run: click("download-btn") },
-			settings: { icon: "icon-gear", run: () => app.hooks.showSettings?.() },
-			help: { icon: "icon-info", run: () => app.hooks.showHelp?.() },
-			captureKeys: { icon: "icon-keyboard", subtitle: app.keysCaptured() ? "on" : "off", run: click("capture-keys-btn") },
+			download: { disabled: !writable, run: click("download-btn") },
+			settings: { run: () => app.hooks.showSettings?.() },
+			help: { run: () => app.hooks.showHelp?.() },
+			captureKeys: { subtitle: app.keysCaptured() ? "on" : "off", run: click("capture-keys-btn") },
 			leaveTerminal: {
 				icon: "icon-arrow-" + (id === "left" ? "right" : "left"), disabled: !terminalHasKeys,
 				run: () => {
@@ -255,7 +257,7 @@ export function wireKeys(shared: Shared, actions: Actions, chrome: (pane: PaneID
 				},
 			},
 			terminalMenu: {
-				icon: "icon-terminal", disabled: !showsTerminal(id),
+				disabled: !showsTerminal(id),
 				run: () => {
 					const there = shared.pane(other(id));
 					const dropped: Place[] = there.targets().map((item) => there.placeOf(item));
@@ -270,6 +272,7 @@ export function wireKeys(shared: Shared, actions: Actions, chrome: (pane: PaneID
 	function stashMenu(id: PaneID): void {
 		const stash = app.workspace.state?.stash ?? [];
 		const items: MenuItem[] = stash.map((place) => ({
+			id: "stash.entry",
 			label: places.base(place),
 			subtitle: places.archivePath(place),
 			icon: "icon-file",
@@ -281,7 +284,7 @@ export function wireKeys(shared: Shared, actions: Actions, chrome: (pane: PaneID
 				shared.pane(id).expect(tab.id, up, places.base(place));
 				actions.navigate(id, up);
 			},
-			right: [{ icon: "icon-close", title: "Remove from stash", run: () => void apply(app, "Stash", { removeStash: [place] }) }],
+			right: [{ ...rightAction("stash.list.remove"), run: () => void apply(app, "Stash", { removeStash: [place] }) }],
 		}));
 		if (items.length === 0) items.push({ label: "(the stash is empty)", disabled: true });
 		const at = spot(id);

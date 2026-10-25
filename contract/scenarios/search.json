@@ -1,0 +1,15 @@
+{
+	"about": "Ctrl+S opens the search row: Enter finds the entries named so under the folder, shown by their path from it; Enter on one shows it in its folder",
+	"steps": [
+		{ "press": "Ctrl+S" },
+		{ "expectButton": "toolbar.search", "lit": true },
+		{ "type": "todo.txt" },
+		{ "press": "Enter" },
+		{ "expectRow": "docs/notes/todo.txt" },
+		{ "expectNoRow": "hello.txt" },
+		{ "cursor": "docs/notes/todo.txt" },
+		{ "press": "Enter" },
+		{ "expectPlace": "docs/notes" },
+		{ "expectCursor": "todo.txt" }
+	]
+}

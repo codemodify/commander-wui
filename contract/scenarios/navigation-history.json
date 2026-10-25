@@ -1,0 +1,27 @@
+{
+	"about": "Enter goes into a folder, Backspace up, Alt+Left and Alt+Right through the history, Alt+Up up; the cursor comes back to the folder left",
+	"steps": [
+		{ "expectPlace": "" },
+		{ "cursor": "docs" },
+		{ "press": "Enter" },
+		{ "expectPlace": "docs" },
+		{ "cursor": "notes" },
+		{ "press": "Enter" },
+		{ "expectPlace": "docs/notes" },
+		{ "expectRow": "todo.txt" },
+		{ "press": "Backspace" },
+		{ "expectPlace": "docs" },
+		{ "expectCursor": "notes" },
+		{ "press": "Alt+ArrowLeft" },
+		{ "expectPlace": "docs/notes" },
+		{ "press": "Alt+ArrowRight" },
+		{ "expectPlace": "docs" },
+		{ "press": "Alt+ArrowUp" },
+		{ "expectPlace": "" },
+		{ "expectCursor": "docs" },
+		{ "go": "code/src" },
+		{ "expectRow": "file040.go" },
+		{ "click": "pathRow.back" },
+		{ "expectPlace": "" }
+	]
+}

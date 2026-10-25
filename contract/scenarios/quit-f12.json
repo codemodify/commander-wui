@@ -1,0 +1,10 @@
+{
+	"about": "F12 asks whether to quit; Escape keeps the UI running (a web page cannot close: the web has no F12)",
+	"uis": ["desktop", "terminal"],
+	"steps": [
+		{ "press": "F12" },
+		{ "expectDialog": "quit" },
+		{ "press": "Escape" },
+		{ "expectNoDialog": "quit" }
+	]
+}

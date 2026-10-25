@@ -1,0 +1,17 @@
+{
+	"about": "Enter on a folder shows it; Enter on a file shows it in the quick viewer; Escape closes the viewer",
+	"steps": [
+		{ "cursor": "with space" },
+		{ "press": "Enter" },
+		{ "expectPlace": "with space" },
+		{ "cursor": "a file.txt" },
+		{ "press": "Enter" },
+		{ "expectViewer": true, "text": "a file in a folder with a space" },
+		{ "press": "Ctrl+Q" },
+		{ "expectViewer": false },
+		{ "cursor": ".." },
+		{ "press": "Enter" },
+		{ "expectPlace": "" },
+		{ "expectCursor": "with space" }
+	]
+}

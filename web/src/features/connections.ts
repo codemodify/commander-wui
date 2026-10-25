@@ -13,6 +13,7 @@ import { confirm, failed } from "../dialogs.ts";
 import { byId, make, messageOf } from "./dom.ts";
 import { humanSize } from "./format.ts";
 import { showMenu, type MenuItem } from "./menu.ts";
+import { buttons, item, menuItems, rightAction } from "../uitable.ts";
 import {
 	SFTPSource, hostConnection, hostLocation, nameOf, newID, problem, remoteSources, save, saved, valuesOf, type Values,
 } from "./connectionform.ts";
@@ -79,8 +80,8 @@ export function initConnections(app: App): void {
 			title: connection.location,
 			onClick: () => openConnection(pane, connection),
 			rightActions: [
-				{ icon: "icon-form-edit", title: "edit", onClick: () => void editor(pane, source, connection.id) },
-				{ icon: "icon-trash", title: "remove", onClick: () => void remove(connection) },
+				{ ...rightAction("connections.edit"), onClick: () => void editor(pane, source, connection.id) },
+				{ ...rightAction("connections.remove"), onClick: () => void remove(connection) },
 			],
 		}));
 		const found = (source.targets ?? []).filter((target) => !saved(connections, source.name, target.location));
@@ -92,7 +93,7 @@ export function initConnections(app: App): void {
 			}
 		}
 		if (items.length > 0) items.push({ separator: true });
-		items.push({ label: "New connection…", icon: "icon-file-new", onClick: () => void editor(pane, source, null) });
+		items.push({ ...item("connectionSource", "newConnection"), onClick: () => void editor(pane, source, null) });
 		return items;
 	};
 
@@ -105,7 +106,7 @@ export function initConnections(app: App): void {
 			inert: !sftp,
 			onClick: () => openHost(pane, host),
 			rightActions: [
-				{ icon: "icon-play", label: "int", color: "green", title: "Open in internal terminal (new tab)", onClick: () => app.hooks.openTerminal?.(pane, null, host.alias) },
+				{ ...rightAction("connections.internalTerminal"), onClick: () => app.hooks.openTerminal?.(pane, null, host.alias) },
 			],
 		}));
 	};
@@ -131,10 +132,11 @@ export function initConnections(app: App): void {
 		const folder = app.workspace.activeTab(pane);
 		const here = folder?.kind === "folder" && onDisk(folder.place) ? folder.place : null;
 		const items: MenuItem[] = [
-			{ label: "This PC", icon: "icon-disks", children: volumeItems(pane, volumes) },
-			{ label: "SSH", icon: "icon-ssh", children: hostItems(pane, hosts, sftp) },
-			{ separator: true },
-			{ label: "Local Terminal", icon: "icon-terminal", onClick: () => app.hooks.openTerminal?.(pane, here) },
+			...menuItems<"connections", MenuItem>("connections", {
+				thisPC: { children: volumeItems(pane, volumes) },
+				ssh: { children: hostItems(pane, hosts, sftp) },
+				localTerminal: { onClick: () => app.hooks.openTerminal?.(pane, here) },
+			}, { separator: true }),
 			{ separator: true },
 			...remote.map((source): MenuItem => ({
 				label: source.title,
@@ -224,8 +226,9 @@ export function initConnections(app: App): void {
 			rows.push(make("div", { className: "pcd-field" }, title, input(field, draft)));
 			if (field.help) rows.push(make("div", { className: "pcd-field-help", text: field.help }));
 		}
-		const del = make("button", { className: "pcd-delete", text: "Delete entry" });
+		const del = make("button", { className: "pcd-delete", text: buttons["connectionEditor.deleteEntry"].text });
 		del.type = "button";
+		del.dataset.ui = "connectionEditor.deleteEntry";
 		del.onclick = () => {
 			if (draft.saved) current.removed.push(draft.saved.id);
 			current.drafts.splice(current.drafts.indexOf(draft), 1);

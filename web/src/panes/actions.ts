@@ -9,6 +9,7 @@ import * as places from "../places.ts";
 import type { Item } from "./entries.ts";
 import { formatPermissions, formatTime, humanSize, label } from "./format.ts";
 import { separator, showMenu, type MenuItem } from "./menu.ts";
+import { menuItems } from "../uitable.ts";
 import { confirmOp } from "./opdialogs.ts";
 import type { PaneView } from "./pane.ts";
 import { isArchive, Settings } from "./rules.ts";
@@ -381,11 +382,11 @@ export class Actions {
 	/** openWith are the programs an entry's "open with" offers. */
 	openWith(id: PaneID, items: Item[]): MenuItem[] {
 		const pane = this.pane(id);
-		return [
-			{ label: "editor", icon: "icon-edit", run: () => this.launch("editor", items.map((i) => pane.placeOf(i))) },
-			{ label: "system default", icon: "icon-file", run: () => this.launch("open", items.map((i) => pane.placeOf(i))) },
-			{ label: "quick viewer", icon: "icon-eye", disabled: items.length !== 1, run: () => this.app.hooks.openViewer?.(id, pane.placeOf(items[0]!)) },
-		];
+		return menuItems<"openWith", MenuItem>("openWith", {
+			editor: { run: () => this.launch("editor", items.map((i) => pane.placeOf(i))) },
+			systemDefault: { run: () => this.launch("open", items.map((i) => pane.placeOf(i))) },
+			quickViewer: { disabled: items.length !== 1, run: () => this.app.hooks.openViewer?.(id, pane.placeOf(items[0]!)) },
+		}, separator);
 	}
 
 	/** launch opens places with a program on the daemon's machine (Desktop.Launch). */
@@ -463,37 +464,31 @@ export class Actions {
 		const archive = one && this.unpackable(id, item);
 		const clipboard = this.app.workspace.state?.clipboard?.places ?? [];
 		const there = other(id);
-		const menu: MenuItem[] = [
-			{ label: "in new tab here", icon: "icon-tab-new", disabled: !(one && item.folder), run: () => void this.newTab(id, place) },
-			{ label: "in new tab there", icon: "icon-tab-new", disabled: !(one && item.folder), run: () => void this.newTab(there, place) },
-			{ label: "open with", icon: "icon-gear", disabled: item.folder, children: this.openWith(id, items) },
-			{ label: "unpack", icon: "icon-pack", disabled: !archive, run: () => this.unpack(id, item) },
-			separator,
-			{ label: "copy path", icon: "icon-copy", run: () => void this.copyPaths(id, items) },
-			...(item.entry.kind === "link" && one
-				? [{ label: "copy target path", icon: "icon-target", run: () => void this.copyText(item.entry.target ?? "") }]
-				: []),
-			{ label: "bookmark", icon: "icon-bookmarks", disabled: !(one && item.folder), run: () => this.bookmark(place, item.entry.name) },
-			{ label: "stash", icon: "icon-stash", run: () => this.stash(id, items) },
-			{ label: "note", icon: "icon-form-edit", run: () => this.note(items.map((i) => this.pathText(id, i)).join("\n")) },
-			{
-				label: "sync", icon: "icon-sync", disabled: !(one && item.folder && this.pane(there).folder()),
+		const menu = menuItems<"row", MenuItem>("row", {
+			newTabHere: { disabled: !(one && item.folder), run: () => void this.newTab(id, place) },
+			newTabThere: { disabled: !(one && item.folder), run: () => void this.newTab(there, place) },
+			openWith: { disabled: item.folder, children: this.openWith(id, items) },
+			unpack: { disabled: !archive, run: () => this.unpack(id, item) },
+			copyPath: { run: () => void this.copyPaths(id, items) },
+			copyTargetPath: item.entry.kind === "link" && one ? { run: () => void this.copyText(item.entry.target ?? "") } : undefined,
+			bookmark: { disabled: !(one && item.folder), run: () => this.bookmark(place, item.entry.name) },
+			stash: { run: () => this.stash(id, items) },
+			note: { run: () => this.note(items.map((i) => this.pathText(id, i)).join("\n")) },
+			sync: {
+				disabled: !(one && item.folder && this.pane(there).folder()),
 				run: () => this.app.hooks.newPairing?.(place, this.pane(there).folder()!),
 			},
-			separator,
-			{ label: "delete", icon: "icon-trash", disabled: readOnly, run: () => void this.remove(id, items, true) },
-			{ label: "rename", icon: "icon-edit", disabled: readOnly || !one, run: () => void this.rename(id, item) },
-			{ label: "clone", icon: "icon-clone", disabled: readOnly, run: () => void this.clone(id, items) },
-			{ label: "sym-link", icon: "icon-link", disabled: readOnly, run: () => void this.symlink(id, items) },
-			separator,
-			{ label: "cut", icon: "icon-cut", disabled: readOnly, run: () => this.clipboard(id, true, items) },
-			{ label: "copy", icon: "icon-copy", run: () => this.clipboard(id, false, items) },
-			{ label: "paste", icon: "icon-paste", disabled: readOnly || clipboard.length === 0, run: () => void this.paste(id) },
-			separator,
-			{ label: "terminal here", icon: "icon-terminal", disabled: !(one && item.folder), run: () => this.terminalTab(id, place) },
-			{ label: "compare", icon: "icon-compare", disabled: items.length > 2, run: () => this.compare(id) },
-			{ label: "properties", icon: "icon-info", run: () => void this.properties(id, items) },
-		];
+			delete: { disabled: readOnly, run: () => void this.remove(id, items, true) },
+			rename: { disabled: readOnly || !one, run: () => void this.rename(id, item) },
+			clone: { disabled: readOnly, run: () => void this.clone(id, items) },
+			symlink: { disabled: readOnly, run: () => void this.symlink(id, items) },
+			cut: { disabled: readOnly, run: () => this.clipboard(id, true, items) },
+			copy: { run: () => this.clipboard(id, false, items) },
+			paste: { disabled: readOnly || clipboard.length === 0, run: () => void this.paste(id) },
+			terminalHere: { disabled: !(one && item.folder), run: () => this.terminalTab(id, place) },
+			compare: { disabled: items.length > 2, run: () => this.compare(id) },
+			properties: { run: () => void this.properties(id, items) },
+		}, separator);
 		showMenu(x, y, menu);
 	}
 
@@ -504,18 +499,16 @@ export class Actions {
 		if (!folder) return;
 		const readOnly = pane.readOnly();
 		const clipboard = this.app.workspace.state?.clipboard?.places ?? [];
-		showMenu(x, y, [
-			{ label: "paste", icon: "icon-paste", disabled: readOnly || clipboard.length === 0, run: () => void this.paste(id) },
-			separator,
-			{ label: "new folder", icon: "icon-folder-new", disabled: readOnly, run: () => void this.make(id, "folder") },
-			{ label: "new file", icon: "icon-file-new", disabled: readOnly, run: () => void this.make(id, "file") },
-			separator,
-			{ label: "open in terminal", icon: "icon-terminal", disabled: !places.onDisk(folder), run: () => this.launch("terminal", [folder]) },
-			{ label: "terminal tab here", icon: "icon-terminal", run: () => this.terminalTab(id, folder) },
-			{ label: "copy path", icon: "icon-copy", run: () => void this.copyText(this.pathText(id, null)) },
-			{ label: "properties", icon: "icon-info", run: () => void this.properties(id, []) },
-			{ label: "refresh", icon: "icon-refresh", run: () => pane.refresh() },
-		]);
+		showMenu(x, y, menuItems<"folder", MenuItem>("folder", {
+			paste: { disabled: readOnly || clipboard.length === 0, run: () => void this.paste(id) },
+			newFolder: { disabled: readOnly, run: () => void this.make(id, "folder") },
+			newFile: { disabled: readOnly, run: () => void this.make(id, "file") },
+			openInTerminal: { disabled: !places.onDisk(folder), run: () => this.launch("terminal", [folder]) },
+			terminalTab: { run: () => this.terminalTab(id, folder) },
+			copyPath: { run: () => void this.copyText(this.pathText(id, null)) },
+			properties: { run: () => void this.properties(id, []) },
+			refresh: { run: () => pane.refresh() },
+		}, separator));
 	}
 
 	/** unpackable tells whether an entry is an archive the unpack takes: a file, not inside an archive (one archive level for now). */

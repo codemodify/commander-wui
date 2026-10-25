@@ -9,6 +9,7 @@ import type { App } from "../app.ts";
 import type { Answer, Question } from "../commanderapi.ts";
 import { byId, glyph, make, messageOf, toast } from "./dom.ts";
 import { askAnswer, conflictAnswer, next, view, type ConflictChoice } from "./questions.ts";
+import { buttons } from "../uitable.ts";
 
 interface Showing {
 	id: string;
@@ -158,9 +159,11 @@ interface AskDialog {
 function makeAskDialog(): AskDialog {
 	const dialog = make("dialog");
 	dialog.id = "question-dialog";
+	dialog.dataset.ui = "question";
 	const title = make("span", { text: "Question" });
-	const close = make("button", { className: "dlg-x" }, glyph("icon-close"));
+	const close = make("button", { className: "dlg-x" }, glyph(buttons["question.x"].icon));
 	close.type = "button";
+	close.dataset.ui = "question.x";
 	close.setAttribute("aria-label", "Close");
 	const message = make("pre", { style: "margin:0 0 8px 0;font:inherit;font-size:12px;max-width:560px;white-space:pre-wrap;word-break:break-word" });
 	const linkAnchor = make("a", { style: "color:var(--accent);word-break:break-all" });
@@ -168,8 +171,9 @@ function makeAskDialog(): AskDialog {
 	linkAnchor.rel = "noopener noreferrer";
 	const link = make("div", { style: "margin:0 0 8px 0;font-size:12px" }, make("span", { text: "Open: ", style: "color:var(--fg-dim)" }), linkAnchor);
 	const codeText = make("code", { style: "font-family:ui-monospace,Menlo,monospace;font-size:16px;font-weight:700;letter-spacing:1px;user-select:all;padding:2px 8px;border:1px solid var(--border-subtle);border-radius:3px;background:var(--input-bg)" });
-	const copy = make("button", { className: "icon-btn", title: "Copy the code" }, glyph("icon-copy"));
+	const copy = make("button", { className: "icon-btn", title: buttons["question.copyCode"].title }, glyph(buttons["question.copyCode"].icon));
 	copy.type = "button";
+	copy.dataset.ui = "question.copyCode";
 	copy.onclick = () => {
 		navigator.clipboard?.writeText(codeText.textContent ?? "").then(() => {
 			copy.classList.add("active");
@@ -178,12 +182,15 @@ function makeAskDialog(): AskDialog {
 	};
 	const code = make("div", { style: "display:flex;align-items:center;gap:8px;margin:0 0 8px 0;font-size:12px" }, make("span", { text: "Code:", style: "color:var(--fg-dim)" }), codeText, copy);
 	const field = make("input");
+	field.dataset.ui = "question.answer";
 	field.autocomplete = "off";
 	field.style.width = "100%";
-	const ok = make("button", { className: "primary", text: "OK" });
+	const ok = make("button", { className: "primary", text: buttons["question.ok"].text });
 	ok.type = "submit";
-	const cancel = make("button", { className: "cancel", text: "Cancel" });
+	ok.dataset.ui = "question.ok";
+	const cancel = make("button", { className: "cancel", text: buttons["question.cancel"].text });
 	cancel.type = "button";
+	cancel.dataset.ui = "question.cancel";
 	const form = make("form", {},
 		make("div", { className: "dlg-body", style: "min-width:380px" }, message, link, code, field),
 		make("div", { className: "dlg-footer" }, ok, cancel));

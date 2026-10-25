@@ -1,0 +1,20 @@
+{
+	"about": "Ctrl+F opens the filter row: what is typed keeps the rows whose names hold it; Clear empties it; Ctrl+F again closes it",
+	"steps": [
+		{ "press": "Ctrl+F" },
+		{ "expectButton": "toolbar.filter", "lit": true },
+		{ "type": "hel" },
+		{ "expectRow": "hello.txt" },
+		{ "expectNoRow": "docs" },
+		{ "click": "filterRow.clear" },
+		{ "expectRow": "docs" },
+		{ "type": "zip" },
+		{ "expectRow": "archive.zip" },
+		{ "expectNoRow": "hello.txt" },
+		{ "press": "Escape" },
+		{ "press": "Ctrl+F" },
+		{ "expectButton": "toolbar.filter", "lit": false },
+		{ "expectRow": "hello.txt" },
+		{ "expectRow": "docs" }
+	]
+}

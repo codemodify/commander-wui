@@ -1,0 +1,13 @@
+{
+	"about": "F7 asks a name and makes the folder; the cursor goes to it",
+	"steps": [
+		{ "press": "F7" },
+		{ "expectDialog": "input" },
+		{ "type": "made by f7" },
+		{ "press": "Enter" },
+		{ "expectNoDialog": "input" },
+		{ "expectFile": "made by f7" },
+		{ "expectRow": "made by f7" },
+		{ "expectCursor": "made by f7" }
+	]
+}

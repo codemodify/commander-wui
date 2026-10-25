@@ -1,0 +1,3 @@
+#!/bin/sh
+# The contract's runner: see run.ts and readme.
+exec node "$(dirname "$0")/run.ts" "$@"

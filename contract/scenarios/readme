@@ -1,0 +1,81 @@
+# scenarios
+
+Each file is a behaviour every UI plays on the sample home (../fixture.ts)
+from a fresh start: the daemon just started, the home just copied, an
+empty workspace (two panes, each one tab at the home, the left one
+active). A file is `{"about": "…", "uis": […]?, "steps": [ … ]}`;
+../scenario.schema.json and ../scenario.ts hold the shape, and
+web/src/contract.test.ts holds every file to it and to the contract's IDs.
+
+The vocabulary is small and closed: every UI's driver implements every
+step. Add a step only with a driver for each UI.
+
+## what every step may carry
+
+- `pane`: "left" or "right", the pane the step acts in or looks at; the
+  active pane when absent.
+- `uis`: the UIs that take the step (web, desktop, terminal); all when
+  absent. A scenario's own `uis` skips it whole for the others.
+- `timeout`: how long an expectation waits to hold, in milliseconds
+  (5000 by default). Every expectation waits: there are no sleeps.
+- `note`: why the step is there.
+
+A value marked *value* is a string, or one per UI: `{"web": "light",
+"terminal": "…"}`; a UI the map leaves out skips the step.
+
+Names: a row is named as the list shows it (a search's result by its path
+from the folder searched); a place is a path from the home, "" the home,
+"archive.zip!/" an archive's root, "archive.zip!/inside" a folder in it;
+chords are written as keytable.ts writes them (modifiers in the order
+Ctrl, Shift, Alt, Meta; "ArrowLeft", "Enter", "Escape", "F5", a letter
+upper case, "."). IDs are contract.json's: a button's or a field's, a
+dialog's, a menu's, a menu item's "menu.item" (a listed entry's
+"menu.entry").
+
+## actions
+
+| step | does |
+|---|---|
+| `{"go": value}` | shows a folder on the disk in the pane's tab (the web: Ctrl+G then C, the path typed) |
+| `{"activate": "right"}` | makes the pane the active one |
+| `{"cursor": value}` | puts the pane's cursor on the row named so (the web: a click on it) |
+| `{"press": value}` | presses a chord where the keyboard is |
+| `{"type": value}` | types the text where the keyboard is (a dialog's field, the filter, a terminal), at a person's pace; "\n" presses Enter |
+| `{"fill": "input.text", "text": value}` | replaces a field's text, or picks a select's value |
+| `{"click": "toolbar.mkdir"}` | clicks a button (a pane's own in the pane) |
+| `{"pick": "commands.hidden"}`, `{"pick": "allTabs.entry", "label": "docs"}` | picks an item of the menu showing (a submenu's parent opens it); an entry by its label |
+
+## expectations
+
+| step | holds when |
+|---|---|
+| `{"expectPlace": value}` | the pane's tab shows that place (read from the workspace) |
+| `{"expectRow": value}`, `{"expectNoRow": value}` | the pane's list has (has not) the row, scrolled or not |
+| `{"expectOrder": ["a", "b"]}` | the rows named are listed in this order (others may come between) |
+| `{"expectCursor": value}` | the pane's cursor is on the row |
+| `{"expectDialog": "input"}`, `{"expectNoDialog": "input"}` | the dialog is open (is not; `"*"`: none is) |
+| `{"expectMenu": "allTabs"}`, `{"expectNoMenu": true}` | the menu shows (no menu does) |
+| `{"expectMenuItem": "go.home", "dimmed": false}` | the menu showing has the item, dimmed or not when `dimmed` is given |
+| `{"expectButton": "tabRow.allTabs", "shown": true, "dimmed": false, "lit": false}` | the button is so (each of `shown`, `dimmed`, `lit` when given) |
+| `{"expectTabs": 2, "active": value}` | the pane has that many tabs, the shown one titled so when `active` is given |
+| `{"expectFile": "docs/hello.txt", "content": "…"}`, `{"expectNoFile": "…"}` | the path from the home exists (a file or folder; its content when given), or not |
+| `{"expectViewer": true, "text": value}` | the quick viewer shows (in either pane: the web shows a pane's file in the other's), with the text in it when given; false: it does not show |
+| `{"expectSetting": "settings/double_click_opens_file", "value": value}` | the workspace's setting has the value ("" when not set) |
+| `{"expectTheme": value}` | the workspace's theme for the UI's own kind of renderer ("" when none is set) |
+| `{"expectTerminal": value}` | the pane's terminal shows the text |
+
+## the scenarios
+
+| file | covers |
+|---|---|
+| navigation-history | Enter into folders, Backspace, Alt+Left / Alt+Right / Alt+Up, the cursor back on the folder left, Back |
+| enter-folder-and-file | Enter on a folder; on a file the quick viewer; ".." |
+| archives | a zip opens read-only (toolbar dimmed), its folders; a zip in it does nothing; leaving it |
+| copy-f5, move-f6, mkdir-f7, delete-f8, rename-f2 | the keys, their dialogs, the files on disk |
+| tabs | Ctrl+T, Ctrl+Tab, Shift+Right (to the other pane), Ctrl+W, New Tab, a tab's × |
+| tabs-overflow | All tabs only while the tabs overflow; its list; Ctrl+Shift+Alt+W |
+| letters-bookmarks, letters-go, letters-commands | Ctrl+B B/R; Ctrl+G H, C; Ctrl+Shift+F ., S N, N |
+| quick-view, filter, search | Ctrl+Q and the viewer's close; Ctrl+F and Clear; Ctrl+S, Enter on a result |
+| themes | Settings' theme, kept for the UI's kind (values per UI; the web's for now) |
+| terminal-tab | Ctrl+Shift+T, a command typed, its output |
+| quit-f12 | F12's question (desktop and terminal; the web has no F12) |

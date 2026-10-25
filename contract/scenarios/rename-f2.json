@@ -1,0 +1,15 @@
+{
+	"about": "F2 asks the new name, the old one given, and renames",
+	"steps": [
+		{ "cursor": "hello.txt" },
+		{ "press": "F2" },
+		{ "expectDialog": "input" },
+		{ "fill": "input.text", "text": "renamed.txt" },
+		{ "press": "Enter" },
+		{ "expectNoDialog": "input" },
+		{ "expectFile": "renamed.txt", "content": "hello world\n" },
+		{ "expectNoFile": "hello.txt" },
+		{ "expectRow": "renamed.txt" },
+		{ "expectNoRow": "hello.txt" }
+	]
+}

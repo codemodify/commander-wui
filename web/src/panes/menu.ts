@@ -5,6 +5,8 @@
 // menu shown in #ctx-menu, the features' too).
 
 export interface RightAction {
+	/** id is the button's in uitable.ts, on it as data-ui. */
+	id?: string;
 	icon?: string;
 	label?: string;
 	title?: string;
@@ -13,6 +15,8 @@ export interface RightAction {
 }
 
 export interface MenuItem {
+	/** id is the item's in uitable.ts ("menu.item"), on its row as data-ui. */
+	id?: string;
 	/** key is the letter that picks the item (or opens its submenu) while the menu shows. */
 	key?: string;
 	label?: string;
@@ -78,6 +82,7 @@ function buildItem(item: MenuItem, anyIcon: boolean, anyKey: boolean, onLeaf: ()
 	const parent = !!item.children?.length;
 	const right = item.right ?? [];
 	row.className = "item" + (item.disabled ? " disabled" : "") + (parent ? " has-children" : "") + (right.length ? " has-right-action" : "");
+	if (item.id) row.dataset.ui = item.id;
 	if (item.key) row.dataset.key = item.key.toUpperCase();
 	if (anyKey) row.appendChild(letterCell(item.key));
 	if (item.icon) row.appendChild(glyph(item.icon));
@@ -124,6 +129,7 @@ function buildItem(item: MenuItem, anyIcon: boolean, anyKey: boolean, onLeaf: ()
 		const button = document.createElement("span");
 		button.className = "ctx-right-action" + (action.color ? " ctx-right-action-" + action.color : "") + (index > 0 ? " ctx-right-action-extra" : "");
 		button.title = action.title ?? "";
+		if (action.id) button.dataset.ui = action.id;
 		if (action.icon) button.appendChild(glyph(action.icon));
 		if (action.label) {
 			const text = document.createElement("span");

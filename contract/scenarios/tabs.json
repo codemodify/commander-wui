@@ -1,0 +1,24 @@
+{
+	"about": "Ctrl+T opens a tab where the pane is, Ctrl+Tab goes to the next, Shift+Right moves the tab to the other pane, Ctrl+W closes a tab",
+	"steps": [
+		{ "expectTabs": 1, "pane": "left" },
+		{ "go": "docs" },
+		{ "press": "Ctrl+T" },
+		{ "expectTabs": 2, "active": "docs", "pane": "left" },
+		{ "go": "photos" },
+		{ "expectTabs": 2, "active": "photos", "pane": "left" },
+		{ "press": "Ctrl+Tab" },
+		{ "expectTabs": 2, "active": "docs", "pane": "left" },
+		{ "expectPlace": "docs", "pane": "left" },
+		{ "press": "Shift+ArrowRight" },
+		{ "expectTabs": 1, "active": "photos", "pane": "left" },
+		{ "expectTabs": 2, "active": "docs", "pane": "right" },
+		{ "activate": "right" },
+		{ "press": "Ctrl+W" },
+		{ "expectTabs": 1, "pane": "right" },
+		{ "click": "tabRow.newTab", "pane": "left" },
+		{ "expectTabs": 2, "pane": "left" },
+		{ "click": "tab.close", "pane": "left" },
+		{ "expectTabs": 1, "pane": "left" }
+	]
+}

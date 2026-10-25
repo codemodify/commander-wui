@@ -1,0 +1,29 @@
+{
+	"about": "Enter on a zip shows its inside, read-only; a zip inside it does nothing on Enter (one archive level); Backspace leaves the archive",
+	"steps": [
+		{ "cursor": "archive.zip" },
+		{ "press": "Enter" },
+		{ "expectPlace": "archive.zip!/" },
+		{ "expectRow": "inside" },
+		{ "expectRow": "b.txt" },
+		{ "expectButton": "toolbar.mkdir", "dimmed": true },
+		{ "cursor": "inside" },
+		{ "press": "Enter" },
+		{ "expectPlace": "archive.zip!/inside" },
+		{ "expectRow": "a.txt" },
+		{ "press": "Backspace" },
+		{ "expectPlace": "archive.zip!/" },
+		{ "cursor": "nested.zip" },
+		{ "press": "Enter" },
+		{ "expectPlace": "archive.zip!/", "note": "an archive inside an archive does not open" },
+		{ "expectNoDialog": "*" },
+		{ "cursor": "b.txt" },
+		{ "press": "Enter" },
+		{ "expectViewer": true, "text": "inside b" },
+		{ "press": "Escape" },
+		{ "cursor": ".." },
+		{ "press": "Enter" },
+		{ "expectPlace": "" },
+		{ "expectCursor": "archive.zip" }
+	]
+}

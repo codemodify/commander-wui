@@ -9,6 +9,7 @@ import * as places from "../places.ts";
 import type { Actions } from "./actions.ts";
 import { tabTitle } from "./format.ts";
 import { letterMenus, type MenuAction } from "./keytable.ts";
+import { buttons, letterItemID, menuItems, rightAction, toolbar, type ButtonDef, type ToolbarID } from "../uitable.ts";
 import { glyph, separator, showMenu, showMenuBelow, type MenuItem } from "./menu.ts";
 import { confirmDrop } from "./opdialogs.ts";
 import type { PaneView } from "./pane.ts";
@@ -75,8 +76,9 @@ export class Chrome {
 				if (tab.pinned) {
 					const pin = document.createElement("span");
 					pin.className = "pin-ind";
-					pin.title = "Pinned";
-					pin.textContent = "📌";
+					pin.dataset.ui = "tab.pinned";
+					pin.title = buttons["tab.pinned"].title;
+					pin.textContent = buttons["tab.pinned"].emoji;
 					element.appendChild(pin);
 				}
 				const kind = document.createElement("span");
@@ -91,8 +93,9 @@ export class Chrome {
 				if (!tab.pinned) {
 					const close = document.createElement("span");
 					close.className = "close";
-					close.title = "Close tab";
-					close.appendChild(glyph("icon-close"));
+					close.dataset.ui = "tab.close";
+					close.title = buttons["tab.close"].title;
+					close.appendChild(glyph(buttons["tab.close"].icon));
 					close.addEventListener("click", (event) => {
 						event.stopPropagation();
 						this.actions.closeTab(id);
@@ -127,33 +130,25 @@ export class Chrome {
 		const bookmarked = folder && (this.app.workspace.state?.bookmarks ?? []).some((b) => places.same(b.place, tab.place));
 		const others = this.actions.otherTabs(this.id, tab.id);
 		const there = other(this.id);
-		const items: MenuItem[] = [
-			{ label: "close", icon: "icon-close", disabled: !!tab.pinned, run: () => this.actions.closeTab(tab.id) },
-			{ label: "close others", icon: "icon-close", disabled: others.length === 0, run: () => this.actions.closeOthers(this.id, tab.id) },
-			separator,
-			{ label: tab.pinned ? "unpin" : "pin", emoji: "📌", run: () => void apply(this.app, "Pin", { setTab: { tab: tab.id, pinned: !tab.pinned } }) },
-			{
-				label: "rename", icon: "icon-edit",
+		const items = menuItems<"tab", MenuItem>("tab", {
+			close: { disabled: !!tab.pinned, run: () => this.actions.closeTab(tab.id) },
+			closeOthers: { disabled: others.length === 0, run: () => this.actions.closeOthers(this.id, tab.id) },
+			pin: { label: tab.pinned ? "unpin" : "pin", run: () => void apply(this.app, "Pin", { setTab: { tab: tab.id, pinned: !tab.pinned } }) },
+			rename: {
 				run: async () => {
 					const title = await input("Tab title (empty: the folder's name)", tab.title ?? "");
 					await apply(this.app, "Rename tab", { setTab: { tab: tab.id, title: title ?? "" } });
 				},
 			},
-		];
-		if (folder) {
-			items.push({
-				label: "clone", icon: "icon-clone",
-				children: [
-					{ label: "tab here", icon: "icon-tab-new", run: () => void this.actions.newTab(this.id, tab.place) },
-					{ label: "tab there", icon: "icon-tab-new", run: () => void this.actions.newTab(there, tab.place) },
-				],
-			});
-		}
-		items.push({
-			label: "move to other pane", icon: "icon-arrow-" + (this.id === "left" ? "right" : "left"), disabled: (pane?.tabs.length ?? 0) <= 1,
-			run: () => void apply(this.app, "Move tab", { moveTab: { tab: tab.id, pane: there, index: -1 } }, { activateTab: tab.id }),
-		});
-		if (folder && !bookmarked) items.push({ label: "bookmark", icon: "icon-bookmarks", run: () => this.actions.bookmark(tab.place, tab.title || "") });
+			clone: folder ? {} : undefined,
+			tabHere: { run: () => void this.actions.newTab(this.id, tab.place) },
+			tabThere: { run: () => void this.actions.newTab(there, tab.place) },
+			toOtherPane: {
+				icon: "icon-arrow-" + (this.id === "left" ? "right" : "left"), disabled: (pane?.tabs.length ?? 0) <= 1,
+				run: () => void apply(this.app, "Move tab", { moveTab: { tab: tab.id, pane: there, index: -1 } }, { activateTab: tab.id }),
+			},
+			bookmark: folder && !bookmarked ? { run: () => this.actions.bookmark(tab.place, tab.title || "") } : undefined,
+		}, separator);
 		showMenu(x ?? 0, y ?? 0, items);
 	}
 
@@ -225,10 +220,10 @@ export class Chrome {
 			event.preventDefault();
 			event.stopPropagation();
 			this.shared.activate(this.id);
-			showMenuBelow(el.newTab, [
-				{ label: "file tab", icon: "icon-folder", run: () => void this.actions.newTab(this.id) },
-				{ label: "terminal tab", icon: "icon-terminal", run: () => this.actions.terminalTab(this.id) },
-			]);
+			showMenuBelow(el.newTab, menuItems<"newTab", MenuItem>("newTab", {
+				fileTab: { run: () => void this.actions.newTab(this.id) },
+				terminalTab: { run: () => this.actions.terminalTab(this.id) },
+			}, separator));
 		});
 		el.connections.addEventListener("click", (event) => {
 			event.stopPropagation();
@@ -249,6 +244,7 @@ export class Chrome {
 		const items: MenuItem[] = (pane?.tabs ?? []).map((id) => {
 			const tab = this.app.workspace.tab(id)!;
 			return {
+				id: "allTabs.entry",
 				label: tab ? tabTitle(tab) : id,
 				subtitle: tab?.kind === "folder" ? tab.display : undefined,
 				icon: tab ? tabIcon(tab) : "icon-folder",
@@ -269,21 +265,22 @@ export class Chrome {
 		const bookmarks = this.app.workspace.state?.bookmarks ?? [];
 		const here = !!folder && bookmarks.some((bookmark) => places.same(bookmark.place, folder));
 		const does: Partial<Record<MenuAction, MenuItem>> = {
-			bookmarkFolder: { icon: "icon-folder-new", disabled: !folder || here, run: () => folder && this.actions.bookmark(folder, this.pane.folderTab()?.title ?? "") },
-			unbookmarkFolder: { icon: "icon-trash", disabled: !folder || !here, run: () => folder && void apply(this.app, "Bookmark", { removeBookmark: folder }) },
+			bookmarkFolder: { disabled: !folder || here, run: () => folder && this.actions.bookmark(folder, this.pane.folderTab()?.title ?? "") },
+			unbookmarkFolder: { disabled: !folder || !here, run: () => folder && void apply(this.app, "Bookmark", { removeBookmark: folder }) },
 		};
 		const items: MenuItem[] = [
-			...letterMenus["Ctrl+B"]!.map((item) => ({ ...does[item.action!], key: item.key, label: item.label })),
+			...letterMenus["Ctrl+B"]!.map((item) => ({ id: letterItemID("Ctrl+B", item), icon: item.icon, ...does[item.action!], key: item.key, label: item.label })),
 			separator,
 		];
 		if (bookmarks.length === 0) items.push({ label: "(no bookmarks)", disabled: true });
 		for (const bookmark of bookmarks) {
 			const shown = bookmark.display || bookmark.place.path;
 			items.push({
+				id: "bookmarks.entry",
 				label: bookmark.name && bookmark.name !== shown && bookmark.name !== bookmark.place.path ? `${bookmark.name} — ${shown}` : shown,
 				icon: bookmark.place.connection ? "icon-globe" : bookmark.place.archive ? "icon-pack" : "icon-folder",
 				run: () => void this.actions.newTab(this.id, bookmark.place),
-				right: [{ icon: "icon-close", title: "Remove bookmark", run: () => void apply(this.app, "Bookmark", { removeBookmark: bookmark.place }) }],
+				right: [{ ...rightAction("bookmarks.remove"), run: () => void apply(this.app, "Bookmark", { removeBookmark: bookmark.place }) }],
 			});
 		}
 		showMenuBelow(this.pane.el.bookmarks, items);
@@ -312,6 +309,7 @@ export class Chrome {
 		const tab = this.pane.folderTab();
 		if (!tab) return;
 		const items: MenuItem[] = history(tab, direction).map((step) => ({
+			id: "history.entry",
 			label: step.place.archive ? places.archivePath(step.place) : step.place.path || "/",
 			icon: step.place.archive ? "icon-pack" : "icon-folder",
 			run: () => this.actions.navigate(this.id, step.place),
@@ -358,10 +356,10 @@ export class Chrome {
 			event.preventDefault();
 			this.shared.activate(this.id);
 			const folder = this.pane.folder();
-			showMenu(event.clientX, event.clientY, [
-				{ label: "copy", icon: "icon-copy", disabled: !folder, run: () => void this.actions.copyText(this.actions.pathText(this.id, null)) },
-				{ label: "CD into…", icon: "icon-folder", run: () => void this.cdInto() },
-			]);
+			showMenu(event.clientX, event.clientY, menuItems<"path", MenuItem>("path", {
+				copy: { disabled: !folder, run: () => void this.actions.copyText(this.actions.pathText(this.id, null)) },
+				cdInto: { run: () => void this.cdInto() },
+			}, separator));
 		});
 	}
 
@@ -387,59 +385,66 @@ export class Chrome {
 		const view = this.app.views.get(tab.id);
 		const readOnly = this.pane.readOnly();
 		const pasteable = (this.app.workspace.state?.clipboard?.places?.length ?? 0) > 0;
-		const button = (icon: string, title: string, run: () => void, disabled = false): HTMLButtonElement => {
+		const make = (id: ToolbarID, run: () => void, disabled = false, icon?: string): HTMLButtonElement => {
+			const def: ButtonDef = buttons[id];
+			const write = def.dimmed?.includes("readOnly") ?? false;
 			const element = document.createElement("button");
 			element.type = "button";
 			element.className = "tool";
-			element.title = title;
-			element.appendChild(glyph(icon, ""));
-			element.disabled = disabled;
+			element.dataset.ui = id;
+			element.title = def.title;
+			element.appendChild(glyph(icon ?? def.icon!, ""));
+			element.disabled = disabled || (write && readOnly);
 			element.addEventListener("click", (event) => {
 				event.stopPropagation();
 				this.shared.activate(this.id);
 				run();
 			});
+			if (write && readOnly) element.title += " (read-only filesystem)";
 			return element;
 		};
-		const write = (icon: string, title: string, run: () => void, disabled = false) => {
-			const element = button(icon, title, run, disabled || readOnly);
-			if (readOnly) element.title += " (read-only filesystem)";
+		const lit = (element: HTMLElement, on: boolean) => {
+			element.classList.toggle("active", on);
 			return element;
 		};
-		const sep = () => Object.assign(document.createElement("span"), { className: "sep" });
-		const spacer = () => Object.assign(document.createElement("span"), { className: "spacer" });
-		const hidden = button(tab.showHidden ? "icon-eye" : "icon-eye-off", "Hidden Files", () => void apply(this.app, "Hidden files", { setTab: { tab: tab.id, showHidden: !tab.showHidden } }));
-		hidden.classList.toggle("active", !!tab.showHidden);
-		const filter = button("icon-funnel", "Filter Bar", () => this.toggleFilter());
-		filter.classList.toggle("active", view.filterShown);
-		const search = button("icon-search", "Search Bar", () => this.toggleSearch());
-		search.classList.toggle("active", view.searchShown);
-		const left: HTMLElement[] = [];
-		if (this.shared.os() === "windows") left.push(button("icon-disks", "List all disks", () => void this.disksMenu()));
-		left.push(button("icon-home", "Home", () => void this.actions.home(this.id)), button("icon-info", "Properties", () => void this.actions.properties(this.id)));
 		const signature = [tab.id, readOnly, pasteable, !!tab.showHidden, view.filterShown, view.searchShown, this.shared.os()].join("|");
 		if (this.pane.el.toolbar.dataset.signature === signature) return;
 		this.pane.el.toolbar.dataset.signature = signature;
-		this.pane.el.toolbar.replaceChildren(
-			...left,
-			sep(), write("icon-folder-new", "Create folder", () => void this.actions.make(this.id, "folder")),
-			write("icon-file-new", "Create file", () => void this.actions.make(this.id, "file")),
-			sep(), write("icon-trash", "Delete", () => void this.actions.remove(this.id, this.pane.targets())),
-			write("icon-clone", "Clone", () => void this.actions.clone(this.id)),
-			write("icon-link", "Symbolic Link", () => void this.actions.symlink(this.id)),
-			sep(), write("icon-cut", "Cut", () => this.actions.clipboard(this.id, true)),
-			button("icon-copy", "Copy", () => this.actions.clipboard(this.id, false)),
-			write("icon-paste", "Paste", () => void this.actions.paste(this.id), !pasteable),
-			spacer(),
-			filter, hidden, search,
-			button("icon-terminal", "Open in Terminal", () => this.actions.openInTerminal(this.id)),
-		);
+		const does: Record<ToolbarID, (() => HTMLElement) | undefined> = {
+			"toolbar.disks": this.shared.os() === "windows" ? () => make("toolbar.disks", () => void this.disksMenu()) : undefined,
+			"toolbar.home": () => make("toolbar.home", () => void this.actions.home(this.id)),
+			"toolbar.properties": () => make("toolbar.properties", () => void this.actions.properties(this.id)),
+			"toolbar.mkdir": () => make("toolbar.mkdir", () => void this.actions.make(this.id, "folder")),
+			"toolbar.newFile": () => make("toolbar.newFile", () => void this.actions.make(this.id, "file")),
+			"toolbar.delete": () => make("toolbar.delete", () => void this.actions.remove(this.id, this.pane.targets())),
+			"toolbar.clone": () => make("toolbar.clone", () => void this.actions.clone(this.id)),
+			"toolbar.symlink": () => make("toolbar.symlink", () => void this.actions.symlink(this.id)),
+			"toolbar.cut": () => make("toolbar.cut", () => this.actions.clipboard(this.id, true)),
+			"toolbar.copy": () => make("toolbar.copy", () => this.actions.clipboard(this.id, false)),
+			"toolbar.paste": () => make("toolbar.paste", () => void this.actions.paste(this.id), !pasteable),
+			"toolbar.filter": () => lit(make("toolbar.filter", () => this.toggleFilter()), view.filterShown),
+			"toolbar.hidden": () => lit(make("toolbar.hidden", () => void apply(this.app, "Hidden files", { setTab: { tab: tab.id, showHidden: !tab.showHidden } }),
+				false, tab.showHidden ? buttons["toolbar.hidden"].iconWhen.hiddenShown : undefined), !!tab.showHidden),
+			"toolbar.search": () => lit(make("toolbar.search", () => this.toggleSearch()), view.searchShown),
+			"toolbar.terminal": () => make("toolbar.terminal", () => this.actions.openInTerminal(this.id)),
+		};
+		const elements: HTMLElement[] = [];
+		for (const id of toolbar) {
+			if (id === "|") elements.push(Object.assign(document.createElement("span"), { className: "sep" }));
+			else if (id === " ") elements.push(Object.assign(document.createElement("span"), { className: "spacer" }));
+			else {
+				const made = does[id]?.();
+				if (made) elements.push(made);
+			}
+		}
+		this.pane.el.toolbar.replaceChildren(...elements);
 	}
 
 	private async disksMenu(): Promise<void> {
 		try {
 			const volumes = (await this.app.api.connections.Volumes()) ?? [];
 			showMenuBelow(this.pane.el.toolbar.firstElementChild ?? this.pane.el.toolbar, volumes.map((volume) => ({
+				id: "disks.entry",
 				label: volume.label ? `${volume.place.path} ${volume.label}` : volume.place.path,
 				icon: "icon-disks",
 				run: () => this.actions.navigate(this.id, volume.place),

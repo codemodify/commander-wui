@@ -1,0 +1,3 @@
+#!/bin/sh
+# Writes contract.json from the web's code: see generate.ts and readme.
+exec node "$(dirname "$0")/generate.ts" "$@"

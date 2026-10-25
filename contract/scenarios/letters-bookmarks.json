@@ -1,0 +1,21 @@
+{
+	"about": "Ctrl+B then B bookmarks the folder, Ctrl+B lists it, then R removes the bookmark",
+	"steps": [
+		{ "go": "docs" },
+		{ "press": "Ctrl+B" },
+		{ "expectMenu": "bookmarks" },
+		{ "expectMenuItem": "bookmarks.bookmarkFolder", "dimmed": false },
+		{ "expectMenuItem": "bookmarks.unbookmarkFolder", "dimmed": true },
+		{ "press": "B" },
+		{ "expectNoMenu": true },
+		{ "press": "Ctrl+B" },
+		{ "expectMenuItem": "bookmarks.bookmarkFolder", "dimmed": true },
+		{ "expectMenuItem": "bookmarks.unbookmarkFolder", "dimmed": false },
+		{ "expectMenuItem": "bookmarks.entry" },
+		{ "press": "R" },
+		{ "press": "Ctrl+B" },
+		{ "expectMenuItem": "bookmarks.bookmarkFolder", "dimmed": false },
+		{ "press": "Escape" },
+		{ "expectNoMenu": true }
+	]
+}

@@ -136,62 +136,64 @@ export type MenuAction =
 	| "stash" | "showStash" | "note" | "hidden" | "sortName" | "sortTime" | "sortSize" | "download"
 	| "settings" | "help" | "captureKeys" | "leaveTerminal" | "terminalMenu";
 
-/** LetterItem is a letter menu's item: its letter, its label, and what it does or the submenu it opens. */
+/** LetterItem is a letter menu's item: its letter, its label, its icon, and what it does or the submenu it opens (a submenu's item has an id). */
 export interface LetterItem {
 	key: string;
 	label: string;
+	icon?: string;
 	action?: MenuAction;
+	id?: string;
 	children?: LetterItem[];
 }
 
 /** letterMenus are the menus a chord opens at the active pane, by chord ("X then Y" in the help). */
 export const letterMenus: Readonly<Record<string, readonly LetterItem[]>> = {
 	"Ctrl+B": [
-		{ key: "B", label: "bookmark the folder", action: "bookmarkFolder" },
-		{ key: "R", label: "remove the folder's bookmark", action: "unbookmarkFolder" },
+		{ key: "B", label: "bookmark the folder", icon: "icon-folder-new", action: "bookmarkFolder" },
+		{ key: "R", label: "remove the folder's bookmark", icon: "icon-trash", action: "unbookmarkFolder" },
 	],
 	"Ctrl+G": [
-		{ key: "H", label: "home folder", action: "home" },
-		{ key: "C", label: "CD into…", action: "cdInto" },
+		{ key: "H", label: "home folder", icon: "icon-home", action: "home" },
+		{ key: "C", label: "CD into…", icon: "icon-folder", action: "cdInto" },
 	],
 	"Ctrl+Shift+F": [
-		{ key: "N", label: "new file", action: "newFile" },
+		{ key: "N", label: "new file", icon: "icon-file-new", action: "newFile" },
 		{
-			key: "C", label: "copy", children: [
-				{ key: "L", label: "clone", action: "clone" },
-				{ key: "M", label: "compare", action: "compare" },
-				{ key: "P", label: "copy path", action: "copyPath" },
+			key: "C", label: "copy", id: "copyGroup", children: [
+				{ key: "L", label: "clone", icon: "icon-clone", action: "clone" },
+				{ key: "M", label: "compare", icon: "icon-compare", action: "compare" },
+				{ key: "P", label: "copy path", icon: "icon-copy", action: "copyPath" },
 			],
 		},
-		{ key: "L", label: "sym-link", action: "symlink" },
-		{ key: "U", label: "unpack", action: "unpack" },
+		{ key: "L", label: "sym-link", icon: "icon-link", action: "symlink" },
+		{ key: "U", label: "unpack", icon: "icon-pack", action: "unpack" },
 		{
-			key: "O", label: "open", children: [
-				{ key: "W", label: "open with…", action: "openWith" },
-				{ key: "T", label: "open in terminal", action: "openInTerminal" },
+			key: "O", label: "open", id: "openGroup", children: [
+				{ key: "W", label: "open with…", icon: "icon-gear", action: "openWith" },
+				{ key: "T", label: "open in terminal", icon: "icon-terminal", action: "openInTerminal" },
 			],
 		},
 		{
-			key: "M", label: "stash", children: [
-				{ key: "S", label: "stash the selection", action: "stash" },
-				{ key: "V", label: "the stash", action: "showStash" },
+			key: "M", label: "stash", id: "stashGroup", children: [
+				{ key: "S", label: "stash the selection", icon: "icon-stash", action: "stash" },
+				{ key: "V", label: "the stash", icon: "icon-stash", action: "showStash" },
 			],
 		},
-		{ key: "E", label: "note the selection", action: "note" },
-		{ key: ".", label: "hidden files", action: "hidden" },
+		{ key: "E", label: "note the selection", icon: "icon-form-edit", action: "note" },
+		{ key: ".", label: "hidden files", icon: "icon-eye-off", action: "hidden" },
 		{
-			key: "S", label: "sort", children: [
+			key: "S", label: "sort", id: "sortGroup", children: [
 				{ key: "N", label: "by name", action: "sortName" },
 				{ key: "T", label: "by time", action: "sortTime" },
 				{ key: "S", label: "by size", action: "sortSize" },
 			],
 		},
-		{ key: "D", label: "download a URL", action: "download" },
-		{ key: "T", label: "settings", action: "settings" },
-		{ key: "H", label: "help", action: "help" },
-		{ key: "K", label: "capture keys", action: "captureKeys" },
-		{ key: "R", label: "leave the terminal for the panes", action: "leaveTerminal" },
-		{ key: "X", label: "the terminal…", action: "terminalMenu" },
+		{ key: "D", label: "download a URL", icon: "icon-download", action: "download" },
+		{ key: "T", label: "settings", icon: "icon-gear", action: "settings" },
+		{ key: "H", label: "help", icon: "icon-info", action: "help" },
+		{ key: "K", label: "capture keys", icon: "icon-keyboard", action: "captureKeys" },
+		{ key: "R", label: "leave the terminal for the panes", icon: "icon-arrow-right", action: "leaveTerminal" },
+		{ key: "X", label: "the terminal…", icon: "icon-terminal", action: "terminalMenu" },
 	],
 };
 

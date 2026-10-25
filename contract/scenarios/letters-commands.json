@@ -1,0 +1,31 @@
+{
+	"about": "Ctrl+Shift+F then . shows and hides the hidden files; then S then N sorts by name (again: the other way); then N makes a file",
+	"steps": [
+		{ "expectNoRow": ".hidden-file" },
+		{ "expectButton": "toolbar.hidden", "lit": false },
+		{ "press": "Ctrl+Shift+F" },
+		{ "expectMenu": "commands" },
+		{ "press": "." },
+		{ "expectRow": ".hidden-file" },
+		{ "expectButton": "toolbar.hidden", "lit": true },
+		{ "press": "Ctrl+Shift+F" },
+		{ "press": "." },
+		{ "expectNoRow": ".hidden-file" },
+		{ "expectOrder": ["archive.zip", "hello.txt"] },
+		{ "press": "Ctrl+Shift+F" },
+		{ "press": "S" },
+		{ "expectMenuItem": "commands.sortName" },
+		{ "press": "N" },
+		{ "expectOrder": ["hello.txt", "archive.zip"] },
+		{ "press": "Ctrl+Shift+F" },
+		{ "press": "S" },
+		{ "press": "N" },
+		{ "expectOrder": ["archive.zip", "hello.txt"] },
+		{ "press": "Ctrl+Shift+F" },
+		{ "press": "N" },
+		{ "expectDialog": "input" },
+		{ "type": "new.txt" },
+		{ "press": "Enter" },
+		{ "expectFile": "new.txt", "content": "" }
+	]
+}

@@ -1,0 +1,17 @@
+{
+	"about": "Ctrl+G then H shows the home folder; Ctrl+G then C asks a folder and shows it",
+	"steps": [
+		{ "go": "docs/notes" },
+		{ "press": "Ctrl+G" },
+		{ "expectMenu": "go" },
+		{ "press": "H" },
+		{ "expectPlace": "" },
+		{ "press": "Ctrl+G" },
+		{ "pick": "go.cdInto" },
+		{ "expectDialog": "input" },
+		{ "fill": "input.text", "text": "~/photos" },
+		{ "press": "Enter" },
+		{ "expectPlace": "photos" },
+		{ "expectRow": "pixel.png" }
+	]
+}

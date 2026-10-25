@@ -2,20 +2,23 @@
 // (Sync Jobs) on the right, each of those two with a dot (.sb-dot) the
 // jobs' part lights while jobs or pairings run.
 
-export type Shortcut = [key: string, label: string, run: () => void];
+import { footer, type FooterID } from "../uitable.ts";
 
-/** buildFooter puts the shortcuts' buttons in the footer. */
-export function buildFooter(shortcuts: Shortcut[]): void {
+/** buildFooter puts the footer's buttons (uitable.ts's footer) in it, each running what runs gives it. */
+export function buildFooter(runs: Record<FooterID, () => void>): void {
 	const left: HTMLElement[] = [];
 	const right: HTMLElement[] = [];
-	for (const [key, text, run] of shortcuts) {
+	for (const { id, key, label: text } of footer) {
+		const run = runs[id];
 		const button = document.createElement("button");
 		button.type = "button";
 		button.dataset.key = key;
+		button.dataset.ui = id;
 		const side = key === "F9" || key === "F10";
 		if (side) {
 			const dot = document.createElement("span");
 			dot.className = "sb-dot";
+			dot.dataset.ui = key === "F9" ? "footer.opsDot" : "footer.syncDot";
 			button.appendChild(dot);
 		}
 		button.appendChild(Object.assign(document.createElement("b"), { textContent: key }));

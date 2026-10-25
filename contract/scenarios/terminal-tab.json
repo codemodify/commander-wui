@@ -1,0 +1,12 @@
+{
+	"about": "Ctrl+Shift+T opens a terminal tab in the folder; what is typed runs in the shell there",
+	"steps": [
+		{ "go": "docs" },
+		{ "press": "Ctrl+Shift+T" },
+		{ "expectTabs": 2 },
+		{ "type": "echo hi from $((40+2))\n" },
+		{ "expectTerminal": "hi from 42" },
+		{ "type": "ls\n" },
+		{ "expectTerminal": "readme.md" }
+	]
+}

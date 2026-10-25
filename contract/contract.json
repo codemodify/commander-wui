@@ -1,0 +1,3364 @@
+{
+	"about": "commander's UI contract: the web's features, generated from commander-wui's code by contract/generate (do not edit). The desktop and terminal UIs are held to it; see contract/readme.",
+	"version": 1,
+	"keys": {
+		"bindings": [
+			{
+				"chord": "Tab",
+				"action": "switchPane"
+			},
+			{
+				"chord": "Enter",
+				"action": "open",
+				"filesOnly": true
+			},
+			{
+				"chord": "Backspace",
+				"action": "up",
+				"filesOnly": true
+			},
+			{
+				"chord": "Alt+ArrowLeft",
+				"action": "back",
+				"filesOnly": true
+			},
+			{
+				"chord": "Alt+ArrowRight",
+				"action": "forward",
+				"filesOnly": true
+			},
+			{
+				"chord": "Alt+ArrowUp",
+				"action": "up",
+				"filesOnly": true
+			},
+			{
+				"chord": "Ctrl+ArrowLeft",
+				"action": "openInLeft",
+				"filesOnly": true
+			},
+			{
+				"chord": "Ctrl+ArrowRight",
+				"action": "openInRight",
+				"filesOnly": true
+			},
+			{
+				"chord": "ArrowUp",
+				"action": "cursorUp",
+				"filesOnly": true
+			},
+			{
+				"chord": "ArrowDown",
+				"action": "cursorDown",
+				"filesOnly": true
+			},
+			{
+				"chord": "PageUp",
+				"action": "pageUp",
+				"filesOnly": true
+			},
+			{
+				"chord": "PageDown",
+				"action": "pageDown",
+				"filesOnly": true
+			},
+			{
+				"chord": "Home",
+				"action": "first",
+				"filesOnly": true
+			},
+			{
+				"chord": "End",
+				"action": "last",
+				"filesOnly": true
+			},
+			{
+				"chord": "Ctrl+H",
+				"action": "history",
+				"filesOnly": true
+			},
+			{
+				"chord": "Ctrl+G",
+				"action": "letterMenu"
+			},
+			{
+				"chord": "Insert",
+				"action": "toggleSelect",
+				"filesOnly": true
+			},
+			{
+				"chord": "Shift+ArrowUp",
+				"action": "extendUp",
+				"filesOnly": true
+			},
+			{
+				"chord": "Shift+ArrowDown",
+				"action": "extendDown",
+				"filesOnly": true
+			},
+			{
+				"chord": "Shift+PageUp",
+				"action": "extendPageUp",
+				"filesOnly": true
+			},
+			{
+				"chord": "Shift+PageDown",
+				"action": "extendPageDown",
+				"filesOnly": true
+			},
+			{
+				"chord": "Shift+Home",
+				"action": "extendFirst",
+				"filesOnly": true
+			},
+			{
+				"chord": "Shift+End",
+				"action": "extendLast",
+				"filesOnly": true
+			},
+			{
+				"chord": "Ctrl+A",
+				"action": "selectAll",
+				"filesOnly": true
+			},
+			{
+				"chord": "F1",
+				"action": "properties",
+				"filesOnly": true
+			},
+			{
+				"chord": "F2",
+				"action": "rename",
+				"filesOnly": true
+			},
+			{
+				"chord": "F3",
+				"action": "view",
+				"filesOnly": true
+			},
+			{
+				"chord": "F4",
+				"action": "edit",
+				"filesOnly": true
+			},
+			{
+				"chord": "F5",
+				"action": "copy",
+				"filesOnly": true
+			},
+			{
+				"chord": "F6",
+				"action": "move",
+				"filesOnly": true
+			},
+			{
+				"chord": "F7",
+				"action": "mkdir",
+				"filesOnly": true
+			},
+			{
+				"chord": "F8",
+				"action": "delete",
+				"filesOnly": true
+			},
+			{
+				"chord": "Delete",
+				"action": "delete",
+				"filesOnly": true
+			},
+			{
+				"chord": "Space",
+				"action": "size",
+				"filesOnly": true
+			},
+			{
+				"chord": "Shift+Alt+Enter",
+				"action": "sizeAll",
+				"filesOnly": true
+			},
+			{
+				"chord": "Escape",
+				"action": "escape"
+			},
+			{
+				"chord": "Ctrl+F",
+				"action": "filter",
+				"filesOnly": true
+			},
+			{
+				"chord": "Ctrl+S",
+				"action": "search",
+				"filesOnly": true
+			},
+			{
+				"chord": "Ctrl+R",
+				"action": "refresh",
+				"filesOnly": true
+			},
+			{
+				"chord": "Ctrl+C",
+				"action": "clipCopy",
+				"filesOnly": true
+			},
+			{
+				"chord": "Ctrl+X",
+				"action": "clipCut",
+				"filesOnly": true
+			},
+			{
+				"chord": "Ctrl+V",
+				"action": "paste",
+				"filesOnly": true
+			},
+			{
+				"chord": "Ctrl+T",
+				"action": "newTab"
+			},
+			{
+				"chord": "Ctrl+W",
+				"action": "closeTab"
+			},
+			{
+				"chord": "Ctrl+Shift+T",
+				"action": "terminalTab"
+			},
+			{
+				"chord": "Ctrl+Q",
+				"action": "quickView",
+				"filesOnly": true
+			},
+			{
+				"chord": "Ctrl+Tab",
+				"action": "nextTab"
+			},
+			{
+				"chord": "Ctrl+Shift+Tab",
+				"action": "previousTab"
+			},
+			{
+				"chord": "Shift+Alt+ArrowLeft",
+				"action": "tabLeft"
+			},
+			{
+				"chord": "Shift+Alt+ArrowRight",
+				"action": "tabRight"
+			},
+			{
+				"chord": "Shift+ArrowLeft",
+				"action": "toLeftPane"
+			},
+			{
+				"chord": "Shift+ArrowRight",
+				"action": "toRightPane"
+			},
+			{
+				"chord": "Ctrl+Shift+Alt+W",
+				"action": "closeOthers"
+			},
+			{
+				"chord": "Ctrl+Shift+L",
+				"action": "allTabs"
+			},
+			{
+				"chord": "Shift+F10",
+				"action": "itemMenu",
+				"filesOnly": true
+			},
+			{
+				"chord": "Ctrl+Shift+F10",
+				"action": "tabMenu"
+			},
+			{
+				"chord": "Ctrl+B",
+				"action": "letterMenu"
+			},
+			{
+				"chord": "Ctrl+N",
+				"action": "connections"
+			},
+			{
+				"chord": "Ctrl+Shift+F",
+				"action": "letterMenu",
+				"inTerminal": true
+			},
+			{
+				"chord": "F9",
+				"action": "jobs"
+			},
+			{
+				"chord": "F10",
+				"action": "pairings"
+			}
+		],
+		"printable": "a printable key: type-to-search in a pane's list; the letter of the letter menu showing",
+		"elsewhere": [
+			{
+				"chord": "Ctrl+Shift+C",
+				"by": "a terminal's (features/terminals.ts)"
+			},
+			{
+				"chord": "Ctrl+Shift+V",
+				"by": "a terminal's (features/terminals.ts)"
+			},
+			{
+				"chord": "Alt+R",
+				"by": "the Ops Q dialog's (features/jobs.ts)"
+			}
+		],
+		"notInWeb": [
+			"F12"
+		],
+		"help": [
+			{
+				"section": "Navigation",
+				"keys": "Tab",
+				"does": "switch panes"
+			},
+			{
+				"section": "Navigation",
+				"keys": "Enter",
+				"does": "open file / enter folder"
+			},
+			{
+				"section": "Navigation",
+				"keys": "Backspace",
+				"does": "go up one level"
+			},
+			{
+				"section": "Navigation",
+				"keys": "Alt+Left",
+				"does": "go back"
+			},
+			{
+				"section": "Navigation",
+				"keys": "Alt+Right",
+				"does": "go forward"
+			},
+			{
+				"section": "Navigation",
+				"keys": "Alt+Up",
+				"does": "go up one level"
+			},
+			{
+				"section": "Navigation",
+				"keys": "Ctrl+Left",
+				"does": "open folder in the LEFT from current RIGHT"
+			},
+			{
+				"section": "Navigation",
+				"keys": "Ctrl+Right",
+				"does": "open folder in the RIGHT from current LEFT"
+			},
+			{
+				"section": "Navigation",
+				"keys": "Arrow Up / Down",
+				"does": "move cursor up/down"
+			},
+			{
+				"section": "Navigation",
+				"keys": "PageUp / PageDown",
+				"does": "page up/down"
+			},
+			{
+				"section": "Navigation",
+				"keys": "Home / End",
+				"does": "jump to first / last entry"
+			},
+			{
+				"section": "Navigation",
+				"keys": "printable keys",
+				"does": "type-to-search (jumps cursor to first match)"
+			},
+			{
+				"section": "Navigation",
+				"keys": "Ctrl+H",
+				"does": "folder history"
+			},
+			{
+				"section": "Navigation",
+				"keys": "Ctrl+G then H",
+				"does": "home folder"
+			},
+			{
+				"section": "Navigation",
+				"keys": "Ctrl+G then C",
+				"does": "CD into…"
+			},
+			{
+				"section": "Selection",
+				"keys": "Insert",
+				"does": "select / unselect current row + move down"
+			},
+			{
+				"section": "Selection",
+				"keys": "Shift+Arrow Up / Down",
+				"does": "extend the selection by one row"
+			},
+			{
+				"section": "Selection",
+				"keys": "Shift+PageUp / PageDown",
+				"does": "extend the selection by one page"
+			},
+			{
+				"section": "Selection",
+				"keys": "Shift+Home / End",
+				"does": "extend the selection to the first / last entry"
+			},
+			{
+				"section": "Selection",
+				"keys": "Ctrl+A",
+				"does": "select all"
+			},
+			{
+				"section": "File operations",
+				"keys": "F1",
+				"does": "properties"
+			},
+			{
+				"section": "File operations",
+				"keys": "F2",
+				"does": "rename selection"
+			},
+			{
+				"section": "File operations",
+				"keys": "F3",
+				"does": "view file"
+			},
+			{
+				"section": "File operations",
+				"keys": "F4",
+				"does": "edit file"
+			},
+			{
+				"section": "File operations",
+				"keys": "F5",
+				"does": "copy files / folders"
+			},
+			{
+				"section": "File operations",
+				"keys": "F6",
+				"does": "move files / folders"
+			},
+			{
+				"section": "File operations",
+				"keys": "F7",
+				"does": "create new folder"
+			},
+			{
+				"section": "File operations",
+				"keys": "F8 / Delete",
+				"does": "delete files / folders"
+			},
+			{
+				"section": "File operations",
+				"keys": "Space",
+				"does": "compute folder size"
+			},
+			{
+				"section": "File operations",
+				"keys": "Alt+Shift+Enter",
+				"does": "compute all folders sizes"
+			},
+			{
+				"section": "File operations",
+				"keys": "Esc",
+				"does": "dismiss current dialog"
+			},
+			{
+				"section": "Pane",
+				"keys": "Ctrl+F",
+				"does": "filter"
+			},
+			{
+				"section": "Pane",
+				"keys": "Ctrl+S",
+				"does": "search"
+			},
+			{
+				"section": "Pane",
+				"keys": "Ctrl+R",
+				"does": "refresh"
+			},
+			{
+				"section": "Clipboard",
+				"keys": "Ctrl+C",
+				"does": "copy selection to clipboard"
+			},
+			{
+				"section": "Clipboard",
+				"keys": "Ctrl+X",
+				"does": "cut selection to clipboard"
+			},
+			{
+				"section": "Clipboard",
+				"keys": "Ctrl+V",
+				"does": "paste from clipboard"
+			},
+			{
+				"section": "Clipboard",
+				"keys": "Ctrl+Shift+C",
+				"does": "copy in terminal"
+			},
+			{
+				"section": "Clipboard",
+				"keys": "Ctrl+Shift+V",
+				"does": "paste in terminal"
+			},
+			{
+				"section": "Tabs & windows",
+				"keys": "Ctrl+T",
+				"does": "new tab (a browser tab keeps this key)"
+			},
+			{
+				"section": "Tabs & windows",
+				"keys": "Ctrl+W",
+				"does": "close tab (a browser tab keeps this key)"
+			},
+			{
+				"section": "Tabs & windows",
+				"keys": "Ctrl+Shift+T",
+				"does": "open terminal in tab (a browser tab keeps this key)"
+			},
+			{
+				"section": "Tabs & windows",
+				"keys": "Ctrl+Q",
+				"does": "toggle quick-view"
+			},
+			{
+				"section": "Tabs & windows",
+				"keys": "Ctrl+Tab / Ctrl+Shift+Tab",
+				"does": "next / previous tab (a browser tab keeps this key)"
+			},
+			{
+				"section": "Tabs & windows",
+				"keys": "Alt+Shift+Left / Alt+Shift+Right",
+				"does": "move the tab left / right"
+			},
+			{
+				"section": "Tabs & windows",
+				"keys": "Shift+Left / Shift+Right",
+				"does": "move the tab to the other pane"
+			},
+			{
+				"section": "Tabs & windows",
+				"keys": "Ctrl+Shift+Alt+W",
+				"does": "close the other tabs"
+			},
+			{
+				"section": "Tabs & windows",
+				"keys": "Ctrl+Shift+L",
+				"does": "all tabs (the list)"
+			},
+			{
+				"section": "Tabs & windows",
+				"keys": "Shift+F10",
+				"does": "the item's menu (right click)"
+			},
+			{
+				"section": "Tabs & windows",
+				"keys": "Ctrl+Shift+F10",
+				"does": "the tab's menu"
+			},
+			{
+				"section": "Tabs & windows",
+				"keys": "F12",
+				"does": "quit, with a confirmation (the desktop and terminal UIs)"
+			},
+			{
+				"section": "Bookmarks & connections",
+				"keys": "Ctrl+B",
+				"does": "bookmarks"
+			},
+			{
+				"section": "Bookmarks & connections",
+				"keys": "Ctrl+B then B",
+				"does": "bookmark the folder"
+			},
+			{
+				"section": "Bookmarks & connections",
+				"keys": "Ctrl+B then R",
+				"does": "remove the folder's bookmark"
+			},
+			{
+				"section": "Bookmarks & connections",
+				"keys": "Ctrl+N",
+				"does": "connections (a browser tab keeps this key)"
+			},
+			{
+				"section": "Commands (Ctrl+Shift+F, then a letter)",
+				"keys": "Ctrl+Shift+F then N",
+				"does": "new file"
+			},
+			{
+				"section": "Commands (Ctrl+Shift+F, then a letter)",
+				"keys": "Ctrl+Shift+F then C then L",
+				"does": "clone"
+			},
+			{
+				"section": "Commands (Ctrl+Shift+F, then a letter)",
+				"keys": "Ctrl+Shift+F then C then M",
+				"does": "compare"
+			},
+			{
+				"section": "Commands (Ctrl+Shift+F, then a letter)",
+				"keys": "Ctrl+Shift+F then C then P",
+				"does": "copy path"
+			},
+			{
+				"section": "Commands (Ctrl+Shift+F, then a letter)",
+				"keys": "Ctrl+Shift+F then L",
+				"does": "sym-link"
+			},
+			{
+				"section": "Commands (Ctrl+Shift+F, then a letter)",
+				"keys": "Ctrl+Shift+F then U",
+				"does": "unpack"
+			},
+			{
+				"section": "Commands (Ctrl+Shift+F, then a letter)",
+				"keys": "Ctrl+Shift+F then O then W",
+				"does": "open with (editor, system default)"
+			},
+			{
+				"section": "Commands (Ctrl+Shift+F, then a letter)",
+				"keys": "Ctrl+Shift+F then O then T",
+				"does": "open in terminal; terminal here"
+			},
+			{
+				"section": "Commands (Ctrl+Shift+F, then a letter)",
+				"keys": "Ctrl+Shift+F then M then S",
+				"does": "stash the selection"
+			},
+			{
+				"section": "Commands (Ctrl+Shift+F, then a letter)",
+				"keys": "Ctrl+Shift+F then M then V",
+				"does": "the stash"
+			},
+			{
+				"section": "Commands (Ctrl+Shift+F, then a letter)",
+				"keys": "Ctrl+Shift+F then E",
+				"does": "note; notes"
+			},
+			{
+				"section": "Commands (Ctrl+Shift+F, then a letter)",
+				"keys": "Ctrl+Shift+F then .",
+				"does": "hidden files on / off"
+			},
+			{
+				"section": "Commands (Ctrl+Shift+F, then a letter)",
+				"keys": "Ctrl+Shift+F then S then N",
+				"does": "sort by name"
+			},
+			{
+				"section": "Commands (Ctrl+Shift+F, then a letter)",
+				"keys": "Ctrl+Shift+F then S then T",
+				"does": "sort by time"
+			},
+			{
+				"section": "Commands (Ctrl+Shift+F, then a letter)",
+				"keys": "Ctrl+Shift+F then S then S",
+				"does": "sort by size"
+			},
+			{
+				"section": "Commands (Ctrl+Shift+F, then a letter)",
+				"keys": "Ctrl+Shift+F then D",
+				"does": "download a URL"
+			},
+			{
+				"section": "Commands (Ctrl+Shift+F, then a letter)",
+				"keys": "Ctrl+Shift+F then T",
+				"does": "settings"
+			},
+			{
+				"section": "Commands (Ctrl+Shift+F, then a letter)",
+				"keys": "Ctrl+Shift+F then H",
+				"does": "help"
+			},
+			{
+				"section": "Commands (Ctrl+Shift+F, then a letter)",
+				"keys": "Ctrl+Shift+F then K",
+				"does": "capture keys on / off"
+			},
+			{
+				"section": "Commands (Ctrl+Shift+F, then a letter)",
+				"keys": "Ctrl+Shift+F then R",
+				"does": "leave a terminal tab for the panes"
+			},
+			{
+				"section": "Commands (Ctrl+Shift+F, then a letter)",
+				"keys": "Ctrl+Shift+F then X",
+				"does": "a terminal: clear scrollback, close, paste full path / name, upload file"
+			},
+			{
+				"section": "Operations queue",
+				"keys": "F9",
+				"does": "open Ops Q"
+			},
+			{
+				"section": "Operations queue",
+				"keys": "F10",
+				"does": "open Sync Jobs"
+			},
+			{
+				"section": "Operations queue",
+				"keys": "Alt+R (in Ops Q)",
+				"does": "run every queued operation"
+			},
+			{
+				"section": "Dialogs",
+				"keys": "Enter",
+				"does": "confirm the field (the path, a question's answer)"
+			},
+			{
+				"section": "Terminal UI",
+				"keys": "—",
+				"does": "Ctrl+H, Ctrl+Tab and the Ctrl+Shift keys need a terminal with the extended key protocol (foot, kitty, WezTerm, Ghostty…); elsewhere Ctrl+H reads as Backspace and Ctrl+Tab as Tab"
+			}
+		]
+	},
+	"buttons": [
+		{
+			"id": "stash.label",
+			"where": "stash",
+			"kind": "mark",
+			"title": "STASH",
+			"icon": "icon-stash",
+			"text": "STASH"
+		},
+		{
+			"id": "header.notes",
+			"where": "header",
+			"kind": "button",
+			"title": "Notes",
+			"icon": "icon-notes",
+			"action": "notes"
+		},
+		{
+			"id": "header.compare",
+			"where": "header",
+			"kind": "button",
+			"title": "Compare files/folders",
+			"icon": "icon-compare",
+			"action": "compare"
+		},
+		{
+			"id": "header.download",
+			"where": "header",
+			"kind": "button",
+			"title": "Download URL",
+			"icon": "icon-download",
+			"action": "download"
+		},
+		{
+			"id": "header.captureKeys",
+			"where": "header",
+			"kind": "toggle",
+			"title": "Capture keys: on, or off (shortcuts pass through to the browser)",
+			"icon": "icon-keyboard",
+			"action": "captureKeys",
+			"lit": "keysCaptured",
+			"uis": [
+				"web"
+			]
+		},
+		{
+			"id": "header.status",
+			"where": "header",
+			"kind": "mark",
+			"title": "Connected to commanderd",
+			"lit": "connected"
+		},
+		{
+			"id": "header.help",
+			"where": "header",
+			"kind": "button",
+			"title": "Help",
+			"icon": "icon-help",
+			"action": "help"
+		},
+		{
+			"id": "header.requestFeature",
+			"where": "header",
+			"kind": "button",
+			"title": "Request Feature",
+			"icon": "icon-megaphone",
+			"action": "requestFeature"
+		},
+		{
+			"id": "header.settings",
+			"where": "header",
+			"kind": "button",
+			"title": "Settings",
+			"icon": "icon-gear",
+			"action": "settings"
+		},
+		{
+			"id": "tabRow.allTabs",
+			"where": "tabRow",
+			"kind": "button",
+			"title": "All tabs",
+			"icon": "icon-list",
+			"action": "allTabs",
+			"shows": "overflow"
+		},
+		{
+			"id": "tabRow.newTab",
+			"where": "tabRow",
+			"kind": "button",
+			"title": "New Tab",
+			"icon": "icon-tab-new",
+			"action": "newTab",
+			"rightMenu": "newTab"
+		},
+		{
+			"id": "tabRow.connections",
+			"where": "tabRow",
+			"kind": "button",
+			"title": "Connections Manager",
+			"icon": "icon-globe",
+			"action": "connections",
+			"menu": "connections"
+		},
+		{
+			"id": "tabRow.bookmarks",
+			"where": "tabRow",
+			"kind": "button",
+			"title": "Bookmarks",
+			"icon": "icon-bookmarks",
+			"action": "bookmarks",
+			"menu": "bookmarks"
+		},
+		{
+			"id": "pathRow.path",
+			"where": "pathRow",
+			"kind": "mark",
+			"title": "the folder's path",
+			"rightMenu": "path"
+		},
+		{
+			"id": "pathRow.back",
+			"where": "pathRow",
+			"kind": "button",
+			"title": "Back (Alt+Left)",
+			"icon": "icon-arrow-left",
+			"action": "back",
+			"rightMenu": "history",
+			"dimmed": [
+				"noBack"
+			]
+		},
+		{
+			"id": "pathRow.forward",
+			"where": "pathRow",
+			"kind": "button",
+			"title": "Forward (Alt+Right)",
+			"icon": "icon-arrow-right",
+			"action": "forward",
+			"rightMenu": "history",
+			"dimmed": [
+				"noForward"
+			]
+		},
+		{
+			"id": "pathRow.up",
+			"where": "pathRow",
+			"kind": "button",
+			"title": "Up (Alt+Up)",
+			"icon": "icon-arrow-up",
+			"action": "up",
+			"dimmed": [
+				"atRoot"
+			]
+		},
+		{
+			"id": "pathRow.refresh",
+			"where": "pathRow",
+			"kind": "button",
+			"title": "Refresh",
+			"icon": "icon-refresh",
+			"action": "refresh"
+		},
+		{
+			"id": "filterRow.clear",
+			"where": "filterRow",
+			"kind": "button",
+			"title": "Clear filter",
+			"icon": "icon-close",
+			"action": "clearFilter",
+			"shows": "filterOpen"
+		},
+		{
+			"id": "searchRow.go",
+			"where": "searchRow",
+			"kind": "button",
+			"title": "Apply search (Enter)",
+			"icon": "icon-search",
+			"action": "applySearch",
+			"shows": "searchOpen"
+		},
+		{
+			"id": "searchRow.matchCase",
+			"where": "searchRow",
+			"kind": "toggle",
+			"title": "Match case",
+			"text": "Aa",
+			"action": "matchCase",
+			"shows": "searchOpen",
+			"lit": "matchCase"
+		},
+		{
+			"id": "overlay.cancel",
+			"where": "overlay",
+			"kind": "button",
+			"title": "Cancel",
+			"text": "Cancel",
+			"action": "cancelBusy"
+		},
+		{
+			"id": "quickViewer.close",
+			"where": "quickViewer",
+			"kind": "button",
+			"title": "Close (Ctrl+Q)",
+			"icon": "icon-close",
+			"action": "quickView"
+		},
+		{
+			"id": "info.x",
+			"where": "dialog:info",
+			"kind": "button",
+			"title": "Close",
+			"icon": "icon-close",
+			"action": "close"
+		},
+		{
+			"id": "info.ok",
+			"where": "dialog:info",
+			"kind": "button",
+			"title": "OK",
+			"text": "OK",
+			"action": "ok"
+		},
+		{
+			"id": "confirm.x",
+			"where": "dialog:confirm",
+			"kind": "button",
+			"title": "Close",
+			"icon": "icon-close",
+			"action": "close"
+		},
+		{
+			"id": "confirm.ok",
+			"where": "dialog:confirm",
+			"kind": "button",
+			"title": "OK",
+			"text": "OK",
+			"action": "ok"
+		},
+		{
+			"id": "confirm.cancel",
+			"where": "dialog:confirm",
+			"kind": "button",
+			"title": "Cancel",
+			"text": "Cancel",
+			"action": "cancel"
+		},
+		{
+			"id": "input.x",
+			"where": "dialog:input",
+			"kind": "button",
+			"title": "Close",
+			"icon": "icon-close",
+			"action": "close"
+		},
+		{
+			"id": "input.ok",
+			"where": "dialog:input",
+			"kind": "button",
+			"title": "OK",
+			"text": "OK",
+			"action": "ok"
+		},
+		{
+			"id": "input.cancel",
+			"where": "dialog:input",
+			"kind": "button",
+			"title": "Cancel",
+			"text": "Cancel",
+			"action": "cancel"
+		},
+		{
+			"id": "download.x",
+			"where": "dialog:download",
+			"kind": "button",
+			"title": "Close",
+			"icon": "icon-close",
+			"action": "close"
+		},
+		{
+			"id": "download.ftpGo",
+			"where": "dialog:download",
+			"kind": "button",
+			"title": "Download",
+			"icon": "icon-download",
+			"action": "download",
+			"dimmed": [
+				"notHttp"
+			]
+		},
+		{
+			"id": "download.httpGo",
+			"where": "dialog:download",
+			"kind": "button",
+			"title": "Download",
+			"icon": "icon-download",
+			"action": "download"
+		},
+		{
+			"id": "notes.x",
+			"where": "dialog:notes",
+			"kind": "button",
+			"title": "Close",
+			"icon": "icon-close",
+			"action": "close"
+		},
+		{
+			"id": "notes.close",
+			"where": "dialog:notes",
+			"kind": "button",
+			"title": "Close",
+			"text": "Close",
+			"action": "close"
+		},
+		{
+			"id": "drop.x",
+			"where": "dialog:drop",
+			"kind": "button",
+			"title": "Close",
+			"icon": "icon-close",
+			"action": "close"
+		},
+		{
+			"id": "drop.copy",
+			"where": "dialog:drop",
+			"kind": "button",
+			"title": "Copy",
+			"text": "Copy",
+			"action": "copy"
+		},
+		{
+			"id": "drop.move",
+			"where": "dialog:drop",
+			"kind": "button",
+			"title": "Move",
+			"text": "Move",
+			"action": "move"
+		},
+		{
+			"id": "drop.moveQueue",
+			"where": "dialog:drop",
+			"kind": "button",
+			"title": "Move Q",
+			"text": "Move Q",
+			"action": "moveQueue"
+		},
+		{
+			"id": "drop.copyQueue",
+			"where": "dialog:drop",
+			"kind": "button",
+			"title": "Copy Q",
+			"text": "Copy Q",
+			"action": "copyQueue"
+		},
+		{
+			"id": "drop.cancel",
+			"where": "dialog:drop",
+			"kind": "button",
+			"title": "Cancel",
+			"text": "Cancel",
+			"action": "cancel"
+		},
+		{
+			"id": "settings.x",
+			"where": "dialog:settings",
+			"kind": "button",
+			"title": "Close",
+			"icon": "icon-close",
+			"action": "close"
+		},
+		{
+			"id": "settings.viewerAdd",
+			"where": "dialog:settings",
+			"kind": "button",
+			"title": "Add viewer",
+			"icon": "icon-file-new",
+			"action": "addProgram"
+		},
+		{
+			"id": "settings.viewerRemove",
+			"where": "dialog:settings",
+			"kind": "button",
+			"title": "Remove selected viewer",
+			"icon": "icon-trash",
+			"action": "removeProgram"
+		},
+		{
+			"id": "settings.editorAdd",
+			"where": "dialog:settings",
+			"kind": "button",
+			"title": "Add editor",
+			"icon": "icon-file-new",
+			"action": "addProgram"
+		},
+		{
+			"id": "settings.editorRemove",
+			"where": "dialog:settings",
+			"kind": "button",
+			"title": "Remove selected editor",
+			"icon": "icon-trash",
+			"action": "removeProgram"
+		},
+		{
+			"id": "settings.terminalAdd",
+			"where": "dialog:settings",
+			"kind": "button",
+			"title": "Add terminal",
+			"icon": "icon-file-new",
+			"action": "addProgram"
+		},
+		{
+			"id": "settings.terminalRemove",
+			"where": "dialog:settings",
+			"kind": "button",
+			"title": "Remove selected terminal",
+			"icon": "icon-trash",
+			"action": "removeProgram"
+		},
+		{
+			"id": "settings.compareAdd",
+			"where": "dialog:settings",
+			"kind": "button",
+			"title": "Add compare tool",
+			"icon": "icon-file-new",
+			"action": "addProgram"
+		},
+		{
+			"id": "settings.compareRemove",
+			"where": "dialog:settings",
+			"kind": "button",
+			"title": "Remove selected compare tool",
+			"icon": "icon-trash",
+			"action": "removeProgram"
+		},
+		{
+			"id": "settings.sshClientAdd",
+			"where": "dialog:settings",
+			"kind": "button",
+			"title": "Add SSH client",
+			"icon": "icon-file-new",
+			"action": "addProgram",
+			"shows": "alwaysHidden"
+		},
+		{
+			"id": "settings.sshClientRemove",
+			"where": "dialog:settings",
+			"kind": "button",
+			"title": "Remove selected SSH client",
+			"icon": "icon-trash",
+			"action": "removeProgram",
+			"shows": "alwaysHidden"
+		},
+		{
+			"id": "settings.types.videoReset",
+			"where": "dialog:settings",
+			"kind": "button",
+			"title": "Reset Video to defaults",
+			"icon": "icon-refresh",
+			"action": "resetGroup"
+		},
+		{
+			"id": "settings.types.audioReset",
+			"where": "dialog:settings",
+			"kind": "button",
+			"title": "Reset Audio to defaults",
+			"icon": "icon-refresh",
+			"action": "resetGroup"
+		},
+		{
+			"id": "settings.types.picturesReset",
+			"where": "dialog:settings",
+			"kind": "button",
+			"title": "Reset Pictures to defaults",
+			"icon": "icon-refresh",
+			"action": "resetGroup"
+		},
+		{
+			"id": "settings.types.documentsReset",
+			"where": "dialog:settings",
+			"kind": "button",
+			"title": "Reset Documents to defaults",
+			"icon": "icon-refresh",
+			"action": "resetGroup"
+		},
+		{
+			"id": "settings.types.diskImagesReset",
+			"where": "dialog:settings",
+			"kind": "button",
+			"title": "Reset Disk images to defaults",
+			"icon": "icon-refresh",
+			"action": "resetGroup"
+		},
+		{
+			"id": "settings.types.archivesReset",
+			"where": "dialog:settings",
+			"kind": "button",
+			"title": "Reset Archives to defaults",
+			"icon": "icon-refresh",
+			"action": "resetGroup"
+		},
+		{
+			"id": "settings.types.codingReset",
+			"where": "dialog:settings",
+			"kind": "button",
+			"title": "Reset Coding to defaults",
+			"icon": "icon-refresh",
+			"action": "resetGroup"
+		},
+		{
+			"id": "settings.types.codingFoldersReset",
+			"where": "dialog:settings",
+			"kind": "button",
+			"title": "Reset Coding folders to defaults",
+			"icon": "icon-refresh",
+			"action": "resetGroup"
+		},
+		{
+			"id": "settings.addGroup",
+			"where": "dialog:settings",
+			"kind": "button",
+			"title": "Add custom group",
+			"icon": "icon-file-new",
+			"action": "addGroup"
+		},
+		{
+			"id": "settings.web90",
+			"where": "dialog:settings",
+			"kind": "link",
+			"title": "https://web9dot0.net",
+			"text": "Web 9.0",
+			"action": "openLink"
+		},
+		{
+			"id": "settings.close",
+			"where": "dialog:settings",
+			"kind": "button",
+			"title": "Close",
+			"text": "Close",
+			"action": "close"
+		},
+		{
+			"id": "connectionEditor.x",
+			"where": "dialog:connectionEditor",
+			"kind": "button",
+			"title": "Close",
+			"icon": "icon-close",
+			"action": "close"
+		},
+		{
+			"id": "connectionEditor.openExternal",
+			"where": "dialog:connectionEditor",
+			"kind": "button",
+			"title": "Open the file in your external editor",
+			"text": "edit external",
+			"action": "openExternal",
+			"shows": "alwaysHidden"
+		},
+		{
+			"id": "connectionEditor.add",
+			"where": "dialog:connectionEditor",
+			"kind": "button",
+			"title": "+ Add new",
+			"text": "+ Add new",
+			"action": "addEntry"
+		},
+		{
+			"id": "connectionEditor.cancel",
+			"where": "dialog:connectionEditor",
+			"kind": "button",
+			"title": "Cancel",
+			"text": "Cancel",
+			"action": "cancel"
+		},
+		{
+			"id": "connectionEditor.save",
+			"where": "dialog:connectionEditor",
+			"kind": "button",
+			"title": "Save",
+			"text": "Save",
+			"action": "save"
+		},
+		{
+			"id": "overwrite.x",
+			"where": "dialog:overwrite",
+			"kind": "button",
+			"title": "Close",
+			"icon": "icon-close",
+			"action": "close"
+		},
+		{
+			"id": "overwrite.overwrite",
+			"where": "dialog:overwrite",
+			"kind": "button",
+			"title": "Overwrite",
+			"text": "Overwrite",
+			"action": "overwrite"
+		},
+		{
+			"id": "overwrite.overwriteAll",
+			"where": "dialog:overwrite",
+			"kind": "button",
+			"title": "Overwrite all",
+			"text": "Overwrite all",
+			"action": "overwriteAll"
+		},
+		{
+			"id": "overwrite.rename",
+			"where": "dialog:overwrite",
+			"kind": "button",
+			"title": "Rename…",
+			"text": "Rename…",
+			"action": "rename"
+		},
+		{
+			"id": "overwrite.skip",
+			"where": "dialog:overwrite",
+			"kind": "button",
+			"title": "Skip",
+			"text": "Skip",
+			"action": "skip"
+		},
+		{
+			"id": "overwrite.skipAll",
+			"where": "dialog:overwrite",
+			"kind": "button",
+			"title": "Skip all",
+			"text": "Skip all",
+			"action": "skipAll"
+		},
+		{
+			"id": "overwrite.cancel",
+			"where": "dialog:overwrite",
+			"kind": "button",
+			"title": "Cancel",
+			"text": "Cancel",
+			"action": "cancel"
+		},
+		{
+			"id": "opConfirm.x",
+			"where": "dialog:opConfirm",
+			"kind": "button",
+			"title": "Close",
+			"icon": "icon-close",
+			"action": "close"
+		},
+		{
+			"id": "opConfirm.ok",
+			"where": "dialog:opConfirm",
+			"kind": "button",
+			"title": "OK",
+			"text": "OK",
+			"action": "ok"
+		},
+		{
+			"id": "opConfirm.queue",
+			"where": "dialog:opConfirm",
+			"kind": "button",
+			"title": "Queue",
+			"text": "Queue",
+			"action": "queue"
+		},
+		{
+			"id": "opConfirm.cancel",
+			"where": "dialog:opConfirm",
+			"kind": "button",
+			"title": "Cancel",
+			"text": "Cancel",
+			"action": "cancel"
+		},
+		{
+			"id": "opProgress.cancel",
+			"where": "dialog:opProgress",
+			"kind": "button",
+			"title": "Cancel",
+			"text": "Cancel",
+			"action": "cancel"
+		},
+		{
+			"id": "opProgress.background",
+			"where": "dialog:opProgress",
+			"kind": "button",
+			"title": "Q",
+			"text": "Q",
+			"action": "background"
+		},
+		{
+			"id": "opsQueue.x",
+			"where": "dialog:opsQueue",
+			"kind": "button",
+			"title": "Close",
+			"icon": "icon-close",
+			"action": "close"
+		},
+		{
+			"id": "opsQueue.runAll",
+			"where": "dialog:opsQueue",
+			"kind": "button",
+			"title": "Run all queued (Alt+R)",
+			"icon": "icon-play",
+			"text": "Run All",
+			"action": "runAll",
+			"dimmed": [
+				"nothingQueued"
+			]
+		},
+		{
+			"id": "help.site",
+			"where": "dialog:help",
+			"kind": "link",
+			"title": "https://codemodify.github.io/commander",
+			"text": "codemodify.github.io/commander",
+			"action": "openLink"
+		},
+		{
+			"id": "help.x",
+			"where": "dialog:help",
+			"kind": "button",
+			"title": "Close",
+			"icon": "icon-close",
+			"action": "close"
+		},
+		{
+			"id": "help.web90",
+			"where": "dialog:help",
+			"kind": "link",
+			"title": "https://web9dot0.net",
+			"text": "Web 9.0",
+			"action": "openLink"
+		},
+		{
+			"id": "properties.x",
+			"where": "dialog:properties",
+			"kind": "button",
+			"title": "Close",
+			"icon": "icon-close",
+			"action": "close"
+		},
+		{
+			"id": "syncJob.x",
+			"where": "dialog:syncJob",
+			"kind": "button",
+			"title": "Close",
+			"icon": "icon-close",
+			"action": "close"
+		},
+		{
+			"id": "syncJob.save",
+			"where": "dialog:syncJob",
+			"kind": "button",
+			"title": "Save",
+			"icon": "icon-sync",
+			"text": "Save",
+			"action": "save"
+		},
+		{
+			"id": "syncJobs.x",
+			"where": "dialog:syncJobs",
+			"kind": "button",
+			"title": "Close",
+			"icon": "icon-close",
+			"action": "close"
+		},
+		{
+			"id": "tab.close",
+			"where": "tab",
+			"kind": "button",
+			"title": "Close tab",
+			"icon": "icon-close",
+			"action": "closeTab",
+			"shows": "notPinned"
+		},
+		{
+			"id": "tab.pinned",
+			"where": "tab",
+			"kind": "mark",
+			"title": "Pinned",
+			"emoji": "📌",
+			"shows": "pinned"
+		},
+		{
+			"id": "stash.chip",
+			"where": "stash",
+			"kind": "mark",
+			"title": "{place}",
+			"icon": "icon-file",
+			"iconWhen": {
+				"folder": "icon-folder"
+			}
+		},
+		{
+			"id": "stash.remove",
+			"where": "stash",
+			"kind": "button",
+			"title": "Remove from stash",
+			"text": "×",
+			"action": "unstash"
+		},
+		{
+			"id": "toolbar.disks",
+			"where": "toolbar",
+			"kind": "button",
+			"title": "List all disks",
+			"icon": "icon-disks",
+			"action": "disks",
+			"shows": "windows"
+		},
+		{
+			"id": "toolbar.home",
+			"where": "toolbar",
+			"kind": "button",
+			"title": "Home",
+			"icon": "icon-home",
+			"action": "home"
+		},
+		{
+			"id": "toolbar.properties",
+			"where": "toolbar",
+			"kind": "button",
+			"title": "Properties",
+			"icon": "icon-info",
+			"action": "properties"
+		},
+		{
+			"id": "toolbar.mkdir",
+			"where": "toolbar",
+			"kind": "button",
+			"title": "Create folder",
+			"icon": "icon-folder-new",
+			"action": "mkdir",
+			"dimmed": [
+				"readOnly"
+			]
+		},
+		{
+			"id": "toolbar.newFile",
+			"where": "toolbar",
+			"kind": "button",
+			"title": "Create file",
+			"icon": "icon-file-new",
+			"action": "newFile",
+			"dimmed": [
+				"readOnly"
+			]
+		},
+		{
+			"id": "toolbar.delete",
+			"where": "toolbar",
+			"kind": "button",
+			"title": "Delete",
+			"icon": "icon-trash",
+			"action": "delete",
+			"dimmed": [
+				"readOnly"
+			]
+		},
+		{
+			"id": "toolbar.clone",
+			"where": "toolbar",
+			"kind": "button",
+			"title": "Clone",
+			"icon": "icon-clone",
+			"action": "clone",
+			"dimmed": [
+				"readOnly"
+			]
+		},
+		{
+			"id": "toolbar.symlink",
+			"where": "toolbar",
+			"kind": "button",
+			"title": "Symbolic Link",
+			"icon": "icon-link",
+			"action": "symlink",
+			"dimmed": [
+				"readOnly"
+			]
+		},
+		{
+			"id": "toolbar.cut",
+			"where": "toolbar",
+			"kind": "button",
+			"title": "Cut",
+			"icon": "icon-cut",
+			"action": "clipCut",
+			"dimmed": [
+				"readOnly"
+			]
+		},
+		{
+			"id": "toolbar.copy",
+			"where": "toolbar",
+			"kind": "button",
+			"title": "Copy",
+			"icon": "icon-copy",
+			"action": "clipCopy"
+		},
+		{
+			"id": "toolbar.paste",
+			"where": "toolbar",
+			"kind": "button",
+			"title": "Paste",
+			"icon": "icon-paste",
+			"action": "paste",
+			"dimmed": [
+				"readOnly",
+				"nothingToPaste"
+			]
+		},
+		{
+			"id": "toolbar.filter",
+			"where": "toolbar",
+			"kind": "toggle",
+			"title": "Filter Bar",
+			"icon": "icon-funnel",
+			"action": "filter",
+			"lit": "filterOpen"
+		},
+		{
+			"id": "toolbar.hidden",
+			"where": "toolbar",
+			"kind": "toggle",
+			"title": "Hidden Files",
+			"icon": "icon-eye-off",
+			"iconWhen": {
+				"hiddenShown": "icon-eye"
+			},
+			"action": "hidden",
+			"lit": "hiddenShown"
+		},
+		{
+			"id": "toolbar.search",
+			"where": "toolbar",
+			"kind": "toggle",
+			"title": "Search Bar",
+			"icon": "icon-search",
+			"action": "search",
+			"lit": "searchOpen"
+		},
+		{
+			"id": "toolbar.terminal",
+			"where": "toolbar",
+			"kind": "button",
+			"title": "Open in Terminal",
+			"icon": "icon-terminal",
+			"action": "openInTerminal"
+		},
+		{
+			"id": "footer.F1",
+			"where": "footer",
+			"kind": "button",
+			"title": "F1 — Props",
+			"text": "F1 Props",
+			"action": "properties"
+		},
+		{
+			"id": "footer.F2",
+			"where": "footer",
+			"kind": "button",
+			"title": "F2 — Rename",
+			"text": "F2 Rename",
+			"action": "rename"
+		},
+		{
+			"id": "footer.F3",
+			"where": "footer",
+			"kind": "button",
+			"title": "F3 — View",
+			"text": "F3 View",
+			"action": "view"
+		},
+		{
+			"id": "footer.F4",
+			"where": "footer",
+			"kind": "button",
+			"title": "F4 — Edit",
+			"text": "F4 Edit",
+			"action": "edit"
+		},
+		{
+			"id": "footer.F5",
+			"where": "footer",
+			"kind": "button",
+			"title": "F5 — Copy",
+			"text": "F5 Copy",
+			"action": "copy"
+		},
+		{
+			"id": "footer.F6",
+			"where": "footer",
+			"kind": "button",
+			"title": "F6 — Move",
+			"text": "F6 Move",
+			"action": "move"
+		},
+		{
+			"id": "footer.F7",
+			"where": "footer",
+			"kind": "button",
+			"title": "F7 — MkDir",
+			"text": "F7 MkDir",
+			"action": "mkdir"
+		},
+		{
+			"id": "footer.F8",
+			"where": "footer",
+			"kind": "button",
+			"title": "F8 — Delete",
+			"text": "F8 Delete",
+			"action": "delete"
+		},
+		{
+			"id": "footer.F9",
+			"where": "footer",
+			"kind": "button",
+			"title": "F9 — Ops Q",
+			"text": "F9 Ops Q",
+			"action": "jobs"
+		},
+		{
+			"id": "footer.F10",
+			"where": "footer",
+			"kind": "button",
+			"title": "F10 — Sync Jobs",
+			"text": "F10 Sync Jobs",
+			"action": "pairings"
+		},
+		{
+			"id": "footer.opsDot",
+			"where": "footer",
+			"kind": "mark",
+			"title": "No operations running",
+			"lit": "jobsBusy"
+		},
+		{
+			"id": "footer.syncDot",
+			"where": "footer",
+			"kind": "mark",
+			"title": "No sync job running",
+			"lit": "syncBusy"
+		},
+		{
+			"id": "bookmarks.remove",
+			"where": "menu:bookmarks",
+			"kind": "button",
+			"title": "Remove bookmark",
+			"icon": "icon-close",
+			"action": "removeBookmark"
+		},
+		{
+			"id": "stash.list.remove",
+			"where": "menu:stash",
+			"kind": "button",
+			"title": "Remove from stash",
+			"icon": "icon-close",
+			"action": "unstash"
+		},
+		{
+			"id": "connections.edit",
+			"where": "menu:connections",
+			"kind": "button",
+			"title": "edit",
+			"icon": "icon-form-edit",
+			"action": "editConnection"
+		},
+		{
+			"id": "connections.remove",
+			"where": "menu:connections",
+			"kind": "button",
+			"title": "remove",
+			"icon": "icon-trash",
+			"action": "removeConnection"
+		},
+		{
+			"id": "connections.internalTerminal",
+			"where": "menu:connections",
+			"kind": "button",
+			"title": "Open in internal terminal (new tab)",
+			"icon": "icon-play",
+			"text": "int",
+			"action": "sshTerminal"
+		},
+		{
+			"id": "opsQueue.pause",
+			"where": "dialog:opsQueue",
+			"kind": "button",
+			"title": "Pause",
+			"icon": "icon-pause",
+			"action": "pauseJob",
+			"shows": "jobRunning"
+		},
+		{
+			"id": "opsQueue.resume",
+			"where": "dialog:opsQueue",
+			"kind": "button",
+			"title": "Resume",
+			"icon": "icon-play",
+			"action": "resumeJob",
+			"shows": "jobPaused"
+		},
+		{
+			"id": "opsQueue.details",
+			"where": "dialog:opsQueue",
+			"kind": "button",
+			"title": "Details",
+			"icon": "icon-info",
+			"action": "jobDetails",
+			"shows": "jobActive"
+		},
+		{
+			"id": "opsQueue.run",
+			"where": "dialog:opsQueue",
+			"kind": "button",
+			"title": "Run",
+			"icon": "icon-play",
+			"action": "runJob",
+			"shows": "jobIdle",
+			"dimmed": [
+				"jobNotQueued"
+			]
+		},
+		{
+			"id": "opsQueue.remove",
+			"where": "dialog:opsQueue",
+			"kind": "button",
+			"title": "Remove",
+			"icon": "icon-trash",
+			"action": "forgetJob",
+			"shows": "jobEnded"
+		},
+		{
+			"id": "opsQueue.cancel",
+			"where": "dialog:opsQueue",
+			"kind": "button",
+			"title": "Cancel",
+			"icon": "icon-trash",
+			"action": "cancelJob",
+			"shows": "jobNotEnded"
+		},
+		{
+			"id": "syncJobs.pause",
+			"where": "dialog:syncJobs",
+			"kind": "button",
+			"title": "Pause",
+			"icon": "icon-pause",
+			"action": "pauseJob",
+			"shows": "syncRunning"
+		},
+		{
+			"id": "syncJobs.resume",
+			"where": "dialog:syncJobs",
+			"kind": "button",
+			"title": "Resume",
+			"icon": "icon-play",
+			"action": "resumeJob",
+			"shows": "syncPaused"
+		},
+		{
+			"id": "syncJobs.runNow",
+			"where": "dialog:syncJobs",
+			"kind": "button",
+			"title": "Run now",
+			"icon": "icon-play",
+			"action": "runSync",
+			"shows": "syncIdle"
+		},
+		{
+			"id": "syncJobs.edit",
+			"where": "dialog:syncJobs",
+			"kind": "button",
+			"title": "Edit",
+			"icon": "icon-edit",
+			"action": "editSync"
+		},
+		{
+			"id": "syncJobs.remove",
+			"where": "dialog:syncJobs",
+			"kind": "button",
+			"title": "Remove",
+			"icon": "icon-trash",
+			"action": "removeSync"
+		},
+		{
+			"id": "syncJobs.enabled",
+			"where": "dialog:syncJobs",
+			"kind": "toggle",
+			"title": "enabled — click to pause the scheduler for this job",
+			"action": "toggleSync",
+			"lit": "syncEnabled"
+		},
+		{
+			"id": "syncJobs.new",
+			"where": "dialog:syncJobs",
+			"kind": "button",
+			"title": "Sync the active pane's folder into the other pane's",
+			"icon": "icon-sync",
+			"text": "New…",
+			"action": "newSync"
+		},
+		{
+			"id": "settings.removeGroup",
+			"where": "dialog:settings",
+			"kind": "button",
+			"title": "Remove {group}",
+			"icon": "icon-trash",
+			"action": "removeGroup"
+		},
+		{
+			"id": "connectionEditor.deleteEntry",
+			"where": "dialog:connectionEditor",
+			"kind": "button",
+			"title": "Delete entry",
+			"text": "Delete entry",
+			"action": "deleteEntry"
+		},
+		{
+			"id": "question.x",
+			"where": "dialog:question",
+			"kind": "button",
+			"title": "Close",
+			"icon": "icon-close",
+			"action": "close"
+		},
+		{
+			"id": "question.copyCode",
+			"where": "dialog:question",
+			"kind": "button",
+			"title": "Copy the code",
+			"icon": "icon-copy",
+			"action": "copyCode",
+			"shows": "hasCode"
+		},
+		{
+			"id": "question.ok",
+			"where": "dialog:question",
+			"kind": "button",
+			"title": "OK",
+			"text": "OK",
+			"action": "ok"
+		},
+		{
+			"id": "question.cancel",
+			"where": "dialog:question",
+			"kind": "button",
+			"title": "Cancel",
+			"text": "Cancel",
+			"action": "cancel"
+		}
+	],
+	"fields": [
+		{
+			"id": "filterRow.text",
+			"where": "filterRow",
+			"kind": "text",
+			"placeholder": "filter by name…",
+			"shows": "filterOpen"
+		},
+		{
+			"id": "searchRow.text",
+			"where": "searchRow",
+			"kind": "text",
+			"placeholder": "exact name — use * or ? to widen · Enter to apply",
+			"shows": "searchOpen"
+		},
+		{
+			"id": "input.text",
+			"where": "dialog:input",
+			"kind": "text"
+		},
+		{
+			"id": "download.ftpUrl",
+			"where": "dialog:download",
+			"kind": "text",
+			"placeholder": "ftp://host/path/file or ftp://host/dir for mirror",
+			"dimmed": [
+				"notHttp"
+			]
+		},
+		{
+			"id": "download.ftpMirror",
+			"where": "dialog:download",
+			"kind": "checkbox",
+			"shows": "alwaysHidden"
+		},
+		{
+			"id": "download.httpUrl",
+			"where": "dialog:download",
+			"kind": "text",
+			"placeholder": "https://host/path/file or https://host/dir/ for mirror"
+		},
+		{
+			"id": "download.httpMirror",
+			"where": "dialog:download",
+			"kind": "checkbox",
+			"shows": "alwaysHidden"
+		},
+		{
+			"id": "notes.text",
+			"where": "dialog:notes",
+			"kind": "textarea",
+			"placeholder": "Paste / type notes here. Saved to the workspace state file."
+		},
+		{
+			"id": "settings.theme",
+			"where": "dialog:settings",
+			"kind": "select"
+		},
+		{
+			"id": "settings.viewer",
+			"where": "dialog:settings",
+			"kind": "select"
+		},
+		{
+			"id": "settings.editor",
+			"where": "dialog:settings",
+			"kind": "select"
+		},
+		{
+			"id": "settings.terminal",
+			"where": "dialog:settings",
+			"kind": "select"
+		},
+		{
+			"id": "settings.compare",
+			"where": "dialog:settings",
+			"kind": "select"
+		},
+		{
+			"id": "settings.sshClient",
+			"where": "dialog:settings",
+			"kind": "select",
+			"shows": "alwaysHidden"
+		},
+		{
+			"id": "settings.doubleClick",
+			"where": "dialog:settings",
+			"kind": "checkbox"
+		},
+		{
+			"id": "settings.types.video",
+			"where": "dialog:settings",
+			"kind": "text"
+		},
+		{
+			"id": "settings.types.audio",
+			"where": "dialog:settings",
+			"kind": "text"
+		},
+		{
+			"id": "settings.types.pictures",
+			"where": "dialog:settings",
+			"kind": "text"
+		},
+		{
+			"id": "settings.types.documents",
+			"where": "dialog:settings",
+			"kind": "text"
+		},
+		{
+			"id": "settings.types.diskImages",
+			"where": "dialog:settings",
+			"kind": "text"
+		},
+		{
+			"id": "settings.types.archives",
+			"where": "dialog:settings",
+			"kind": "text"
+		},
+		{
+			"id": "settings.types.coding",
+			"where": "dialog:settings",
+			"kind": "text"
+		},
+		{
+			"id": "settings.types.codingFolders",
+			"where": "dialog:settings",
+			"kind": "text"
+		},
+		{
+			"id": "settings.customGroups",
+			"where": "dialog:settings",
+			"kind": "list"
+		},
+		{
+			"id": "settings.plugins",
+			"where": "dialog:settings",
+			"kind": "list"
+		},
+		{
+			"id": "connectionEditor.entries",
+			"where": "dialog:connectionEditor",
+			"kind": "list"
+		},
+		{
+			"id": "connectionEditor.form",
+			"where": "dialog:connectionEditor",
+			"kind": "sourceForm"
+		},
+		{
+			"id": "overwrite.renameTo",
+			"where": "dialog:overwrite",
+			"kind": "text",
+			"shows": "renaming"
+		},
+		{
+			"id": "opConfirm.excludes",
+			"where": "dialog:opConfirm",
+			"kind": "excludes"
+		},
+		{
+			"id": "opsQueue.jobs",
+			"where": "dialog:opsQueue",
+			"kind": "list"
+		},
+		{
+			"id": "help.keys",
+			"where": "dialog:help",
+			"kind": "keymap"
+		},
+		{
+			"id": "syncJob.name",
+			"where": "dialog:syncJob",
+			"kind": "text",
+			"placeholder": "used for the log filename and the Ops Q tag"
+		},
+		{
+			"id": "syncJob.interval",
+			"where": "dialog:syncJob",
+			"kind": "number"
+		},
+		{
+			"id": "syncJob.excludes",
+			"where": "dialog:syncJob",
+			"kind": "excludes"
+		},
+		{
+			"id": "syncJobs.jobs",
+			"where": "dialog:syncJobs",
+			"kind": "list"
+		},
+		{
+			"id": "question.answer",
+			"where": "dialog:question",
+			"kind": "text",
+			"about": "the answer; a password masked; absent for a yes or no question"
+		}
+	],
+	"menus": [
+		{
+			"id": "row",
+			"title": "an entry's menu",
+			"opens": "right click on an entry; Shift+F10",
+			"items": [
+				{
+					"id": "newTabHere",
+					"label": "in new tab here",
+					"icon": "icon-tab-new",
+					"dimmed": [
+						"notOneFolder"
+					]
+				},
+				{
+					"id": "newTabThere",
+					"label": "in new tab there",
+					"icon": "icon-tab-new",
+					"dimmed": [
+						"notOneFolder"
+					]
+				},
+				{
+					"id": "openWith",
+					"label": "open with",
+					"icon": "icon-gear",
+					"dimmed": [
+						"isFolder"
+					],
+					"submenu": "openWith"
+				},
+				{
+					"id": "unpack",
+					"label": "unpack",
+					"icon": "icon-pack",
+					"dimmed": [
+						"notArchive"
+					]
+				},
+				"-",
+				{
+					"id": "copyPath",
+					"label": "copy path",
+					"icon": "icon-copy"
+				},
+				{
+					"id": "copyTargetPath",
+					"label": "copy target path",
+					"icon": "icon-target",
+					"shows": "isLink"
+				},
+				{
+					"id": "bookmark",
+					"label": "bookmark",
+					"icon": "icon-bookmarks",
+					"dimmed": [
+						"notOneFolder"
+					]
+				},
+				{
+					"id": "stash",
+					"label": "stash",
+					"icon": "icon-stash"
+				},
+				{
+					"id": "note",
+					"label": "note",
+					"icon": "icon-form-edit"
+				},
+				{
+					"id": "sync",
+					"label": "sync",
+					"icon": "icon-sync",
+					"dimmed": [
+						"notOneFolder",
+						"noOtherFolder"
+					]
+				},
+				"-",
+				{
+					"id": "delete",
+					"label": "delete",
+					"icon": "icon-trash",
+					"dimmed": [
+						"readOnly"
+					]
+				},
+				{
+					"id": "rename",
+					"label": "rename",
+					"icon": "icon-edit",
+					"dimmed": [
+						"readOnly",
+						"notOne"
+					]
+				},
+				{
+					"id": "clone",
+					"label": "clone",
+					"icon": "icon-clone",
+					"dimmed": [
+						"readOnly"
+					]
+				},
+				{
+					"id": "symlink",
+					"label": "sym-link",
+					"icon": "icon-link",
+					"dimmed": [
+						"readOnly"
+					]
+				},
+				"-",
+				{
+					"id": "cut",
+					"label": "cut",
+					"icon": "icon-cut",
+					"dimmed": [
+						"readOnly"
+					]
+				},
+				{
+					"id": "copy",
+					"label": "copy",
+					"icon": "icon-copy"
+				},
+				{
+					"id": "paste",
+					"label": "paste",
+					"icon": "icon-paste",
+					"dimmed": [
+						"readOnly",
+						"nothingToPaste"
+					]
+				},
+				"-",
+				{
+					"id": "terminalHere",
+					"label": "terminal here",
+					"icon": "icon-terminal",
+					"dimmed": [
+						"notOneFolder"
+					]
+				},
+				{
+					"id": "compare",
+					"label": "compare",
+					"icon": "icon-compare",
+					"dimmed": [
+						"moreThanTwo"
+					]
+				},
+				{
+					"id": "properties",
+					"label": "properties",
+					"icon": "icon-info"
+				}
+			]
+		},
+		{
+			"id": "openWith",
+			"title": "open with",
+			"opens": "the entry menu's open with; Ctrl+Shift+F then O then W",
+			"items": [
+				{
+					"id": "editor",
+					"label": "editor",
+					"icon": "icon-edit"
+				},
+				{
+					"id": "systemDefault",
+					"label": "system default",
+					"icon": "icon-file"
+				},
+				{
+					"id": "quickViewer",
+					"label": "quick viewer",
+					"icon": "icon-eye",
+					"dimmed": [
+						"notOne"
+					]
+				}
+			]
+		},
+		{
+			"id": "folder",
+			"title": "the folder's menu",
+			"opens": "right click on the list's empty space; Shift+F10 on ..",
+			"items": [
+				{
+					"id": "paste",
+					"label": "paste",
+					"icon": "icon-paste",
+					"dimmed": [
+						"readOnly",
+						"nothingToPaste"
+					]
+				},
+				"-",
+				{
+					"id": "newFolder",
+					"label": "new folder",
+					"icon": "icon-folder-new",
+					"dimmed": [
+						"readOnly"
+					]
+				},
+				{
+					"id": "newFile",
+					"label": "new file",
+					"icon": "icon-file-new",
+					"dimmed": [
+						"readOnly"
+					]
+				},
+				"-",
+				{
+					"id": "openInTerminal",
+					"label": "open in terminal",
+					"icon": "icon-terminal",
+					"dimmed": [
+						"notOnDisk"
+					]
+				},
+				{
+					"id": "terminalTab",
+					"label": "terminal tab here",
+					"icon": "icon-terminal"
+				},
+				{
+					"id": "copyPath",
+					"label": "copy path",
+					"icon": "icon-copy"
+				},
+				{
+					"id": "properties",
+					"label": "properties",
+					"icon": "icon-info"
+				},
+				{
+					"id": "refresh",
+					"label": "refresh",
+					"icon": "icon-refresh"
+				}
+			]
+		},
+		{
+			"id": "tab",
+			"title": "a tab's menu",
+			"opens": "right click on a tab; Ctrl+Shift+F10",
+			"items": [
+				{
+					"id": "close",
+					"label": "close",
+					"icon": "icon-close",
+					"dimmed": [
+						"pinned"
+					]
+				},
+				{
+					"id": "closeOthers",
+					"label": "close others",
+					"icon": "icon-close",
+					"dimmed": [
+						"noOtherTabs"
+					]
+				},
+				"-",
+				{
+					"id": "pin",
+					"label": "pin",
+					"emoji": "📌",
+					"labelWhen": {
+						"pinned": "unpin"
+					}
+				},
+				{
+					"id": "rename",
+					"label": "rename",
+					"icon": "icon-edit"
+				},
+				{
+					"id": "clone",
+					"label": "clone",
+					"icon": "icon-clone",
+					"shows": "folder",
+					"children": [
+						{
+							"id": "tabHere",
+							"label": "tab here",
+							"icon": "icon-tab-new"
+						},
+						{
+							"id": "tabThere",
+							"label": "tab there",
+							"icon": "icon-tab-new"
+						}
+					]
+				},
+				{
+					"id": "toOtherPane",
+					"label": "move to other pane",
+					"icon": "icon-arrow-right",
+					"dimmed": [
+						"oneTab"
+					]
+				},
+				{
+					"id": "bookmark",
+					"label": "bookmark",
+					"icon": "icon-bookmarks",
+					"shows": "notBookmarked"
+				}
+			]
+		},
+		{
+			"id": "newTab",
+			"title": "a new tab's kind",
+			"opens": "right click on New Tab",
+			"items": [
+				{
+					"id": "fileTab",
+					"label": "file tab",
+					"icon": "icon-folder"
+				},
+				{
+					"id": "terminalTab",
+					"label": "terminal tab",
+					"icon": "icon-terminal"
+				}
+			]
+		},
+		{
+			"id": "path",
+			"title": "the path's menu",
+			"opens": "right click on the path",
+			"items": [
+				{
+					"id": "copy",
+					"label": "copy",
+					"icon": "icon-copy",
+					"dimmed": [
+						"noFolder"
+					]
+				},
+				{
+					"id": "cdInto",
+					"label": "CD into…",
+					"icon": "icon-folder"
+				}
+			]
+		},
+		{
+			"id": "history",
+			"title": "the folder history",
+			"opens": "right click on (or hold) Back or Forward; Ctrl+H",
+			"items": [],
+			"entries": "the places behind (Back, Ctrl+H) or ahead (Forward); one goes there"
+		},
+		{
+			"id": "allTabs",
+			"title": "all tabs",
+			"opens": "All tabs; Ctrl+Shift+L",
+			"items": [],
+			"entries": "the pane's tabs; one is shown"
+		},
+		{
+			"id": "bookmarks",
+			"title": "bookmarks",
+			"opens": "Bookmarks; Ctrl+B",
+			"items": [
+				{
+					"id": "bookmarkFolder",
+					"label": "bookmark the folder",
+					"key": "B",
+					"path": "Ctrl+B B",
+					"icon": "icon-folder-new",
+					"action": "bookmarkFolder"
+				},
+				{
+					"id": "unbookmarkFolder",
+					"label": "remove the folder's bookmark",
+					"key": "R",
+					"path": "Ctrl+B R",
+					"icon": "icon-trash",
+					"action": "unbookmarkFolder"
+				},
+				"-"
+			],
+			"entries": "the bookmarks; one opens in a new tab",
+			"entryButtons": [
+				"bookmarks.remove"
+			]
+		},
+		{
+			"id": "go",
+			"title": "go",
+			"opens": "Ctrl+G",
+			"items": [
+				{
+					"id": "home",
+					"label": "home folder",
+					"key": "H",
+					"path": "Ctrl+G H",
+					"icon": "icon-home",
+					"action": "home"
+				},
+				{
+					"id": "cdInto",
+					"label": "CD into…",
+					"key": "C",
+					"path": "Ctrl+G C",
+					"icon": "icon-folder",
+					"action": "cdInto"
+				}
+			]
+		},
+		{
+			"id": "commands",
+			"title": "commands",
+			"opens": "Ctrl+Shift+F",
+			"items": [
+				{
+					"id": "newFile",
+					"label": "new file",
+					"key": "N",
+					"path": "Ctrl+Shift+F N",
+					"icon": "icon-file-new",
+					"action": "newFile"
+				},
+				{
+					"id": "copyGroup",
+					"label": "copy",
+					"key": "C",
+					"path": "Ctrl+Shift+F C",
+					"children": [
+						{
+							"id": "clone",
+							"label": "clone",
+							"key": "L",
+							"path": "Ctrl+Shift+F C L",
+							"icon": "icon-clone",
+							"action": "clone"
+						},
+						{
+							"id": "compare",
+							"label": "compare",
+							"key": "M",
+							"path": "Ctrl+Shift+F C M",
+							"icon": "icon-compare",
+							"action": "compare"
+						},
+						{
+							"id": "copyPath",
+							"label": "copy path",
+							"key": "P",
+							"path": "Ctrl+Shift+F C P",
+							"icon": "icon-copy",
+							"action": "copyPath"
+						}
+					]
+				},
+				{
+					"id": "symlink",
+					"label": "sym-link",
+					"key": "L",
+					"path": "Ctrl+Shift+F L",
+					"icon": "icon-link",
+					"action": "symlink"
+				},
+				{
+					"id": "unpack",
+					"label": "unpack",
+					"key": "U",
+					"path": "Ctrl+Shift+F U",
+					"icon": "icon-pack",
+					"action": "unpack"
+				},
+				{
+					"id": "openGroup",
+					"label": "open",
+					"key": "O",
+					"path": "Ctrl+Shift+F O",
+					"children": [
+						{
+							"id": "openWith",
+							"label": "open with…",
+							"key": "W",
+							"path": "Ctrl+Shift+F O W",
+							"icon": "icon-gear",
+							"action": "openWith"
+						},
+						{
+							"id": "openInTerminal",
+							"label": "open in terminal",
+							"key": "T",
+							"path": "Ctrl+Shift+F O T",
+							"icon": "icon-terminal",
+							"action": "openInTerminal"
+						}
+					]
+				},
+				{
+					"id": "stashGroup",
+					"label": "stash",
+					"key": "M",
+					"path": "Ctrl+Shift+F M",
+					"children": [
+						{
+							"id": "stash",
+							"label": "stash the selection",
+							"key": "S",
+							"path": "Ctrl+Shift+F M S",
+							"icon": "icon-stash",
+							"action": "stash"
+						},
+						{
+							"id": "showStash",
+							"label": "the stash",
+							"key": "V",
+							"path": "Ctrl+Shift+F M V",
+							"icon": "icon-stash",
+							"action": "showStash"
+						}
+					]
+				},
+				{
+					"id": "note",
+					"label": "note the selection",
+					"key": "E",
+					"path": "Ctrl+Shift+F E",
+					"icon": "icon-form-edit",
+					"action": "note"
+				},
+				{
+					"id": "hidden",
+					"label": "hidden files",
+					"key": ".",
+					"path": "Ctrl+Shift+F .",
+					"icon": "icon-eye-off",
+					"action": "hidden"
+				},
+				{
+					"id": "sortGroup",
+					"label": "sort",
+					"key": "S",
+					"path": "Ctrl+Shift+F S",
+					"children": [
+						{
+							"id": "sortName",
+							"label": "by name",
+							"key": "N",
+							"path": "Ctrl+Shift+F S N",
+							"action": "sortName"
+						},
+						{
+							"id": "sortTime",
+							"label": "by time",
+							"key": "T",
+							"path": "Ctrl+Shift+F S T",
+							"action": "sortTime"
+						},
+						{
+							"id": "sortSize",
+							"label": "by size",
+							"key": "S",
+							"path": "Ctrl+Shift+F S S",
+							"action": "sortSize"
+						}
+					]
+				},
+				{
+					"id": "download",
+					"label": "download a URL",
+					"key": "D",
+					"path": "Ctrl+Shift+F D",
+					"icon": "icon-download",
+					"action": "download"
+				},
+				{
+					"id": "settings",
+					"label": "settings",
+					"key": "T",
+					"path": "Ctrl+Shift+F T",
+					"icon": "icon-gear",
+					"action": "settings"
+				},
+				{
+					"id": "help",
+					"label": "help",
+					"key": "H",
+					"path": "Ctrl+Shift+F H",
+					"icon": "icon-info",
+					"action": "help"
+				},
+				{
+					"id": "captureKeys",
+					"label": "capture keys",
+					"key": "K",
+					"path": "Ctrl+Shift+F K",
+					"icon": "icon-keyboard",
+					"action": "captureKeys"
+				},
+				{
+					"id": "leaveTerminal",
+					"label": "leave the terminal for the panes",
+					"key": "R",
+					"path": "Ctrl+Shift+F R",
+					"icon": "icon-arrow-right",
+					"action": "leaveTerminal"
+				},
+				{
+					"id": "terminalMenu",
+					"label": "the terminal…",
+					"key": "X",
+					"path": "Ctrl+Shift+F X",
+					"icon": "icon-terminal",
+					"action": "terminalMenu"
+				}
+			]
+		},
+		{
+			"id": "stash",
+			"title": "the stash",
+			"opens": "Ctrl+Shift+F then M then V",
+			"items": [],
+			"entries": "the stashed places; one is shown in the pane (its folder, the cursor on it)",
+			"entryButtons": [
+				"stash.list.remove"
+			]
+		},
+		{
+			"id": "disks",
+			"title": "the disks",
+			"opens": "List all disks (Windows)",
+			"items": [],
+			"entries": "the daemon's volumes; one is shown"
+		},
+		{
+			"id": "connections",
+			"title": "connections",
+			"opens": "Connections Manager; Ctrl+N",
+			"items": [
+				{
+					"id": "thisPC",
+					"label": "This PC",
+					"icon": "icon-disks",
+					"submenu": "volumes"
+				},
+				{
+					"id": "ssh",
+					"label": "SSH",
+					"icon": "icon-ssh",
+					"submenu": "hosts"
+				},
+				"-",
+				{
+					"id": "localTerminal",
+					"label": "Local Terminal",
+					"icon": "icon-terminal"
+				},
+				"-"
+			],
+			"entries": "the sources plugins bring (SFTP, FTP, S3…), each a submenu: its saved connections (open; edit, remove), the ones found, New connection…; This PC's: the volumes; SSH's: ~/.ssh/config's hosts (their files over SFTP; int a terminal there)",
+			"entryButtons": [
+				"connections.edit",
+				"connections.remove",
+				"connections.internalTerminal"
+			]
+		},
+		{
+			"id": "connectionSource",
+			"title": "a source's connections",
+			"opens": "a source in the connections menu",
+			"items": [
+				{
+					"id": "newConnection",
+					"label": "New connection…",
+					"icon": "icon-file-new"
+				}
+			],
+			"entries": "the source's saved connections, then the ones it found"
+		},
+		{
+			"id": "terminal",
+			"title": "a terminal's menu",
+			"opens": "right click on a terminal; Ctrl+Shift+F then X",
+			"items": [
+				{
+					"id": "copy",
+					"label": "copy",
+					"icon": "icon-copy",
+					"dimmed": [
+						"noSelection"
+					]
+				},
+				{
+					"id": "paste",
+					"label": "paste",
+					"icon": "icon-paste"
+				},
+				"-",
+				{
+					"id": "clearScrollback",
+					"label": "clear scrollback",
+					"icon": "icon-trash"
+				},
+				{
+					"id": "close",
+					"label": "close terminal",
+					"icon": "icon-close"
+				}
+			]
+		},
+		{
+			"id": "terminalPlaces",
+			"title": "places for a terminal",
+			"opens": "places dropped on a terminal; under the terminal's menu from Ctrl+Shift+F then X (the other pane's chosen entries)",
+			"items": [
+				{
+					"id": "pasteName",
+					"label": "paste name only",
+					"icon": "icon-paste",
+					"dimmed": [
+						"noPlaces"
+					]
+				},
+				{
+					"id": "pastePath",
+					"label": "paste full path",
+					"icon": "icon-paste",
+					"dimmed": [
+						"noPlaces"
+					]
+				},
+				{
+					"id": "upload",
+					"label": "upload file",
+					"icon": "icon-arrow-up",
+					"dimmed": [
+						"notRemote",
+						"noPlaces"
+					]
+				}
+			]
+		}
+	],
+	"dialogs": [
+		{
+			"id": "info",
+			"title": "Info",
+			"fields": [],
+			"buttons": [
+				"info.x",
+				"info.ok"
+			]
+		},
+		{
+			"id": "confirm",
+			"title": "Confirm",
+			"fields": [],
+			"buttons": [
+				"confirm.x",
+				"confirm.ok",
+				"confirm.cancel"
+			]
+		},
+		{
+			"id": "input",
+			"title": "Input",
+			"fields": [
+				"input.text"
+			],
+			"buttons": [
+				"input.x",
+				"input.ok",
+				"input.cancel"
+			]
+		},
+		{
+			"id": "download",
+			"title": "Download URL",
+			"fields": [
+				"download.ftpUrl",
+				"download.ftpMirror",
+				"download.httpUrl",
+				"download.httpMirror"
+			],
+			"buttons": [
+				"download.x",
+				"download.ftpGo",
+				"download.httpGo"
+			]
+		},
+		{
+			"id": "notes",
+			"title": "Notes",
+			"fields": [
+				"notes.text"
+			],
+			"buttons": [
+				"notes.x",
+				"notes.close"
+			]
+		},
+		{
+			"id": "drop",
+			"title": "Drop",
+			"fields": [],
+			"buttons": [
+				"drop.x",
+				"drop.copy",
+				"drop.move",
+				"drop.moveQueue",
+				"drop.copyQueue",
+				"drop.cancel"
+			]
+		},
+		{
+			"id": "settings",
+			"title": "Settings",
+			"fields": [
+				"settings.theme",
+				"settings.viewer",
+				"settings.editor",
+				"settings.terminal",
+				"settings.compare",
+				"settings.sshClient",
+				"settings.doubleClick",
+				"settings.types.video",
+				"settings.types.audio",
+				"settings.types.pictures",
+				"settings.types.documents",
+				"settings.types.diskImages",
+				"settings.types.archives",
+				"settings.types.coding",
+				"settings.types.codingFolders",
+				"settings.customGroups",
+				"settings.plugins"
+			],
+			"buttons": [
+				"settings.x",
+				"settings.viewerAdd",
+				"settings.viewerRemove",
+				"settings.editorAdd",
+				"settings.editorRemove",
+				"settings.terminalAdd",
+				"settings.terminalRemove",
+				"settings.compareAdd",
+				"settings.compareRemove",
+				"settings.sshClientAdd",
+				"settings.sshClientRemove",
+				"settings.types.videoReset",
+				"settings.types.audioReset",
+				"settings.types.picturesReset",
+				"settings.types.documentsReset",
+				"settings.types.diskImagesReset",
+				"settings.types.archivesReset",
+				"settings.types.codingReset",
+				"settings.types.codingFoldersReset",
+				"settings.addGroup",
+				"settings.web90",
+				"settings.close",
+				"settings.removeGroup"
+			]
+		},
+		{
+			"id": "connectionEditor",
+			"title": "Edit connections",
+			"fields": [
+				"connectionEditor.entries",
+				"connectionEditor.form"
+			],
+			"buttons": [
+				"connectionEditor.x",
+				"connectionEditor.openExternal",
+				"connectionEditor.add",
+				"connectionEditor.cancel",
+				"connectionEditor.save",
+				"connectionEditor.deleteEntry"
+			]
+		},
+		{
+			"id": "upload",
+			"title": "Uploading",
+			"fields": [],
+			"buttons": []
+		},
+		{
+			"id": "overwrite",
+			"title": "Overwrite?",
+			"fields": [
+				"overwrite.renameTo"
+			],
+			"buttons": [
+				"overwrite.x",
+				"overwrite.overwrite",
+				"overwrite.overwriteAll",
+				"overwrite.rename",
+				"overwrite.skip",
+				"overwrite.skipAll",
+				"overwrite.cancel"
+			]
+		},
+		{
+			"id": "opConfirm",
+			"title": "Confirm",
+			"fields": [
+				"opConfirm.excludes"
+			],
+			"buttons": [
+				"opConfirm.x",
+				"opConfirm.ok",
+				"opConfirm.queue",
+				"opConfirm.cancel"
+			]
+		},
+		{
+			"id": "opProgress",
+			"title": "Copying…",
+			"fields": [],
+			"buttons": [
+				"opProgress.cancel",
+				"opProgress.background"
+			]
+		},
+		{
+			"id": "opsQueue",
+			"title": "Ops Q",
+			"fields": [
+				"opsQueue.jobs"
+			],
+			"buttons": [
+				"opsQueue.x",
+				"opsQueue.runAll",
+				"opsQueue.pause",
+				"opsQueue.resume",
+				"opsQueue.details",
+				"opsQueue.run",
+				"opsQueue.remove",
+				"opsQueue.cancel"
+			]
+		},
+		{
+			"id": "help",
+			"title": "Help",
+			"fields": [
+				"help.keys"
+			],
+			"buttons": [
+				"help.site",
+				"help.x",
+				"help.web90"
+			]
+		},
+		{
+			"id": "properties",
+			"title": "Properties",
+			"fields": [],
+			"buttons": [
+				"properties.x"
+			]
+		},
+		{
+			"id": "syncJob",
+			"title": "Sync Job",
+			"fields": [
+				"syncJob.name",
+				"syncJob.interval",
+				"syncJob.excludes"
+			],
+			"buttons": [
+				"syncJob.x",
+				"syncJob.save"
+			]
+		},
+		{
+			"id": "syncJobs",
+			"title": "Sync Jobs",
+			"fields": [
+				"syncJobs.jobs"
+			],
+			"buttons": [
+				"syncJobs.x",
+				"syncJobs.pause",
+				"syncJobs.resume",
+				"syncJobs.runNow",
+				"syncJobs.edit",
+				"syncJobs.remove",
+				"syncJobs.enabled",
+				"syncJobs.new"
+			]
+		},
+		{
+			"id": "question",
+			"title": "Question",
+			"fields": [
+				"question.answer"
+			],
+			"buttons": [
+				"question.x",
+				"question.copyCode",
+				"question.ok",
+				"question.cancel"
+			]
+		}
+	],
+	"settings": [
+		{
+			"key": "launch.viewer",
+			"kind": "argv",
+			"about": "the viewer program the daemon launches: a JSON array, the program and its arguments ({path} stand for the place); empty: the quick viewer"
+		},
+		{
+			"key": "launch.viewer.list",
+			"kind": "lines",
+			"about": "the viewer command lines Settings offers: a JSON array of strings",
+			"default": []
+		},
+		{
+			"key": "launch.editor",
+			"kind": "argv",
+			"about": "the editor program the daemon launches: a JSON array, the program and its arguments ({path} stand for the place); empty: what the system has"
+		},
+		{
+			"key": "launch.editor.list",
+			"kind": "lines",
+			"about": "the editor command lines Settings offers: a JSON array of strings",
+			"default": [
+				"code --goto {path}",
+				"gvim {path}"
+			]
+		},
+		{
+			"key": "launch.terminal",
+			"kind": "argv",
+			"about": "the terminal program the daemon launches: a JSON array, the program and its arguments ({folder} stand for the place); empty: what the system has"
+		},
+		{
+			"key": "launch.terminal.list",
+			"kind": "lines",
+			"about": "the terminal command lines Settings offers: a JSON array of strings",
+			"default": [
+				"alacritty --working-directory {folder}",
+				"kitty --directory {folder}",
+				"konsole --workdir {folder}",
+				"gnome-terminal --working-directory={folder}"
+			]
+		},
+		{
+			"key": "launch.compare",
+			"kind": "argv",
+			"about": "the compare program the daemon launches: a JSON array, the program and its arguments ({path} {path2} stand for the places); empty: what the system has"
+		},
+		{
+			"key": "launch.compare.list",
+			"kind": "lines",
+			"about": "the compare command lines Settings offers: a JSON array of strings",
+			"default": [
+				"meld {path} {path2}",
+				"kdiff3 {path} {path2}",
+				"diffuse {path} {path2}"
+			]
+		},
+		{
+			"key": "settings/double_click_opens_file",
+			"kind": "bool",
+			"about": "a double click opens a file with the system's default program",
+			"values": [
+				"true",
+				"false"
+			],
+			"default": "false"
+		},
+		{
+			"key": "settings/file_types_video",
+			"kind": "list",
+			"about": "the Video file-type group the Exclude filters offer: comma-separated extensions",
+			"default": "mp4,mkv,avi,mov,webm,m4v,mpg,mpeg,wmv,flv,3gp"
+		},
+		{
+			"key": "settings/file_types_audio",
+			"kind": "list",
+			"about": "the Audio file-type group the Exclude filters offer: comma-separated extensions",
+			"default": "mp3,flac,wav,aac,ogg,m4a,wma,opus,ape"
+		},
+		{
+			"key": "settings/file_types_pictures",
+			"kind": "list",
+			"about": "the Pictures file-type group the Exclude filters offer: comma-separated extensions",
+			"default": "jpg,jpeg,png,gif,bmp,webp,svg,tiff,tif,heic,raw,ico"
+		},
+		{
+			"key": "settings/file_types_documents",
+			"kind": "list",
+			"about": "the Documents file-type group the Exclude filters offer: comma-separated extensions",
+			"default": "pdf,doc,docx,xls,xlsx,ppt,pptx,odt,ods,odp,txt,rtf,md,epub,mobi"
+		},
+		{
+			"key": "settings/file_types_disk_images",
+			"kind": "list",
+			"about": "the Disk images file-type group the Exclude filters offer: comma-separated extensions",
+			"default": "iso,img,vhd,vhdx,vmdk,qcow2,qcow,vdi,dmg,bin,cue,nrg,toast,wim,udf"
+		},
+		{
+			"key": "settings/file_types_archives",
+			"kind": "list",
+			"about": "the Archives file-type group the Exclude filters offer: comma-separated extensions",
+			"default": "zip,7z,rar,tar,gz,bz2,xz,tgz,tbz2,txz,lz,lzma,zst,cab,arj,ace,lzh,z,sit"
+		},
+		{
+			"key": "settings/file_types_coding",
+			"kind": "list",
+			"about": "the Coding file-type group the Exclude filters offer: comma-separated extensions",
+			"default": "js,mjs,cjs,ts,jsx,tsx,py,pyi,go,rs,c,h,cpp,cc,cxx,hpp,hh,java,kt,kts,swift,rb,php,cs,m,mm,sh,bash,zsh,fish,sql,html,htm,css,scss,sass,less,json,jsonc,yaml,yml,xml,toml,ini,lua,pl,r,scala,clj,cljs,ex,exs,elm,dart,vue,svelte,asm,s,ipynb,proto"
+		},
+		{
+			"key": "settings/file_types_coding_folders",
+			"kind": "list",
+			"about": "the Coding folders file-type group the Exclude filters offer: comma-separated folder names",
+			"default": "node_modules,target,dist,build,out,bin,obj,.venv,venv,env,__pycache__,.pytest_cache,.mypy_cache,.tox,.cache,.gradle,.idea,.vscode,Pods,DerivedData,bower_components,.next,.nuxt,.parcel-cache,.turbo,vendor,deps,_build,coverage,.nyc_output,.terraform,cmake-build-debug,cmake-build-release"
+		},
+		{
+			"key": "settings/file_types_custom_groups",
+			"kind": "list",
+			"about": "the file-type groups a person added: comma-separated names"
+		},
+		{
+			"key": "settings/file_types_custom_{name}",
+			"kind": "list",
+			"about": "a custom group's extensions, comma-separated"
+		}
+	],
+	"themes": {
+		"web": {
+			"names": [
+				"dark",
+				"light",
+				"high-contrast-dark",
+				"high-contrast-light"
+			],
+			"default": "dark"
+		}
+	},
+	"conditions": {
+		"overflow": "the pane's tabs do not all fit the tab row",
+		"windows": "the daemon's machine runs Windows",
+		"readOnly": "the pane's folder takes no changes (an archive, a read-only source)",
+		"nothingToPaste": "the clipboard holds no places",
+		"noBack": "the tab's history has nothing behind",
+		"noForward": "the tab's history has nothing ahead",
+		"atRoot": "the folder has no parent",
+		"pinned": "the tab is pinned",
+		"notPinned": "the tab is not pinned",
+		"folder": "the place is a folder",
+		"filterOpen": "the pane's filter row is open",
+		"searchOpen": "the pane's search row is open",
+		"hiddenShown": "the pane shows hidden files",
+		"matchCase": "the search matches case",
+		"keysCaptured": "the page takes the keys (the web only)",
+		"connected": "the UI is connected to commanderd",
+		"jobsBusy": "a job plans, runs or asks",
+		"syncBusy": "a sync job runs",
+		"jobRunning": "the job runs",
+		"jobPaused": "the job is paused, or can resume",
+		"jobActive": "the job plans, runs or asks, or is paused",
+		"jobIdle": "the job neither plans, runs nor asks, nor is paused",
+		"jobNotQueued": "the job is not waiting in the queue",
+		"jobEnded": "the job ended (done, failed or cancelled)",
+		"jobNotEnded": "the job has not ended",
+		"syncRunning": "the sync job's last job plans or runs",
+		"syncPaused": "the sync job's last job is paused",
+		"syncIdle": "the sync job's last job neither plans, runs nor is paused",
+		"syncEnabled": "the sync job runs on its schedule",
+		"nothingQueued": "no job waits in the queue",
+		"notHttp": "the scheme is not HTTP(S): the daemon downloads over HTTP(S) only",
+		"hasCode": "the question carries a code to type elsewhere",
+		"notOne": "more than one entry, or none, is chosen",
+		"notOneFolder": "the entries chosen are not one folder",
+		"isFolder": "the entry is a folder",
+		"notArchive": "the entry is not an archive the unpack takes",
+		"isLink": "one entry is chosen, a symbolic link",
+		"noOtherFolder": "the other pane shows no folder",
+		"moreThanTwo": "more than two entries are chosen",
+		"notOnDisk": "the folder is not on the daemon's disk",
+		"noOtherTabs": "the pane has no other tab",
+		"oneTab": "the pane has one tab",
+		"notBookmarked": "the tab shows a folder that is not bookmarked",
+		"noFolder": "the pane shows no folder",
+		"nothingChosen": "no entry is chosen",
+		"notWritable": "the pane shows no folder, or one that takes no changes",
+		"notTerminal": "the pane does not show a terminal",
+		"terminalHasNoKeys": "no terminal has the keyboard",
+		"noSelection": "the terminal has no selected text",
+		"noPlaces": "no places were dropped or chosen",
+		"notRemote": "the terminal is not on an SSH host",
+		"noSftp": "there is no SFTP source (an SSH host then only opens a terminal)",
+		"renaming": "Rename… was pressed: the new name is asked for",
+		"alwaysHidden": "never shown (kept for the old UI's markup)"
+	}
+}

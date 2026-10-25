@@ -1,0 +1,833 @@
+{
+	"$schema": "https://json-schema.org/draft/2020-12/schema",
+	"$id": "https://github.com/codemodify/commander-wui/contract/scenario.schema.json",
+	"title": "a commander scenario",
+	"description": "A behaviour every UI plays on the sample home from a fresh start; contract/scenarios/readme says what each step does, contract/scenario.ts holds the same.",
+	"type": "object",
+	"additionalProperties": false,
+	"required": [
+		"about",
+		"steps"
+	],
+	"properties": {
+		"about": {
+			"type": "string"
+		},
+		"uis": {
+			"$ref": "#/$defs/uis"
+		},
+		"steps": {
+			"type": "array",
+			"minItems": 1,
+			"items": {
+				"$ref": "#/$defs/step"
+			}
+		}
+	},
+	"$defs": {
+		"ui": {
+			"enum": [
+				"web",
+				"desktop",
+				"terminal"
+			]
+		},
+		"uis": {
+			"type": "array",
+			"items": {
+				"$ref": "#/$defs/ui"
+			},
+			"minItems": 1
+		},
+		"value": {
+			"description": "a string, or one per UI (a UI the map leaves out skips the step)",
+			"oneOf": [
+				{
+					"type": "string"
+				},
+				{
+					"type": "object",
+					"propertyNames": {
+						"$ref": "#/$defs/ui"
+					},
+					"additionalProperties": {
+						"type": "string"
+					},
+					"minProperties": 1
+				}
+			]
+		},
+		"step": {
+			"oneOf": [
+				{
+					"type": "object",
+					"additionalProperties": false,
+					"required": [
+						"go"
+					],
+					"properties": {
+						"go": {
+							"$ref": "#/$defs/value"
+						},
+						"pane": {
+							"enum": [
+								"left",
+								"right"
+							]
+						},
+						"uis": {
+							"$ref": "#/$defs/uis"
+						},
+						"timeout": {
+							"type": "integer",
+							"minimum": 0
+						},
+						"note": {
+							"type": "string"
+						}
+					}
+				},
+				{
+					"type": "object",
+					"additionalProperties": false,
+					"required": [
+						"activate"
+					],
+					"properties": {
+						"activate": {
+							"enum": [
+								"left",
+								"right"
+							]
+						},
+						"pane": {
+							"enum": [
+								"left",
+								"right"
+							]
+						},
+						"uis": {
+							"$ref": "#/$defs/uis"
+						},
+						"timeout": {
+							"type": "integer",
+							"minimum": 0
+						},
+						"note": {
+							"type": "string"
+						}
+					}
+				},
+				{
+					"type": "object",
+					"additionalProperties": false,
+					"required": [
+						"cursor"
+					],
+					"properties": {
+						"cursor": {
+							"$ref": "#/$defs/value"
+						},
+						"pane": {
+							"enum": [
+								"left",
+								"right"
+							]
+						},
+						"uis": {
+							"$ref": "#/$defs/uis"
+						},
+						"timeout": {
+							"type": "integer",
+							"minimum": 0
+						},
+						"note": {
+							"type": "string"
+						}
+					}
+				},
+				{
+					"type": "object",
+					"additionalProperties": false,
+					"required": [
+						"press"
+					],
+					"properties": {
+						"press": {
+							"$ref": "#/$defs/value"
+						},
+						"pane": {
+							"enum": [
+								"left",
+								"right"
+							]
+						},
+						"uis": {
+							"$ref": "#/$defs/uis"
+						},
+						"timeout": {
+							"type": "integer",
+							"minimum": 0
+						},
+						"note": {
+							"type": "string"
+						}
+					}
+				},
+				{
+					"type": "object",
+					"additionalProperties": false,
+					"required": [
+						"type"
+					],
+					"properties": {
+						"type": {
+							"$ref": "#/$defs/value"
+						},
+						"pane": {
+							"enum": [
+								"left",
+								"right"
+							]
+						},
+						"uis": {
+							"$ref": "#/$defs/uis"
+						},
+						"timeout": {
+							"type": "integer",
+							"minimum": 0
+						},
+						"note": {
+							"type": "string"
+						}
+					}
+				},
+				{
+					"type": "object",
+					"additionalProperties": false,
+					"required": [
+						"fill",
+						"text"
+					],
+					"properties": {
+						"fill": {
+							"type": "string"
+						},
+						"text": {
+							"$ref": "#/$defs/value"
+						},
+						"pane": {
+							"enum": [
+								"left",
+								"right"
+							]
+						},
+						"uis": {
+							"$ref": "#/$defs/uis"
+						},
+						"timeout": {
+							"type": "integer",
+							"minimum": 0
+						},
+						"note": {
+							"type": "string"
+						}
+					}
+				},
+				{
+					"type": "object",
+					"additionalProperties": false,
+					"required": [
+						"click"
+					],
+					"properties": {
+						"click": {
+							"type": "string"
+						},
+						"pane": {
+							"enum": [
+								"left",
+								"right"
+							]
+						},
+						"uis": {
+							"$ref": "#/$defs/uis"
+						},
+						"timeout": {
+							"type": "integer",
+							"minimum": 0
+						},
+						"note": {
+							"type": "string"
+						}
+					}
+				},
+				{
+					"type": "object",
+					"additionalProperties": false,
+					"required": [
+						"pick"
+					],
+					"properties": {
+						"pick": {
+							"type": "string"
+						},
+						"label": {
+							"$ref": "#/$defs/value"
+						},
+						"pane": {
+							"enum": [
+								"left",
+								"right"
+							]
+						},
+						"uis": {
+							"$ref": "#/$defs/uis"
+						},
+						"timeout": {
+							"type": "integer",
+							"minimum": 0
+						},
+						"note": {
+							"type": "string"
+						}
+					}
+				},
+				{
+					"type": "object",
+					"additionalProperties": false,
+					"required": [
+						"expectPlace"
+					],
+					"properties": {
+						"expectPlace": {
+							"$ref": "#/$defs/value"
+						},
+						"pane": {
+							"enum": [
+								"left",
+								"right"
+							]
+						},
+						"uis": {
+							"$ref": "#/$defs/uis"
+						},
+						"timeout": {
+							"type": "integer",
+							"minimum": 0
+						},
+						"note": {
+							"type": "string"
+						}
+					}
+				},
+				{
+					"type": "object",
+					"additionalProperties": false,
+					"required": [
+						"expectRow"
+					],
+					"properties": {
+						"expectRow": {
+							"$ref": "#/$defs/value"
+						},
+						"pane": {
+							"enum": [
+								"left",
+								"right"
+							]
+						},
+						"uis": {
+							"$ref": "#/$defs/uis"
+						},
+						"timeout": {
+							"type": "integer",
+							"minimum": 0
+						},
+						"note": {
+							"type": "string"
+						}
+					}
+				},
+				{
+					"type": "object",
+					"additionalProperties": false,
+					"required": [
+						"expectNoRow"
+					],
+					"properties": {
+						"expectNoRow": {
+							"$ref": "#/$defs/value"
+						},
+						"pane": {
+							"enum": [
+								"left",
+								"right"
+							]
+						},
+						"uis": {
+							"$ref": "#/$defs/uis"
+						},
+						"timeout": {
+							"type": "integer",
+							"minimum": 0
+						},
+						"note": {
+							"type": "string"
+						}
+					}
+				},
+				{
+					"type": "object",
+					"additionalProperties": false,
+					"required": [
+						"expectOrder"
+					],
+					"properties": {
+						"expectOrder": {
+							"type": "array",
+							"items": {
+								"type": "string"
+							},
+							"minItems": 2
+						},
+						"pane": {
+							"enum": [
+								"left",
+								"right"
+							]
+						},
+						"uis": {
+							"$ref": "#/$defs/uis"
+						},
+						"timeout": {
+							"type": "integer",
+							"minimum": 0
+						},
+						"note": {
+							"type": "string"
+						}
+					}
+				},
+				{
+					"type": "object",
+					"additionalProperties": false,
+					"required": [
+						"expectCursor"
+					],
+					"properties": {
+						"expectCursor": {
+							"$ref": "#/$defs/value"
+						},
+						"pane": {
+							"enum": [
+								"left",
+								"right"
+							]
+						},
+						"uis": {
+							"$ref": "#/$defs/uis"
+						},
+						"timeout": {
+							"type": "integer",
+							"minimum": 0
+						},
+						"note": {
+							"type": "string"
+						}
+					}
+				},
+				{
+					"type": "object",
+					"additionalProperties": false,
+					"required": [
+						"expectDialog"
+					],
+					"properties": {
+						"expectDialog": {
+							"type": "string"
+						},
+						"pane": {
+							"enum": [
+								"left",
+								"right"
+							]
+						},
+						"uis": {
+							"$ref": "#/$defs/uis"
+						},
+						"timeout": {
+							"type": "integer",
+							"minimum": 0
+						},
+						"note": {
+							"type": "string"
+						}
+					}
+				},
+				{
+					"type": "object",
+					"additionalProperties": false,
+					"required": [
+						"expectNoDialog"
+					],
+					"properties": {
+						"expectNoDialog": {
+							"type": "string"
+						},
+						"pane": {
+							"enum": [
+								"left",
+								"right"
+							]
+						},
+						"uis": {
+							"$ref": "#/$defs/uis"
+						},
+						"timeout": {
+							"type": "integer",
+							"minimum": 0
+						},
+						"note": {
+							"type": "string"
+						}
+					}
+				},
+				{
+					"type": "object",
+					"additionalProperties": false,
+					"required": [
+						"expectMenu"
+					],
+					"properties": {
+						"expectMenu": {
+							"type": "string"
+						},
+						"pane": {
+							"enum": [
+								"left",
+								"right"
+							]
+						},
+						"uis": {
+							"$ref": "#/$defs/uis"
+						},
+						"timeout": {
+							"type": "integer",
+							"minimum": 0
+						},
+						"note": {
+							"type": "string"
+						}
+					}
+				},
+				{
+					"type": "object",
+					"additionalProperties": false,
+					"required": [
+						"expectNoMenu"
+					],
+					"properties": {
+						"expectNoMenu": {
+							"const": true
+						},
+						"pane": {
+							"enum": [
+								"left",
+								"right"
+							]
+						},
+						"uis": {
+							"$ref": "#/$defs/uis"
+						},
+						"timeout": {
+							"type": "integer",
+							"minimum": 0
+						},
+						"note": {
+							"type": "string"
+						}
+					}
+				},
+				{
+					"type": "object",
+					"additionalProperties": false,
+					"required": [
+						"expectMenuItem"
+					],
+					"properties": {
+						"expectMenuItem": {
+							"type": "string"
+						},
+						"dimmed": {
+							"type": "boolean"
+						},
+						"pane": {
+							"enum": [
+								"left",
+								"right"
+							]
+						},
+						"uis": {
+							"$ref": "#/$defs/uis"
+						},
+						"timeout": {
+							"type": "integer",
+							"minimum": 0
+						},
+						"note": {
+							"type": "string"
+						}
+					}
+				},
+				{
+					"type": "object",
+					"additionalProperties": false,
+					"required": [
+						"expectButton"
+					],
+					"properties": {
+						"expectButton": {
+							"type": "string"
+						},
+						"shown": {
+							"type": "boolean"
+						},
+						"dimmed": {
+							"type": "boolean"
+						},
+						"lit": {
+							"type": "boolean"
+						},
+						"pane": {
+							"enum": [
+								"left",
+								"right"
+							]
+						},
+						"uis": {
+							"$ref": "#/$defs/uis"
+						},
+						"timeout": {
+							"type": "integer",
+							"minimum": 0
+						},
+						"note": {
+							"type": "string"
+						}
+					}
+				},
+				{
+					"type": "object",
+					"additionalProperties": false,
+					"required": [
+						"expectTabs"
+					],
+					"properties": {
+						"expectTabs": {
+							"type": "integer",
+							"minimum": 0
+						},
+						"active": {
+							"$ref": "#/$defs/value"
+						},
+						"pane": {
+							"enum": [
+								"left",
+								"right"
+							]
+						},
+						"uis": {
+							"$ref": "#/$defs/uis"
+						},
+						"timeout": {
+							"type": "integer",
+							"minimum": 0
+						},
+						"note": {
+							"type": "string"
+						}
+					}
+				},
+				{
+					"type": "object",
+					"additionalProperties": false,
+					"required": [
+						"expectFile"
+					],
+					"properties": {
+						"expectFile": {
+							"type": "string"
+						},
+						"content": {
+							"type": "string"
+						},
+						"pane": {
+							"enum": [
+								"left",
+								"right"
+							]
+						},
+						"uis": {
+							"$ref": "#/$defs/uis"
+						},
+						"timeout": {
+							"type": "integer",
+							"minimum": 0
+						},
+						"note": {
+							"type": "string"
+						}
+					}
+				},
+				{
+					"type": "object",
+					"additionalProperties": false,
+					"required": [
+						"expectNoFile"
+					],
+					"properties": {
+						"expectNoFile": {
+							"type": "string"
+						},
+						"pane": {
+							"enum": [
+								"left",
+								"right"
+							]
+						},
+						"uis": {
+							"$ref": "#/$defs/uis"
+						},
+						"timeout": {
+							"type": "integer",
+							"minimum": 0
+						},
+						"note": {
+							"type": "string"
+						}
+					}
+				},
+				{
+					"type": "object",
+					"additionalProperties": false,
+					"required": [
+						"expectViewer"
+					],
+					"properties": {
+						"expectViewer": {
+							"type": "boolean"
+						},
+						"text": {
+							"$ref": "#/$defs/value"
+						},
+						"pane": {
+							"enum": [
+								"left",
+								"right"
+							]
+						},
+						"uis": {
+							"$ref": "#/$defs/uis"
+						},
+						"timeout": {
+							"type": "integer",
+							"minimum": 0
+						},
+						"note": {
+							"type": "string"
+						}
+					}
+				},
+				{
+					"type": "object",
+					"additionalProperties": false,
+					"required": [
+						"expectSetting",
+						"value"
+					],
+					"properties": {
+						"expectSetting": {
+							"type": "string"
+						},
+						"value": {
+							"$ref": "#/$defs/value"
+						},
+						"pane": {
+							"enum": [
+								"left",
+								"right"
+							]
+						},
+						"uis": {
+							"$ref": "#/$defs/uis"
+						},
+						"timeout": {
+							"type": "integer",
+							"minimum": 0
+						},
+						"note": {
+							"type": "string"
+						}
+					}
+				},
+				{
+					"type": "object",
+					"additionalProperties": false,
+					"required": [
+						"expectTheme"
+					],
+					"properties": {
+						"expectTheme": {
+							"$ref": "#/$defs/value"
+						},
+						"pane": {
+							"enum": [
+								"left",
+								"right"
+							]
+						},
+						"uis": {
+							"$ref": "#/$defs/uis"
+						},
+						"timeout": {
+							"type": "integer",
+							"minimum": 0
+						},
+						"note": {
+							"type": "string"
+						}
+					}
+				},
+				{
+					"type": "object",
+					"additionalProperties": false,
+					"required": [
+						"expectTerminal"
+					],
+					"properties": {
+						"expectTerminal": {
+							"$ref": "#/$defs/value"
+						},
+						"pane": {
+							"enum": [
+								"left",
+								"right"
+							]
+						},
+						"uis": {
+							"$ref": "#/$defs/uis"
+						},
+						"timeout": {
+							"type": "integer",
+							"minimum": 0
+						},
+						"note": {
+							"type": "string"
+						}
+					}
+				}
+			]
+		}
+	}
+}

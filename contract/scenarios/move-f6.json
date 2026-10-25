@@ -1,0 +1,15 @@
+{
+	"about": "F6 moves the entry at the cursor into the other pane's folder, after its dialog",
+	"steps": [
+		{ "go": "empty", "pane": "right" },
+		{ "activate": "left" },
+		{ "cursor": "hello.txt" },
+		{ "press": "F6" },
+		{ "expectDialog": "opConfirm" },
+		{ "click": "opConfirm.ok" },
+		{ "expectFile": "empty/hello.txt", "content": "hello world\n" },
+		{ "expectNoFile": "hello.txt" },
+		{ "expectNoRow": "hello.txt", "pane": "left" },
+		{ "expectRow": "hello.txt", "pane": "right" }
+	]
+}

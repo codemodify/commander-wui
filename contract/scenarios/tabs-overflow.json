@@ -1,0 +1,23 @@
+{
+	"about": "All tabs shows only while the tabs do not all fit the row; it lists them, and the one picked is shown",
+	"steps": [
+		{ "expectButton": "tabRow.allTabs", "shown": false, "pane": "left" },
+		{ "go": "docs" },
+		{ "press": "Ctrl+T" }, { "press": "Ctrl+T" }, { "press": "Ctrl+T" }, { "press": "Ctrl+T" }, { "press": "Ctrl+T" },
+		{ "press": "Ctrl+T" }, { "press": "Ctrl+T" }, { "press": "Ctrl+T" }, { "press": "Ctrl+T" }, { "press": "Ctrl+T" },
+		{ "press": "Ctrl+T" }, { "press": "Ctrl+T" }, { "press": "Ctrl+T" }, { "press": "Ctrl+T" }, { "press": "Ctrl+T" },
+		{ "go": "photos" },
+		{ "press": "Ctrl+T" }, { "press": "Ctrl+T" }, { "press": "Ctrl+T" }, { "press": "Ctrl+T" }, { "press": "Ctrl+T" },
+		{ "press": "Ctrl+T" }, { "press": "Ctrl+T" }, { "press": "Ctrl+T" }, { "press": "Ctrl+T" }, { "press": "Ctrl+T" },
+		{ "expectTabs": 26, "pane": "left" },
+		{ "expectButton": "tabRow.allTabs", "shown": true, "pane": "left" },
+		{ "click": "tabRow.allTabs", "pane": "left" },
+		{ "expectMenu": "allTabs" },
+		{ "pick": "allTabs.entry", "label": "docs" },
+		{ "expectTabs": 26, "active": "docs", "pane": "left" },
+		{ "expectPlace": "docs", "pane": "left" },
+		{ "press": "Ctrl+Shift+Alt+W" },
+		{ "expectTabs": 1, "pane": "left" },
+		{ "expectButton": "tabRow.allTabs", "shown": false, "pane": "left" }
+	]
+}

@@ -67,18 +67,18 @@ export function initPanes(app: App): void {
 	}
 	const stash = new Stash(app);
 	const active = () => shared.activePane();
-	buildFooter([
-		["F1", "Props", () => void actions.properties(active())],
-		["F2", "Rename", () => void actions.rename(active())],
-		["F3", "View", () => actions.view(active())],
-		["F4", "Edit", () => actions.edit(active())],
-		["F5", "Copy", () => void actions.transfer(active(), "copy")],
-		["F6", "Move", () => void actions.transfer(active(), "move")],
-		["F7", "MkDir", () => void actions.make(active(), "folder")],
-		["F8", "Delete", () => void actions.remove(active(), shared.pane(active()).targets())],
-		["F9", "Ops Q", () => app.hooks.showJobs?.()],
-		["F10", "Sync Jobs", () => app.hooks.showPairings?.()],
-	]);
+	buildFooter({
+		"footer.F1": () => void actions.properties(active()),
+		"footer.F2": () => void actions.rename(active()),
+		"footer.F3": () => actions.view(active()),
+		"footer.F4": () => actions.edit(active()),
+		"footer.F5": () => void actions.transfer(active(), "copy"),
+		"footer.F6": () => void actions.transfer(active(), "move"),
+		"footer.F7": () => void actions.make(active(), "folder"),
+		"footer.F8": () => void actions.remove(active(), shared.pane(active()).targets()),
+		"footer.F9": () => app.hooks.showJobs?.(),
+		"footer.F10": () => app.hooks.showPairings?.(),
+	});
 	wireKeys(shared, actions, (id) => chromes.get(id)!);
 
 	function renderActive(): void {

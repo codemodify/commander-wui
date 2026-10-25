@@ -203,7 +203,7 @@ function initDownload(app: App): void {
 /** keymap is the help's table: every key the page takes, the one list the
  * desktop and terminal renderers mirror (their keymaps and bindings follow
  * it). "X then Y" is a key that opens a menu and the letter picked in it. */
-const keymap: [string, [string, string][]][] = [
+export const keymap: [string, [string, string][]][] = [
 	["Navigation", [
 		["Tab", "switch panes"],
 		["Enter", "open file / enter folder"],

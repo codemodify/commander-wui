@@ -13,9 +13,10 @@ import { argvSetting, formatCommandLine, parseArgvSetting, parseChoices, parseCo
 import { byId, glyph, iconButton, make, svgIcon } from "./dom.ts";
 import { customGroups, customGroupsKey, defaults, doubleClickKey, groupLabel, groups, key as typeKey, validGroupName } from "./filetypes.ts";
 import { label as themeLabel, setTheme, themes, webRenderer, webTheme } from "./themes.ts";
+import { buttons } from "../uitable.ts";
 
 /** A program the daemon launches: its setting, its list, its select in the dialog, its defaults. */
-interface Program {
+export interface Program {
 	kind: string;
 	setting: string;
 	select: string;
@@ -23,7 +24,7 @@ interface Program {
 	hint: string;
 }
 
-const programs: Program[] = [
+export const programs: Program[] = [
 	{ kind: "viewer", setting: "launch.viewer", select: "settings-viewer", defaults: [], hint: "{path}" },
 	{ kind: "editor", setting: "launch.editor", select: "settings-editor", defaults: ["code --goto {path}", "gvim {path}"], hint: "{path}" },
 	{
@@ -135,11 +136,12 @@ export function initSettings(app: App): void {
 			field.addEventListener("change", () => void set(typeKey(name), field.value.trim()));
 			const title = make("label", { text: groupLabel(name), style: "color:var(--fg-dim)" });
 			title.htmlFor = field.id;
-			const remove = iconButton("icon-trash", `Remove ${groupLabel(name)}`, () => {
+			const remove = iconButton(buttons["settings.removeGroup"].icon, buttons["settings.removeGroup"].title.replace("{group}", groupLabel(name)), () => {
 				const rest = customGroups(settings()).filter((found) => found !== name);
 				app.workspace.apply({ setSetting: { key: customGroupsKey, value: rest.join(",") } }, { setSetting: { key: typeKey(name), value: "" } })
 					.catch((error) => failed("remove the group", error));
 			});
+			remove.dataset.ui = "settings.removeGroup";
 			rows.push(title, field, remove);
 		}
 		customRows.replaceChildren(...rows);

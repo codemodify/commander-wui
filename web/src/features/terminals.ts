@@ -12,6 +12,7 @@ import { failed } from "../dialogs.ts";
 import { shellQuote } from "./argv.ts";
 import { byId, make, messageOf } from "./dom.ts";
 import { showMenu, type MenuItem } from "./menu.ts";
+import { menuItems } from "../uitable.ts";
 
 // The parts of xterm.js used here: it comes without types, as globals.
 interface XTerm {
@@ -291,13 +292,12 @@ export function initTerminals(app: App): void {
 	};
 
 	/** terminalItems are a terminal's menu: copy, paste, clear the scrollback, close. */
-	const terminalItems = (entry: Entry): MenuItem[] => [
-		{ label: "copy", icon: "icon-copy", disabled: !entry.term.hasSelection(), onClick: () => copySelection(entry) },
-		{ label: "paste", icon: "icon-paste", onClick: () => void paste(entry) },
-		{ separator: true },
-		{ label: "clear scrollback", icon: "icon-trash", onClick: () => entry.term.clear() },
-		{ label: "close terminal", icon: "icon-close", onClick: () => close(entry) },
-	];
+	const terminalItems = (entry: Entry): MenuItem[] => menuItems<"terminal", MenuItem>("terminal", {
+		copy: { disabled: !entry.term.hasSelection(), onClick: () => copySelection(entry) },
+		paste: { onClick: () => void paste(entry) },
+		clearScrollback: { onClick: () => entry.term.clear() },
+		close: { onClick: () => close(entry) },
+	}, { separator: true });
 
 	/** placeItems are what a terminal does with places (dropped on it, or the other pane's): paste their names or paths,
 	 * upload them to an SSH terminal's host. */
@@ -305,15 +305,15 @@ export function initTerminals(app: App): void {
 		const tab = app.workspace.tab(entry.tab);
 		const remote = !!tab?.terminal?.host;
 		const none = places.length === 0;
-		return [
-			{ label: "paste name only", icon: "icon-paste", disabled: none, onClick: () => write(entry, places.map((place) => shellQuote(base(place))).join(" ") + " ") },
-			{ label: "paste full path", icon: "icon-paste", disabled: none, onClick: () => write(entry, places.map((place) => shellQuote(place.path)).join(" ") + " ") },
-			{
-				label: "upload file", icon: "icon-arrow-up", disabled: !remote || none,
+		return menuItems<"terminalPlaces", MenuItem>("terminalPlaces", {
+			pasteName: { disabled: none, onClick: () => write(entry, places.map((place) => shellQuote(base(place))).join(" ") + " ") },
+			pastePath: { disabled: none, onClick: () => write(entry, places.map((place) => shellQuote(place.path)).join(" ") + " ") },
+			upload: {
+				disabled: !remote || none,
 				title: remote ? `copy to ${tab?.terminal?.host}'s home folder` : "the terminal is on this machine: nothing to upload",
 				onClick: () => void upload(entry, places),
 			},
-		];
+		}, { separator: true });
 	};
 
 	/** dropMenu asks what to do with places dropped on a terminal, as the old UI did. */

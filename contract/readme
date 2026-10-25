@@ -1,0 +1,134 @@
+# commander's UI contract
+
+commander has three UIs: commander-wui (the web page, the reference),
+commander-gui (desktop-ui) and commander-tui (terminal-ui). They have the
+same keys, buttons, icons, menus, dialogs and settings, and behave the
+same. This folder says what that is, in two parts, and runs it:
+
+- `contract.json`: the web's features, by ID, generated from the web's
+  code. Another UI says "I have this" by naming its widgets with the IDs
+  (or keeping a map ID → widget); a test of its own compares.
+- `scenarios/*.json`: behaviour, UI-neutral steps on a fixed sample home.
+  Every UI's driver plays every scenario (`scenarios/readme`: the steps).
+
+## contract.json
+
+Written by `./generate` (`node generate.ts`), which `web/build.sh` runs;
+`web/src/contract.test.ts` fails when the committed file is stale, when
+index.html has a button, link or field with no ID, and when a scenario
+names an ID the contract lacks. Do not edit it: change the web's code.
+Where its truth lives:
+
+| part | from |
+|---|---|
+| `keys.bindings` (chord → action, `filesOnly`, `inTerminal`), `keys.elsewhere`, `keys.notInWeb` | `web/src/panes/keytable.ts` (`bindings`…), the table the page's key dispatcher runs on |
+| `keys.help` (section, keys, what they do) | `web/src/features/header.ts`'s `keymap`, the help the page shows |
+| the letter menus' items (`menus` bookmarks, go, commands: `key`, `path` like "Ctrl+Shift+F C L", `action`, `icon`) | `keytable.ts`'s `letterMenus`, which the page builds the menus from |
+| `buttons`, `fields`, `dialogs` the page's markup holds | `web/index.html`'s attributes: `data-ui` (the ID), `data-action`, `data-kind` (mark, toggle, link; or a field's kind), `data-shows`, `data-dimmed`, `data-lit` (conditions), `data-menu` / `data-right-menu` (the menu a click / right click opens), `data-uis` (only these UIs), `data-title` (the words where the page sets them as it runs); `data-where` on a container names the part; the icon is the `<use href>`, the words the title or text |
+| `buttons` the code makes (toolbar, footer, tab ×, stash chips, menu-row buttons, Ops Q and Sync Jobs rows, the question dialog), the toolbar's and footer's order, `menus`, `conditions` | `web/src/uitable.ts`: the page builds those buttons and menus from it (their icons, words, order); each build site gives every ID a handler (`menuItems`'s `Does` type makes tsc fail on one left out) |
+| `settings` (keys, kinds, defaults), `themes` | `features/settings.ts` (`programs`), `features/filetypes.ts`, `features/themes.ts` |
+
+Shape (version 1):
+
+- `buttons[]`: `id`, `where` (header, stash, tabRow, tab, pathRow, toolbar,
+  filterRow, searchRow, overlay, quickViewer, footer, `menu:<id>`,
+  `dialog:<id>`), `kind` (button, toggle, mark, link), `icon` (a pkg/icons
+  name; `iconWhen` {condition: icon}), `emoji`, `text`, `title`, `action`,
+  `menu`, `rightMenu`, `shows`, `dimmed[]`, `lit`, `uis[]`.
+- `fields[]`: `id`, `where`, `kind` (text, number, checkbox, select,
+  textarea, excludes, list, sourceForm, keymap), `placeholder`, `shows`.
+- `menus[]`: `id`, `title`, `opens` (what opens it), `items[]` ("-" a
+  separator; `id`, `label`, `key`, `path`, `icon`, `emoji`, `action`,
+  `labelWhen`, `shows`, `dimmed[]`, `submenu`, `children[]`), `entries`
+  (the rows it lists from the workspace: bookmarks, tabs…; their rows'
+  ID is "<menu>.entry"), `entryButtons[]`. A menu item's ID in steps and
+  on the page is "<menu>.<item>".
+- `dialogs[]`: `id`, `title`, `fields[]`, `buttons[]` (IDs).
+- `settings[]`: `key`, `kind`, `about`, `values[]`, `default`.
+- `themes`: by kind of renderer, the web's (`names`, `default`); the
+  desktop's and the terminal's are their toolkits'.
+- `conditions`: every name `shows`, `dimmed`, `lit` use, and its meaning.
+
+Not in it yet: the list's columns (the daemon's /columns.json), the
+exclude filters' and a source form's inner fields (made from the daemon's
+file-type groups and the plugins' forms), the help's table rows (they are
+`keys.help`).
+
+## scenarios, the fixture, a clean start
+
+`fixture.ts` makes the sample home (folders docs, docs/notes, photos,
+code/src with 40 files, empty, "with space"; hello.txt, a .hidden-file,
+archive.zip holding inside/a.txt, b.txt and nested.zip, the link
+link-to-docs → docs). Every scenario starts clean: before each, the
+driver runs the session's `reset`, which stops the daemon, puts back a
+fresh copy of the home (copied from one made per run) and an empty state
+(XDG state, data, cache), and starts the daemon again on the same address.
+A fresh daemon per scenario, not a reset through the daemon's API: a
+scenario that copies, moves, deletes, bookmarks, opens tabs or changes
+settings leaves nothing behind for the next, with no reset code to keep in
+step with the daemon; it costs a daemon start (a fraction of a second),
+and the scenarios still run one after the other in one UI process.
+
+## the runner, a UI's driver
+
+`./run` (`node run.ts`) builds commanderd and the zip plugin from
+../commander, starts the daemon on the sample home (loopback; ports from
+`--port`, 50341 by default: the daemon's, then eight for the UIs), runs
+each UI's driver that exists, one after the other, and prints the matrix
+scenario × UI (pass, fail @step, skip, missing, no driver) and each UI's
+coverage; it exits 1 on any failure or missing result. Options: `--ui
+web,desktop,terminal`, `--only name,name`, `--work dir` (kept), `--keep`.
+`./run start` starts a session and leaves the daemon running (`./run stop
+<session.json>` stops it), for a driver run by hand.
+
+The daemon's environment has no DISPLAY, WAYLAND_DISPLAY or D-Bus: a
+program it launches has no desktop to open on.
+
+A driver is called in its repository with:
+
+| UI | command |
+|---|---|
+| web | `node contract/drivers/web.ts` (commander-wui) |
+| desktop | `go test -count=1 -run TestScenarios ./contract/...` (commander-gui, once it has `contract/`) |
+| terminal | `go test -count=1 -run TestScenarios ./contract/...` (commander-tui, once it has `contract/`) |
+
+and the environment:
+
+- `CONTRACT_SESSION`: the session file, JSON: `daemon` (its WebSocket
+  URL), `socket` (its unix socket), `home`, `env` (the daemon's HOME and
+  XDG folders: a UI that finds the daemon by its socket runs with them),
+  `ports` (loopback ports the UI may listen on), `work`, `bin`, `reset`
+  (argv: run it before each scenario and wait for it; the daemon is then
+  up again at the same address, the home and the state fresh).
+- `CONTRACT_RESULTS`: the file to write, JSON: `{"ui": "desktop",
+  "results": [{"scenario": "tabs", "status": "pass" | "fail" | "skip",
+  "step": 3, "note": "…", "ms": 812}], "coverage": {"has": [IDs],
+  "missing": [IDs]}}`; `step` is the failing step's index (0 the first),
+  `coverage` (optional) the contract IDs the UI has and lacks.
+- `CONTRACT_SCENARIOS` (the scenarios' folder), `CONTRACT_FILE`
+  (contract.json), `CONTRACT_UI` (web, desktop, terminal), `CONTRACT_ONLY`
+  (scenario names, comma separated; empty: all), `CONTRACT_DAEMON`,
+  `CONTRACT_HOME`.
+
+A scenario whose `uis` leave the UI out is a skip; a step whose `uis`
+leave it out, or whose value map has no entry for it, is left out.
+
+The web's driver (`drivers/web.ts`, `drivers/cdp.ts`) builds and starts
+commander-wui on the first port, a headless chromium (its own profile in
+the work folder) on the second, and plays the steps with the browser's
+keys and mouse over the DevTools protocol; it finds the page's buttons,
+fields, dialogs and menu rows by their `data-ui`, and reads a tab's place,
+the settings and the themes from the daemon as a client of its own.
+`CONTRACT_DEBUG=1` prints each step's time. It runs alone, against a
+session `./run start` made: `CONTRACT_SESSION=<work>/session.json
+CONTRACT_RESULTS=out.json node contract/drivers/web.ts [name…]`.
+
+## known problems
+
+- The web sends each key typed in a terminal as a call of its own
+  (features/terminals.ts `write`, one Terminals.Write per onData), and
+  calls sent at once reach the shell out of order: keys typed at machine
+  speed came out as "ecoh", "bacdef", "kmlnop" in 4 runs of 8. The web's
+  driver types 20 ms apart, a fast typist's pace, and then they arrive in
+  order; the fix (one write at a time per terminal, or ordered on the
+  daemon) changes the page, so it is not made here.

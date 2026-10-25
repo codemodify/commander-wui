@@ -729,114 +729,114 @@
   <script src="/vendor/xterm/xterm-addon-web-links.js"></script>
 </head>
 <body>
-  <header>
+  <header data-where="header">
     <!-- Left cluster: the STASH (saved-paths area) occupies the left
          side of the header now. -->
-    <div class="header-stash">
-      <div id="stash-label"><svg class="glyph"><use href="#icon-stash"/></svg><span>STASH</span></div>
+    <div class="header-stash" data-where="stash">
+      <div id="stash-label" data-ui="stash.label" data-kind="mark"><svg class="glyph"><use href="#icon-stash"/></svg><span>STASH</span></div>
       <div id="stash-chips"></div>
     </div>
     <span class="header-spacer"></span>
     <!-- Right cluster: keyboard-grab toggle, then the connected dot,
          then Settings (rightmost). -->
-    <button type="button" id="notes-btn" class="header-btn" title="Notes"><svg class="glyph"><use href="#icon-notes"/></svg></button>
-    <button type="button" id="compare-btn" class="header-btn" title="Compare files/folders"><svg class="glyph"><use href="#icon-compare"/></svg></button>
-    <button type="button" id="download-btn" class="header-btn" title="Download URL"><svg class="glyph"><use href="#icon-download"/></svg></button>
-    <button type="button" id="capture-keys-btn" class="header-btn toggle" title="Capture keys (off = shortcuts pass through to the browser)"><svg class="glyph"><use href="#icon-keyboard"/></svg></button>
-    <span id="status-dot" data-state="disconnected" title="Connecting…"></span>
-    <button type="button" id="help-btn" class="header-btn" title="Help"><svg class="glyph"><use href="#icon-help"/></svg></button>
-    <button type="button" id="request-feature-btn" class="header-btn" title="Request Feature"><svg class="glyph"><use href="#icon-megaphone"/></svg></button>
-    <button type="button" id="settings-btn" class="header-btn" title="Settings"><svg class="glyph"><use href="#icon-gear"/></svg></button>
+    <button type="button" id="notes-btn" data-ui="header.notes" data-action="notes" class="header-btn" title="Notes"><svg class="glyph"><use href="#icon-notes"/></svg></button>
+    <button type="button" id="compare-btn" data-ui="header.compare" data-action="compare" class="header-btn" title="Compare files/folders"><svg class="glyph"><use href="#icon-compare"/></svg></button>
+    <button type="button" id="download-btn" data-ui="header.download" data-action="download" class="header-btn" title="Download URL"><svg class="glyph"><use href="#icon-download"/></svg></button>
+    <button type="button" id="capture-keys-btn" data-ui="header.captureKeys" data-action="captureKeys" data-kind="toggle" data-lit="keysCaptured" data-uis="web" data-title="Capture keys: on, or off (shortcuts pass through to the browser)" class="header-btn toggle" title="Capture keys (off = shortcuts pass through to the browser)"><svg class="glyph"><use href="#icon-keyboard"/></svg></button>
+    <span id="status-dot" data-ui="header.status" data-kind="mark" data-lit="connected" data-title="Connected to commanderd" data-state="disconnected" title="Connecting…"></span>
+    <button type="button" id="help-btn" data-ui="header.help" data-action="help" class="header-btn" title="Help"><svg class="glyph"><use href="#icon-help"/></svg></button>
+    <button type="button" id="request-feature-btn" data-ui="header.requestFeature" data-action="requestFeature" class="header-btn" title="Request Feature"><svg class="glyph"><use href="#icon-megaphone"/></svg></button>
+    <button type="button" id="settings-btn" data-ui="header.settings" data-action="settings" class="header-btn" title="Settings"><svg class="glyph"><use href="#icon-gear"/></svg></button>
   </header>
   <main>
     <section class="pane active" data-pane="left">
-      <div class="tab-row">
+      <div class="tab-row" data-where="tabRow">
         <div class="tabs" id="tabs-left"></div>
-        <div class="new-tab-btn" id="tabs-overflow-left" title="All tabs"><svg class="glyph"><use href="#icon-list"/></svg></div>
-        <div class="new-tab-btn" id="new-tab-left" title="New Tab"><svg class="glyph"><use href="#icon-tab-new"/></svg></div>
-        <div class="bookmarks-btn" id="connections-left" title="Connections Manager"><svg class="glyph"><use href="#icon-globe"/></svg></div>
-        <div class="bookmarks-btn" id="bookmarks-left" title="Bookmarks"><svg class="glyph"><use href="#icon-bookmarks"/></svg></div>
+        <div class="new-tab-btn" id="tabs-overflow-left" data-ui="tabRow.allTabs" data-action="allTabs" data-shows="overflow" title="All tabs"><svg class="glyph"><use href="#icon-list"/></svg></div>
+        <div class="new-tab-btn" id="new-tab-left" data-ui="tabRow.newTab" data-action="newTab" data-right-menu="newTab" title="New Tab"><svg class="glyph"><use href="#icon-tab-new"/></svg></div>
+        <div class="bookmarks-btn" id="connections-left" data-ui="tabRow.connections" data-action="connections" data-menu="connections" title="Connections Manager"><svg class="glyph"><use href="#icon-globe"/></svg></div>
+        <div class="bookmarks-btn" id="bookmarks-left" data-ui="tabRow.bookmarks" data-action="bookmarks" data-menu="bookmarks" title="Bookmarks"><svg class="glyph"><use href="#icon-bookmarks"/></svg></div>
       </div>
-      <div class="path-row" id="path-row-left">
-        <div class="pane-header" id="hdr-left">—</div>
-        <button type="button" class="nav" id="nav-back-left"    title="Back (Alt+Left)"><svg class="glyph"><use href="#icon-arrow-left"/></svg></button>
-        <button type="button" class="nav" id="nav-forward-left" title="Forward (Alt+Right)"><svg class="glyph"><use href="#icon-arrow-right"/></svg></button>
-        <button type="button" class="nav" id="nav-up-left"      title="Up (Alt+Up)"><svg class="glyph"><use href="#icon-arrow-up"/></svg></button>
-        <button type="button" class="nav" id="nav-refresh-left" title="Refresh"><svg class="glyph"><use href="#icon-refresh"/></svg></button>
+      <div class="path-row" id="path-row-left" data-where="pathRow">
+        <div class="pane-header" id="hdr-left" data-ui="pathRow.path" data-kind="mark" data-right-menu="path" data-title="the folder's path">—</div>
+        <button type="button" class="nav" id="nav-back-left" data-ui="pathRow.back" data-action="back" data-dimmed="noBack" data-right-menu="history" title="Back (Alt+Left)"><svg class="glyph"><use href="#icon-arrow-left"/></svg></button>
+        <button type="button" class="nav" id="nav-forward-left" data-ui="pathRow.forward" data-action="forward" data-dimmed="noForward" data-right-menu="history" title="Forward (Alt+Right)"><svg class="glyph"><use href="#icon-arrow-right"/></svg></button>
+        <button type="button" class="nav" id="nav-up-left" data-ui="pathRow.up" data-action="up" data-dimmed="atRoot" title="Up (Alt+Up)"><svg class="glyph"><use href="#icon-arrow-up"/></svg></button>
+        <button type="button" class="nav" id="nav-refresh-left" data-ui="pathRow.refresh" data-action="refresh" title="Refresh"><svg class="glyph"><use href="#icon-refresh"/></svg></button>
       </div>
-      <div class="pane-toolbar" id="toolbar-left"></div>
-      <div class="filter-row" id="filter-row-left" hidden>
-        <input class="filter-input" id="filter-left" placeholder="filter by name…">
-        <button type="button" class="tool" id="filter-clear-left" title="Clear filter"><svg class="glyph"><use href="#icon-close"/></svg></button>
+      <div class="pane-toolbar" id="toolbar-left" data-where="toolbar"></div>
+      <div class="filter-row" id="filter-row-left" data-where="filterRow" data-shows="filterOpen" hidden>
+        <input class="filter-input" id="filter-left" data-ui="filterRow.text" placeholder="filter by name…">
+        <button type="button" class="tool" id="filter-clear-left" data-ui="filterRow.clear" data-action="clearFilter" title="Clear filter"><svg class="glyph"><use href="#icon-close"/></svg></button>
       </div>
-      <div class="search-row" id="search-row-left" hidden>
-        <input id="search-left" placeholder="exact name — use * or ? to widen · Enter to apply">
-        <button type="button" class="tool" id="search-go-left" title="Apply search (Enter)"><svg class="glyph"><use href="#icon-search"/></svg></button>
-        <button type="button" class="tool" id="search-case-left" title="Match case">Aa</button>
+      <div class="search-row" id="search-row-left" data-where="searchRow" data-shows="searchOpen" hidden>
+        <input id="search-left" data-ui="searchRow.text" placeholder="exact name — use * or ? to widen · Enter to apply">
+        <button type="button" class="tool" id="search-go-left" data-ui="searchRow.go" data-action="applySearch" title="Apply search (Enter)"><svg class="glyph"><use href="#icon-search"/></svg></button>
+        <button type="button" class="tool" id="search-case-left" data-ui="searchRow.matchCase" data-action="matchCase" data-kind="toggle" data-lit="matchCase" title="Match case">Aa</button>
       </div>
       <div class="pane-body">
         <div class="col-hdr" id="cols-left"></div>
         <div class="list" id="list-left"></div>
         <div class="term-host" id="term-left"></div>
-        <div class="pane-overlay" id="overlay-left" hidden>
+        <div class="pane-overlay" id="overlay-left" data-where="overlay" hidden>
           <div class="overlay-card">
             <div class="overlay-spinner"></div>
             <div class="overlay-text" id="overlay-text-left">Searching…</div>
-            <button type="button" class="overlay-cancel" id="overlay-cancel-left">Cancel</button>
+            <button type="button" class="overlay-cancel" id="overlay-cancel-left" data-ui="overlay.cancel" data-action="cancelBusy">Cancel</button>
           </div>
         </div>
       </div>
-      <div class="quick-viewer" id="quick-viewer-left" hidden>
+      <div class="quick-viewer" id="quick-viewer-left" data-where="quickViewer" hidden>
         <div class="qv-header">
           <span class="qv-title" id="qv-title-left">—</span>
           <span class="qv-meta" id="qv-meta-left"></span>
-          <button type="button" class="qv-close" id="qv-close-left" title="Close (Ctrl+Q)"><svg class="glyph"><use href="#icon-close"/></svg></button>
+          <button type="button" class="qv-close" id="qv-close-left" data-ui="quickViewer.close" data-action="quickView" title="Close (Ctrl+Q)"><svg class="glyph"><use href="#icon-close"/></svg></button>
         </div>
         <div class="qv-body" id="qv-body-left"></div>
       </div>
     </section>
     <section class="pane" data-pane="right">
-      <div class="tab-row">
+      <div class="tab-row" data-where="tabRow">
         <div class="tabs" id="tabs-right"></div>
-        <div class="new-tab-btn" id="tabs-overflow-right" title="All tabs"><svg class="glyph"><use href="#icon-list"/></svg></div>
-        <div class="new-tab-btn" id="new-tab-right" title="New Tab"><svg class="glyph"><use href="#icon-tab-new"/></svg></div>
-        <div class="bookmarks-btn" id="connections-right" title="Connections Manager"><svg class="glyph"><use href="#icon-globe"/></svg></div>
-        <div class="bookmarks-btn" id="bookmarks-right" title="Bookmarks"><svg class="glyph"><use href="#icon-bookmarks"/></svg></div>
+        <div class="new-tab-btn" id="tabs-overflow-right" data-ui="tabRow.allTabs" data-action="allTabs" data-shows="overflow" title="All tabs"><svg class="glyph"><use href="#icon-list"/></svg></div>
+        <div class="new-tab-btn" id="new-tab-right" data-ui="tabRow.newTab" data-action="newTab" data-right-menu="newTab" title="New Tab"><svg class="glyph"><use href="#icon-tab-new"/></svg></div>
+        <div class="bookmarks-btn" id="connections-right" data-ui="tabRow.connections" data-action="connections" data-menu="connections" title="Connections Manager"><svg class="glyph"><use href="#icon-globe"/></svg></div>
+        <div class="bookmarks-btn" id="bookmarks-right" data-ui="tabRow.bookmarks" data-action="bookmarks" data-menu="bookmarks" title="Bookmarks"><svg class="glyph"><use href="#icon-bookmarks"/></svg></div>
       </div>
-      <div class="path-row" id="path-row-right">
-        <div class="pane-header" id="hdr-right">—</div>
-        <button type="button" class="nav" id="nav-back-right"    title="Back (Alt+Left)"><svg class="glyph"><use href="#icon-arrow-left"/></svg></button>
-        <button type="button" class="nav" id="nav-forward-right" title="Forward (Alt+Right)"><svg class="glyph"><use href="#icon-arrow-right"/></svg></button>
-        <button type="button" class="nav" id="nav-up-right"      title="Up (Alt+Up)"><svg class="glyph"><use href="#icon-arrow-up"/></svg></button>
-        <button type="button" class="nav" id="nav-refresh-right" title="Refresh"><svg class="glyph"><use href="#icon-refresh"/></svg></button>
+      <div class="path-row" id="path-row-right" data-where="pathRow">
+        <div class="pane-header" id="hdr-right" data-ui="pathRow.path" data-kind="mark" data-right-menu="path" data-title="the folder's path">—</div>
+        <button type="button" class="nav" id="nav-back-right" data-ui="pathRow.back" data-action="back" data-dimmed="noBack" data-right-menu="history" title="Back (Alt+Left)"><svg class="glyph"><use href="#icon-arrow-left"/></svg></button>
+        <button type="button" class="nav" id="nav-forward-right" data-ui="pathRow.forward" data-action="forward" data-dimmed="noForward" data-right-menu="history" title="Forward (Alt+Right)"><svg class="glyph"><use href="#icon-arrow-right"/></svg></button>
+        <button type="button" class="nav" id="nav-up-right" data-ui="pathRow.up" data-action="up" data-dimmed="atRoot" title="Up (Alt+Up)"><svg class="glyph"><use href="#icon-arrow-up"/></svg></button>
+        <button type="button" class="nav" id="nav-refresh-right" data-ui="pathRow.refresh" data-action="refresh" title="Refresh"><svg class="glyph"><use href="#icon-refresh"/></svg></button>
       </div>
-      <div class="pane-toolbar" id="toolbar-right"></div>
-      <div class="filter-row" id="filter-row-right" hidden>
-        <input class="filter-input" id="filter-right" placeholder="filter by name…">
-        <button type="button" class="tool" id="filter-clear-right" title="Clear filter"><svg class="glyph"><use href="#icon-close"/></svg></button>
+      <div class="pane-toolbar" id="toolbar-right" data-where="toolbar"></div>
+      <div class="filter-row" id="filter-row-right" data-where="filterRow" data-shows="filterOpen" hidden>
+        <input class="filter-input" id="filter-right" data-ui="filterRow.text" placeholder="filter by name…">
+        <button type="button" class="tool" id="filter-clear-right" data-ui="filterRow.clear" data-action="clearFilter" title="Clear filter"><svg class="glyph"><use href="#icon-close"/></svg></button>
       </div>
-      <div class="search-row" id="search-row-right" hidden>
-        <input id="search-right" placeholder="exact name — use * or ? to widen · Enter to apply">
-        <button type="button" class="tool" id="search-go-right" title="Apply search (Enter)"><svg class="glyph"><use href="#icon-search"/></svg></button>
-        <button type="button" class="tool" id="search-case-right" title="Match case">Aa</button>
+      <div class="search-row" id="search-row-right" data-where="searchRow" data-shows="searchOpen" hidden>
+        <input id="search-right" data-ui="searchRow.text" placeholder="exact name — use * or ? to widen · Enter to apply">
+        <button type="button" class="tool" id="search-go-right" data-ui="searchRow.go" data-action="applySearch" title="Apply search (Enter)"><svg class="glyph"><use href="#icon-search"/></svg></button>
+        <button type="button" class="tool" id="search-case-right" data-ui="searchRow.matchCase" data-action="matchCase" data-kind="toggle" data-lit="matchCase" title="Match case">Aa</button>
       </div>
       <div class="pane-body">
         <div class="col-hdr" id="cols-right"></div>
         <div class="list" id="list-right"></div>
         <div class="term-host" id="term-right"></div>
-        <div class="pane-overlay" id="overlay-right" hidden>
+        <div class="pane-overlay" id="overlay-right" data-where="overlay" hidden>
           <div class="overlay-card">
             <div class="overlay-spinner"></div>
             <div class="overlay-text" id="overlay-text-right">Searching…</div>
-            <button type="button" class="overlay-cancel" id="overlay-cancel-right">Cancel</button>
+            <button type="button" class="overlay-cancel" id="overlay-cancel-right" data-ui="overlay.cancel" data-action="cancelBusy">Cancel</button>
           </div>
         </div>
       </div>
-      <div class="quick-viewer" id="quick-viewer-right" hidden>
+      <div class="quick-viewer" id="quick-viewer-right" data-where="quickViewer" hidden>
         <div class="qv-header">
           <span class="qv-title" id="qv-title-right">—</span>
           <span class="qv-meta" id="qv-meta-right"></span>
-          <button type="button" class="qv-close" id="qv-close-right" title="Close (Ctrl+Q)"><svg class="glyph"><use href="#icon-close"/></svg></button>
+          <button type="button" class="qv-close" id="qv-close-right" data-ui="quickViewer.close" data-action="quickView" title="Close (Ctrl+Q)"><svg class="glyph"><use href="#icon-close"/></svg></button>
         </div>
         <div class="qv-body" id="qv-body-right"></div>
       </div>
@@ -852,36 +852,36 @@
   </footer>
   <div id="ctx-menu"></div>
   <div id="ctx-submenu"></div>
-  <dialog id="info-dialog">
-    <div class="dlg-header"><span>Info</span><button type="button" class="dlg-x" aria-label="Close"><svg class="glyph"><use href="#icon-close"/></svg></button></div>
+  <dialog id="info-dialog" data-ui="info">
+    <div class="dlg-header"><span>Info</span><button type="button" class="dlg-x" data-ui="info.x" data-action="close" aria-label="Close"><svg class="glyph"><use href="#icon-close"/></svg></button></div>
     <div class="dlg-body"><pre id="info-body" style="margin:0;font:inherit;font-size:12px;max-width:560px;white-space:pre-wrap;word-break:break-all"></pre></div>
     <div class="dlg-footer">
-      <button type="button" id="info-close" class="primary">OK</button>
+      <button type="button" id="info-close" data-ui="info.ok" data-action="ok" class="primary">OK</button>
     </div>
   </dialog>
-  <dialog id="confirm-dialog">
-    <div class="dlg-header"><span>Confirm</span><button type="button" class="dlg-x" aria-label="Close"><svg class="glyph"><use href="#icon-close"/></svg></button></div>
+  <dialog id="confirm-dialog" data-ui="confirm">
+    <div class="dlg-header"><span>Confirm</span><button type="button" class="dlg-x" data-ui="confirm.x" data-action="close" aria-label="Close"><svg class="glyph"><use href="#icon-close"/></svg></button></div>
     <div class="dlg-body"><pre id="confirm-body" style="margin:0;font:inherit;font-size:12px;max-width:560px;white-space:pre-wrap;word-break:break-all"></pre></div>
     <div class="dlg-footer">
-      <button type="button" id="confirm-ok" class="primary">OK</button>
-      <button type="button" id="confirm-cancel" class="cancel">Cancel</button>
+      <button type="button" id="confirm-ok" data-ui="confirm.ok" data-action="ok" class="primary">OK</button>
+      <button type="button" id="confirm-cancel" data-ui="confirm.cancel" data-action="cancel" class="cancel">Cancel</button>
     </div>
   </dialog>
-  <dialog id="input-dialog">
-    <div class="dlg-header"><span id="input-title">Input</span><button type="button" class="dlg-x" aria-label="Close"><svg class="glyph"><use href="#icon-close"/></svg></button></div>
+  <dialog id="input-dialog" data-ui="input">
+    <div class="dlg-header"><span id="input-title">Input</span><button type="button" class="dlg-x" data-ui="input.x" data-action="close" aria-label="Close"><svg class="glyph"><use href="#icon-close"/></svg></button></div>
     <form id="input-form">
       <div class="dlg-body" style="min-width:320px">
         <div id="input-message" hidden style="margin: 0 0 8px 0; font-size: 12px; opacity: 0.85; white-space: pre-wrap; word-break: break-word;"></div>
-        <input type="text" id="input-field" autocomplete="off" style="width:100%">
+        <input type="text" id="input-field" data-ui="input.text" autocomplete="off" style="width:100%">
       </div>
       <div class="dlg-footer">
-        <button type="submit" class="primary">OK</button>
-        <button type="button" id="input-cancel" class="cancel">Cancel</button>
+        <button type="submit" data-ui="input.ok" data-action="ok" class="primary">OK</button>
+        <button type="button" id="input-cancel" data-ui="input.cancel" data-action="cancel" class="cancel">Cancel</button>
       </div>
     </form>
   </dialog>
-  <dialog id="download-dialog">
-    <div class="dlg-header"><span>Download URL</span><button type="button" class="dlg-x" aria-label="Close"><svg class="glyph"><use href="#icon-close"/></svg></button></div>
+  <dialog id="download-dialog" data-ui="download">
+    <div class="dlg-header"><span>Download URL</span><button type="button" class="dlg-x" data-ui="download.x" data-action="close" aria-label="Close"><svg class="glyph"><use href="#icon-close"/></svg></button></div>
     <style>
       #download-dialog .dl-group { border:1px solid var(--border-subtle); border-radius:4px; padding:8px 10px; margin-bottom:8px; }
       #download-dialog .dl-group.disabled { opacity:0.55; }
@@ -907,11 +907,11 @@
       <div class="dl-group" data-scheme="ftp">
         <h4>FTP</h4>
         <div class="row">
-          <input type="text" class="dl-url" placeholder="ftp://host/path/file or ftp://host/dir for mirror"/>
-          <button type="button" class="primary go-btn" title="Download" aria-label="Download"><svg class="glyph"><use href="#icon-download"/></svg></button>
+          <input type="text" class="dl-url" data-ui="download.ftpUrl" data-dimmed="notHttp" placeholder="ftp://host/path/file or ftp://host/dir for mirror"/>
+          <button type="button" class="primary go-btn" data-ui="download.ftpGo" data-action="download" data-dimmed="notHttp" title="Download" aria-label="Download"><svg class="glyph"><use href="#icon-download"/></svg></button>
         </div>
         <div class="mirror-row">
-          <input type="checkbox" class="dl-mirror" id="dl-mirror-ftp"/>
+          <input type="checkbox" class="dl-mirror" id="dl-mirror-ftp" data-ui="download.ftpMirror" data-shows="alwaysHidden"/>
           <label for="dl-mirror-ftp">Mirror — recursively download everything under the URL</label>
         </div>
         <div class="excludes-row"></div>
@@ -920,11 +920,11 @@
       <div class="dl-group" data-scheme="http">
         <h4>HTTP(s)</h4>
         <div class="row">
-          <input type="text" class="dl-url" placeholder="https://host/path/file or https://host/dir/ for mirror"/>
-          <button type="button" class="primary go-btn" title="Download" aria-label="Download"><svg class="glyph"><use href="#icon-download"/></svg></button>
+          <input type="text" class="dl-url" data-ui="download.httpUrl" placeholder="https://host/path/file or https://host/dir/ for mirror"/>
+          <button type="button" class="primary go-btn" data-ui="download.httpGo" data-action="download" title="Download" aria-label="Download"><svg class="glyph"><use href="#icon-download"/></svg></button>
         </div>
         <div class="mirror-row">
-          <input type="checkbox" class="dl-mirror" id="dl-mirror-http"/>
+          <input type="checkbox" class="dl-mirror" id="dl-mirror-http" data-ui="download.httpMirror" data-shows="alwaysHidden"/>
           <label for="dl-mirror-http">Mirror — recursively download everything under the URL</label>
         </div>
         <div class="excludes-row"></div>
@@ -933,65 +933,65 @@
       <div id="download-status" style="margin-top:6px;font-size:11px;color:var(--err,#c33);min-height:14px"></div>
     </div>
   </dialog>
-  <dialog id="notes-dialog">
-    <div class="dlg-header"><span>Notes</span><button type="button" class="dlg-x" aria-label="Close"><svg class="glyph"><use href="#icon-close"/></svg></button></div>
+  <dialog id="notes-dialog" data-ui="notes">
+    <div class="dlg-header"><span>Notes</span><button type="button" class="dlg-x" data-ui="notes.x" data-action="close" aria-label="Close"><svg class="glyph"><use href="#icon-close"/></svg></button></div>
     <div class="dlg-body" style="min-width:560px">
-      <textarea id="notes-text" spellcheck="false" placeholder="Paste / type notes here. Saved to the workspace state file." style="width:100%;height:60vh;min-height:240px;box-sizing:border-box;font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:12px;resize:vertical;background:var(--input-bg);color:var(--fg);border:1px solid var(--border);border-radius:4px;padding:8px"></textarea>
+      <textarea id="notes-text" data-ui="notes.text" spellcheck="false" placeholder="Paste / type notes here. Saved to the workspace state file." style="width:100%;height:60vh;min-height:240px;box-sizing:border-box;font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:12px;resize:vertical;background:var(--input-bg);color:var(--fg);border:1px solid var(--border);border-radius:4px;padding:8px"></textarea>
       <div id="notes-status" style="margin-top:6px;font-size:11px;opacity:0.7;min-height:14px"></div>
     </div>
     <div class="dlg-footer">
-      <button type="button" id="notes-close" class="primary">Close</button>
+      <button type="button" id="notes-close" data-ui="notes.close" data-action="close" class="primary">Close</button>
     </div>
   </dialog>
-  <dialog id="drop-op-dialog">
-    <div class="dlg-header"><span>Drop</span><button type="button" class="dlg-x" aria-label="Close"><svg class="glyph"><use href="#icon-close"/></svg></button></div>
+  <dialog id="drop-op-dialog" data-ui="drop">
+    <div class="dlg-header"><span>Drop</span><button type="button" class="dlg-x" data-ui="drop.x" data-action="close" aria-label="Close"><svg class="glyph"><use href="#icon-close"/></svg></button></div>
     <div class="dlg-body"><pre id="drop-op-body" style="margin:0;font:inherit;font-size:12px;max-width:560px;white-space:pre-wrap;word-break:break-all"></pre></div>
     <div class="dlg-footer">
-      <button type="button" id="drop-op-copy" class="primary">Copy</button>
-      <button type="button" id="drop-op-move">Move</button>
-      <button type="button" id="drop-op-queue-move">Move Q</button>
-      <button type="button" id="drop-op-queue-copy">Copy Q</button>
-      <button type="button" id="drop-op-cancel" class="cancel">Cancel</button>
+      <button type="button" id="drop-op-copy" data-ui="drop.copy" data-action="copy" class="primary">Copy</button>
+      <button type="button" id="drop-op-move" data-ui="drop.move" data-action="move">Move</button>
+      <button type="button" id="drop-op-queue-move" data-ui="drop.moveQueue" data-action="moveQueue">Move Q</button>
+      <button type="button" id="drop-op-queue-copy" data-ui="drop.copyQueue" data-action="copyQueue">Copy Q</button>
+      <button type="button" id="drop-op-cancel" data-ui="drop.cancel" data-action="cancel" class="cancel">Cancel</button>
     </div>
   </dialog>
-  <dialog id="settings-dialog">
-    <div class="dlg-header"><span>Settings</span><button type="button" class="dlg-x" aria-label="Close"><svg class="glyph"><use href="#icon-close"/></svg></button></div>
+  <dialog id="settings-dialog" data-ui="settings">
+    <div class="dlg-header"><span>Settings</span><button type="button" class="dlg-x" data-ui="settings.x" data-action="close" aria-label="Close"><svg class="glyph"><use href="#icon-close"/></svg></button></div>
     <div class="dlg-body">
       <div style="display:grid;grid-template-columns:auto 1fr;gap:8px 12px;align-items:center;min-width:380px">
         <label for="theme-select" style="color:var(--fg-dim);font-size:12px">Theme</label>
-        <select id="theme-select"><!-- the web's themes, from src/features/themes.ts --></select>
+        <select id="theme-select" data-ui="settings.theme"><!-- the web's themes, from src/features/themes.ts --></select>
         <label for="settings-viewer" style="color:var(--fg-dim);font-size:12px">Viewer (F3)</label>
         <div style="display:flex;gap:4px;align-items:center">
-          <select id="settings-viewer" style="flex:1 1 auto"></select>
-          <button type="button" id="settings-viewer-add" class="icon-btn" title="Add viewer"><svg class="glyph"><use href="#icon-file-new"/></svg></button>
-          <button type="button" id="settings-viewer-del" class="icon-btn" title="Remove selected viewer"><svg class="glyph"><use href="#icon-trash"/></svg></button>
+          <select id="settings-viewer" data-ui="settings.viewer" style="flex:1 1 auto"></select>
+          <button type="button" id="settings-viewer-add" data-ui="settings.viewerAdd" data-action="addProgram" class="icon-btn" title="Add viewer"><svg class="glyph"><use href="#icon-file-new"/></svg></button>
+          <button type="button" id="settings-viewer-del" data-ui="settings.viewerRemove" data-action="removeProgram" class="icon-btn" title="Remove selected viewer"><svg class="glyph"><use href="#icon-trash"/></svg></button>
         </div>
         <label for="settings-editor" style="color:var(--fg-dim);font-size:12px">Editor (F4)</label>
         <div style="display:flex;gap:4px;align-items:center">
-          <select id="settings-editor" style="flex:1 1 auto"></select>
-          <button type="button" id="settings-editor-add" class="icon-btn" title="Add editor"><svg class="glyph"><use href="#icon-file-new"/></svg></button>
-          <button type="button" id="settings-editor-del" class="icon-btn" title="Remove selected editor"><svg class="glyph"><use href="#icon-trash"/></svg></button>
+          <select id="settings-editor" data-ui="settings.editor" style="flex:1 1 auto"></select>
+          <button type="button" id="settings-editor-add" data-ui="settings.editorAdd" data-action="addProgram" class="icon-btn" title="Add editor"><svg class="glyph"><use href="#icon-file-new"/></svg></button>
+          <button type="button" id="settings-editor-del" data-ui="settings.editorRemove" data-action="removeProgram" class="icon-btn" title="Remove selected editor"><svg class="glyph"><use href="#icon-trash"/></svg></button>
         </div>
         <label for="settings-terminal" style="color:var(--fg-dim);font-size:12px">Terminal</label>
         <div style="display:flex;gap:4px;align-items:center">
-          <select id="settings-terminal" style="flex:1 1 auto"></select>
-          <button type="button" id="settings-terminal-add" class="icon-btn" title="Add terminal"><svg class="glyph"><use href="#icon-file-new"/></svg></button>
-          <button type="button" id="settings-terminal-del" class="icon-btn" title="Remove selected terminal"><svg class="glyph"><use href="#icon-trash"/></svg></button>
+          <select id="settings-terminal" data-ui="settings.terminal" style="flex:1 1 auto"></select>
+          <button type="button" id="settings-terminal-add" data-ui="settings.terminalAdd" data-action="addProgram" class="icon-btn" title="Add terminal"><svg class="glyph"><use href="#icon-file-new"/></svg></button>
+          <button type="button" id="settings-terminal-del" data-ui="settings.terminalRemove" data-action="removeProgram" class="icon-btn" title="Remove selected terminal"><svg class="glyph"><use href="#icon-trash"/></svg></button>
         </div>
         <label for="settings-compare" style="color:var(--fg-dim);font-size:12px">Compare tool</label>
         <div style="display:flex;gap:4px;align-items:center">
-          <select id="settings-compare" style="flex:1 1 auto"></select>
-          <button type="button" id="settings-compare-add" class="icon-btn" title="Add compare tool"><svg class="glyph"><use href="#icon-file-new"/></svg></button>
-          <button type="button" id="settings-compare-del" class="icon-btn" title="Remove selected compare tool"><svg class="glyph"><use href="#icon-trash"/></svg></button>
+          <select id="settings-compare" data-ui="settings.compare" style="flex:1 1 auto"></select>
+          <button type="button" id="settings-compare-add" data-ui="settings.compareAdd" data-action="addProgram" class="icon-btn" title="Add compare tool"><svg class="glyph"><use href="#icon-file-new"/></svg></button>
+          <button type="button" id="settings-compare-del" data-ui="settings.compareRemove" data-action="removeProgram" class="icon-btn" title="Remove selected compare tool"><svg class="glyph"><use href="#icon-trash"/></svg></button>
         </div>
         <label for="settings-ssh-client" style="color:var(--fg-dim);font-size:12px">SSH client</label>
         <div style="display:flex;gap:4px;align-items:center">
-          <select id="settings-ssh-client" style="flex:1 1 auto"></select>
-          <button type="button" id="settings-ssh-client-add" class="icon-btn" title="Add SSH client"><svg class="glyph"><use href="#icon-file-new"/></svg></button>
-          <button type="button" id="settings-ssh-client-del" class="icon-btn" title="Remove selected SSH client"><svg class="glyph"><use href="#icon-trash"/></svg></button>
+          <select id="settings-ssh-client" data-ui="settings.sshClient" data-shows="alwaysHidden" style="flex:1 1 auto"></select>
+          <button type="button" id="settings-ssh-client-add" data-ui="settings.sshClientAdd" data-action="addProgram" data-shows="alwaysHidden" class="icon-btn" title="Add SSH client"><svg class="glyph"><use href="#icon-file-new"/></svg></button>
+          <button type="button" id="settings-ssh-client-del" data-ui="settings.sshClientRemove" data-action="removeProgram" data-shows="alwaysHidden" class="icon-btn" title="Remove selected SSH client"><svg class="glyph"><use href="#icon-trash"/></svg></button>
         </div>
         <div style="grid-column:2;justify-self:start;display:flex;align-items:center;gap:6px">
-          <input type="checkbox" id="settings-dblclick-open" style="margin:0;width:13px;height:13px;flex:0 0 auto">
+          <input type="checkbox" id="settings-dblclick-open" data-ui="settings.doubleClick" style="margin:0;width:13px;height:13px;flex:0 0 auto">
           <label for="settings-dblclick-open" style="font-size:12px;cursor:pointer">Double-click opens file with the OS default application</label>
         </div>
       </div>
@@ -999,75 +999,75 @@
         <div style="font-size:12px;color:var(--fg-dim);margin-bottom:6px">Copy-filter file types (comma-separated; extensions for file groups, folder names for "Coding folders" — no leading dot)</div>
         <div style="display:grid;grid-template-columns:auto 1fr auto;gap:6px 10px;align-items:center;font-size:12px">
           <label for="settings-ft-video"          style="color:var(--fg-dim)">Video</label>
-          <input type="text" id="settings-ft-video"          style="width:100%;box-sizing:border-box;background:var(--input-bg);color:var(--fg);border:1px solid var(--border-subtle);border-radius:3px;padding:4px 6px;font:inherit;font-size:12px;outline:none">
-          <button type="button" id="settings-ft-video-reset"          class="icon-btn" title="Reset Video to defaults"><svg class="glyph"><use href="#icon-refresh"/></svg></button>
+          <input type="text" id="settings-ft-video" data-ui="settings.types.video" style="width:100%;box-sizing:border-box;background:var(--input-bg);color:var(--fg);border:1px solid var(--border-subtle);border-radius:3px;padding:4px 6px;font:inherit;font-size:12px;outline:none">
+          <button type="button" id="settings-ft-video-reset" data-ui="settings.types.videoReset" data-action="resetGroup" class="icon-btn" title="Reset Video to defaults"><svg class="glyph"><use href="#icon-refresh"/></svg></button>
           <label for="settings-ft-audio"          style="color:var(--fg-dim)">Audio</label>
-          <input type="text" id="settings-ft-audio"          style="width:100%;box-sizing:border-box;background:var(--input-bg);color:var(--fg);border:1px solid var(--border-subtle);border-radius:3px;padding:4px 6px;font:inherit;font-size:12px;outline:none">
-          <button type="button" id="settings-ft-audio-reset"          class="icon-btn" title="Reset Audio to defaults"><svg class="glyph"><use href="#icon-refresh"/></svg></button>
+          <input type="text" id="settings-ft-audio" data-ui="settings.types.audio" style="width:100%;box-sizing:border-box;background:var(--input-bg);color:var(--fg);border:1px solid var(--border-subtle);border-radius:3px;padding:4px 6px;font:inherit;font-size:12px;outline:none">
+          <button type="button" id="settings-ft-audio-reset" data-ui="settings.types.audioReset" data-action="resetGroup" class="icon-btn" title="Reset Audio to defaults"><svg class="glyph"><use href="#icon-refresh"/></svg></button>
           <label for="settings-ft-pictures"       style="color:var(--fg-dim)">Pictures</label>
-          <input type="text" id="settings-ft-pictures"       style="width:100%;box-sizing:border-box;background:var(--input-bg);color:var(--fg);border:1px solid var(--border-subtle);border-radius:3px;padding:4px 6px;font:inherit;font-size:12px;outline:none">
-          <button type="button" id="settings-ft-pictures-reset"       class="icon-btn" title="Reset Pictures to defaults"><svg class="glyph"><use href="#icon-refresh"/></svg></button>
+          <input type="text" id="settings-ft-pictures" data-ui="settings.types.pictures" style="width:100%;box-sizing:border-box;background:var(--input-bg);color:var(--fg);border:1px solid var(--border-subtle);border-radius:3px;padding:4px 6px;font:inherit;font-size:12px;outline:none">
+          <button type="button" id="settings-ft-pictures-reset" data-ui="settings.types.picturesReset" data-action="resetGroup" class="icon-btn" title="Reset Pictures to defaults"><svg class="glyph"><use href="#icon-refresh"/></svg></button>
           <label for="settings-ft-documents"      style="color:var(--fg-dim)">Documents</label>
-          <input type="text" id="settings-ft-documents"      style="width:100%;box-sizing:border-box;background:var(--input-bg);color:var(--fg);border:1px solid var(--border-subtle);border-radius:3px;padding:4px 6px;font:inherit;font-size:12px;outline:none">
-          <button type="button" id="settings-ft-documents-reset"      class="icon-btn" title="Reset Documents to defaults"><svg class="glyph"><use href="#icon-refresh"/></svg></button>
+          <input type="text" id="settings-ft-documents" data-ui="settings.types.documents" style="width:100%;box-sizing:border-box;background:var(--input-bg);color:var(--fg);border:1px solid var(--border-subtle);border-radius:3px;padding:4px 6px;font:inherit;font-size:12px;outline:none">
+          <button type="button" id="settings-ft-documents-reset" data-ui="settings.types.documentsReset" data-action="resetGroup" class="icon-btn" title="Reset Documents to defaults"><svg class="glyph"><use href="#icon-refresh"/></svg></button>
           <label for="settings-ft-disk_images"    style="color:var(--fg-dim)">Disk images</label>
-          <input type="text" id="settings-ft-disk_images"    style="width:100%;box-sizing:border-box;background:var(--input-bg);color:var(--fg);border:1px solid var(--border-subtle);border-radius:3px;padding:4px 6px;font:inherit;font-size:12px;outline:none">
-          <button type="button" id="settings-ft-disk_images-reset"    class="icon-btn" title="Reset Disk images to defaults"><svg class="glyph"><use href="#icon-refresh"/></svg></button>
+          <input type="text" id="settings-ft-disk_images" data-ui="settings.types.diskImages" style="width:100%;box-sizing:border-box;background:var(--input-bg);color:var(--fg);border:1px solid var(--border-subtle);border-radius:3px;padding:4px 6px;font:inherit;font-size:12px;outline:none">
+          <button type="button" id="settings-ft-disk_images-reset" data-ui="settings.types.diskImagesReset" data-action="resetGroup" class="icon-btn" title="Reset Disk images to defaults"><svg class="glyph"><use href="#icon-refresh"/></svg></button>
           <label for="settings-ft-archives"       style="color:var(--fg-dim)">Archives</label>
-          <input type="text" id="settings-ft-archives"       style="width:100%;box-sizing:border-box;background:var(--input-bg);color:var(--fg);border:1px solid var(--border-subtle);border-radius:3px;padding:4px 6px;font:inherit;font-size:12px;outline:none">
-          <button type="button" id="settings-ft-archives-reset"       class="icon-btn" title="Reset Archives to defaults"><svg class="glyph"><use href="#icon-refresh"/></svg></button>
+          <input type="text" id="settings-ft-archives" data-ui="settings.types.archives" style="width:100%;box-sizing:border-box;background:var(--input-bg);color:var(--fg);border:1px solid var(--border-subtle);border-radius:3px;padding:4px 6px;font:inherit;font-size:12px;outline:none">
+          <button type="button" id="settings-ft-archives-reset" data-ui="settings.types.archivesReset" data-action="resetGroup" class="icon-btn" title="Reset Archives to defaults"><svg class="glyph"><use href="#icon-refresh"/></svg></button>
           <label for="settings-ft-coding"         style="color:var(--fg-dim)">Coding</label>
-          <input type="text" id="settings-ft-coding"         style="width:100%;box-sizing:border-box;background:var(--input-bg);color:var(--fg);border:1px solid var(--border-subtle);border-radius:3px;padding:4px 6px;font:inherit;font-size:12px;outline:none">
-          <button type="button" id="settings-ft-coding-reset"         class="icon-btn" title="Reset Coding to defaults"><svg class="glyph"><use href="#icon-refresh"/></svg></button>
+          <input type="text" id="settings-ft-coding" data-ui="settings.types.coding" style="width:100%;box-sizing:border-box;background:var(--input-bg);color:var(--fg);border:1px solid var(--border-subtle);border-radius:3px;padding:4px 6px;font:inherit;font-size:12px;outline:none">
+          <button type="button" id="settings-ft-coding-reset" data-ui="settings.types.codingReset" data-action="resetGroup" class="icon-btn" title="Reset Coding to defaults"><svg class="glyph"><use href="#icon-refresh"/></svg></button>
           <label for="settings-ft-coding_folders" style="color:var(--fg-dim)">Coding folders</label>
-          <input type="text" id="settings-ft-coding_folders" style="width:100%;box-sizing:border-box;background:var(--input-bg);color:var(--fg);border:1px solid var(--border-subtle);border-radius:3px;padding:4px 6px;font:inherit;font-size:12px;outline:none">
-          <button type="button" id="settings-ft-coding_folders-reset" class="icon-btn" title="Reset Coding folders to defaults"><svg class="glyph"><use href="#icon-refresh"/></svg></button>
+          <input type="text" id="settings-ft-coding_folders" data-ui="settings.types.codingFolders" style="width:100%;box-sizing:border-box;background:var(--input-bg);color:var(--fg);border:1px solid var(--border-subtle);border-radius:3px;padding:4px 6px;font:inherit;font-size:12px;outline:none">
+          <button type="button" id="settings-ft-coding_folders-reset" data-ui="settings.types.codingFoldersReset" data-action="resetGroup" class="icon-btn" title="Reset Coding folders to defaults"><svg class="glyph"><use href="#icon-refresh"/></svg></button>
         </div>
-        <div id="settings-ft-custom-rows" style="display:grid;grid-template-columns:auto 1fr auto;gap:6px 10px;align-items:center;font-size:12px;margin-top:6px"></div>
+        <div id="settings-ft-custom-rows" data-ui="settings.customGroups" data-kind="list" style="display:grid;grid-template-columns:auto 1fr auto;gap:6px 10px;align-items:center;font-size:12px;margin-top:6px"></div>
         <div style="margin-top:8px;display:flex;align-items:center;gap:6px">
-          <button type="button" id="settings-ft-add" class="icon-btn" title="Add custom group"><svg class="glyph"><use href="#icon-file-new"/></svg></button>
+          <button type="button" id="settings-ft-add" data-ui="settings.addGroup" data-action="addGroup" class="icon-btn" title="Add custom group"><svg class="glyph"><use href="#icon-file-new"/></svg></button>
           <span style="font-size:11px;color:var(--fg-dim)">Add custom group (extensions only — folder-name matching is in "Coding folders")</span>
         </div>
       </div>
       <div id="settings-plugins-section" style="margin-top:14px;border-top:1px solid var(--border-subtle);padding-top:10px">
         <div style="font-size:12px;color:var(--fg-dim);margin-bottom:6px">Plugins</div>
-        <div id="settings-plugins-list" style="display:flex;flex-direction:column;gap:6px;font-size:12px">
+        <div id="settings-plugins-list" data-ui="settings.plugins" data-kind="list" style="display:flex;flex-direction:column;gap:6px;font-size:12px">
           <div style="opacity:0.7">Loading…</div>
         </div>
       </div>
     </div>
     <div class="dlg-footer">
-      <span style="font-size:12px;color:var(--fg-dim)">powered by <a href="https://web9dot0.net" target="_blank" rel="noopener" style="color:var(--fg-dim);text-decoration:underline">Web 9.0</a></span>
-      <button type="button" id="settings-close" class="primary">Close</button>
+      <span style="font-size:12px;color:var(--fg-dim)">powered by <a href="https://web9dot0.net" data-ui="settings.web90" data-action="openLink" target="_blank" rel="noopener" style="color:var(--fg-dim);text-decoration:underline">Web 9.0</a></span>
+      <button type="button" id="settings-close" data-ui="settings.close" data-action="close" class="primary">Close</button>
     </div>
   </dialog>
-  <dialog id="plugin-config-dialog">
+  <dialog id="plugin-config-dialog" data-ui="connectionEditor">
     <div class="dlg-header">
       <span id="pcd-title">Edit connections</span>
-      <button type="button" class="dlg-x" aria-label="Close"><svg class="glyph"><use href="#icon-close"/></svg></button>
+      <button type="button" class="dlg-x" data-ui="connectionEditor.x" data-action="close" aria-label="Close"><svg class="glyph"><use href="#icon-close"/></svg></button>
     </div>
     <div class="dlg-body pcd-body">
       <div class="pcd-path-row">
         <span class="pcd-path" id="pcd-path"></span>
-        <button type="button" id="pcd-open-external" class="pcd-link" title="Open the file in your external editor">edit external</button>
+        <button type="button" id="pcd-open-external" data-ui="connectionEditor.openExternal" data-action="openExternal" data-shows="alwaysHidden" class="pcd-link" title="Open the file in your external editor">edit external</button>
       </div>
       <div class="pcd-error" id="pcd-error"></div>
       <div class="pcd-grid">
         <div class="pcd-list">
-          <div id="pcd-list-items"></div>
-          <button type="button" id="pcd-add" class="pcd-add">+ Add new</button>
+          <div id="pcd-list-items" data-ui="connectionEditor.entries" data-kind="list"></div>
+          <button type="button" id="pcd-add" data-ui="connectionEditor.add" data-action="addEntry" class="pcd-add">+ Add new</button>
         </div>
-        <div class="pcd-form" id="pcd-form">
+        <div class="pcd-form" id="pcd-form" data-ui="connectionEditor.form" data-kind="sourceForm">
           <div class="pcd-form-empty">Select an entry on the left, or click <b>+ Add new</b>.</div>
         </div>
       </div>
     </div>
     <div class="dlg-footer">
-      <button type="button" id="pcd-cancel" class="cancel">Cancel</button>
-      <button type="button" id="pcd-save"   class="primary">Save</button>
+      <button type="button" id="pcd-cancel" data-ui="connectionEditor.cancel" data-action="cancel" class="cancel">Cancel</button>
+      <button type="button" id="pcd-save" data-ui="connectionEditor.save" data-action="save"   class="primary">Save</button>
     </div>
   </dialog>
-  <dialog id="upload-dialog">
+  <dialog id="upload-dialog" data-ui="upload">
     <div class="dlg-header"><span>Uploading</span></div>
     <div class="dlg-body" style="min-width:360px">
       <div style="display:flex;align-items:center;gap:10px">
@@ -1077,37 +1077,37 @@
       <ul id="upload-dialog-files" class="upload-files"></ul>
     </div>
   </dialog>
-  <dialog id="overwrite-dialog">
-    <div class="dlg-header"><span>Overwrite?</span><button type="button" class="dlg-x" aria-label="Close"><svg class="glyph"><use href="#icon-close"/></svg></button></div>
+  <dialog id="overwrite-dialog" data-ui="overwrite">
+    <div class="dlg-header"><span>Overwrite?</span><button type="button" class="dlg-x" data-ui="overwrite.x" data-action="close" aria-label="Close"><svg class="glyph"><use href="#icon-close"/></svg></button></div>
     <div class="dlg-body">
       <pre id="overwrite-body" style="margin:0;font:inherit;font-size:12px;max-width:560px;white-space:pre-wrap;word-break:break-all"></pre>
       <div id="overwrite-rename-row" style="margin-top:10px;display:none">
         <label style="font-size:11px;color:var(--fg-dim);display:block;margin-bottom:4px">Rename to</label>
-        <input type="text" id="overwrite-rename-input" autocomplete="off">
+        <input type="text" id="overwrite-rename-input" data-ui="overwrite.renameTo" data-shows="renaming" autocomplete="off">
       </div>
     </div>
     <div class="dlg-footer">
-      <button type="button" id="overwrite-overwrite" class="primary">Overwrite</button>
-      <button type="button" id="overwrite-overwrite-all">Overwrite all</button>
-      <button type="button" id="overwrite-rename">Rename…</button>
-      <button type="button" id="overwrite-skip">Skip</button>
-      <button type="button" id="overwrite-skip-all">Skip all</button>
-      <button type="button" id="overwrite-cancel" class="cancel">Cancel</button>
+      <button type="button" id="overwrite-overwrite" data-ui="overwrite.overwrite" data-action="overwrite" class="primary">Overwrite</button>
+      <button type="button" id="overwrite-overwrite-all" data-ui="overwrite.overwriteAll" data-action="overwriteAll">Overwrite all</button>
+      <button type="button" id="overwrite-rename" data-ui="overwrite.rename" data-action="rename">Rename…</button>
+      <button type="button" id="overwrite-skip" data-ui="overwrite.skip" data-action="skip">Skip</button>
+      <button type="button" id="overwrite-skip-all" data-ui="overwrite.skipAll" data-action="skipAll">Skip all</button>
+      <button type="button" id="overwrite-cancel" data-ui="overwrite.cancel" data-action="cancel" class="cancel">Cancel</button>
     </div>
   </dialog>
-  <dialog id="op-confirm-dialog">
-    <div class="dlg-header"><span>Confirm</span><button type="button" class="dlg-x" aria-label="Close"><svg class="glyph"><use href="#icon-close"/></svg></button></div>
+  <dialog id="op-confirm-dialog" data-ui="opConfirm">
+    <div class="dlg-header"><span>Confirm</span><button type="button" class="dlg-x" data-ui="opConfirm.x" data-action="close" aria-label="Close"><svg class="glyph"><use href="#icon-close"/></svg></button></div>
     <div class="dlg-body" style="min-width:480px">
       <pre id="op-confirm-body" style="margin:0;font:inherit;font-size:12px;max-width:560px;white-space:pre-wrap;word-break:break-all"></pre>
-      <div id="op-confirm-filter"></div>
+      <div id="op-confirm-filter" data-ui="opConfirm.excludes" data-kind="excludes"></div>
     </div>
     <div class="dlg-footer">
-      <button type="button" id="op-confirm-do" class="primary">OK</button>
-      <button type="button" id="op-confirm-queue">Queue</button>
-      <button type="button" id="op-confirm-cancel" class="cancel">Cancel</button>
+      <button type="button" id="op-confirm-do" data-ui="opConfirm.ok" data-action="ok" class="primary">OK</button>
+      <button type="button" id="op-confirm-queue" data-ui="opConfirm.queue" data-action="queue">Queue</button>
+      <button type="button" id="op-confirm-cancel" data-ui="opConfirm.cancel" data-action="cancel" class="cancel">Cancel</button>
     </div>
   </dialog>
-  <dialog id="op-progress-dialog">
+  <dialog id="op-progress-dialog" data-ui="opProgress">
     <div class="dlg-header"><span id="op-progress-title">Copying…</span></div>
     <div class="dlg-body" style="min-width:520px">
       <div id="op-progress-file" style="font:inherit;font-size:12px;font-family:monospace;color:var(--fg-dim);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;margin-bottom:4px">&nbsp;</div>
@@ -1128,14 +1128,14 @@
       <pre id="op-progress-messages" style="margin:6px 0 0 0;padding:0;font:inherit;font-size:11px;color:var(--fg-dim);max-height:120px;overflow-y:auto;white-space:pre-wrap;word-break:break-all"></pre>
     </div>
     <div class="dlg-footer">
-      <button type="button" id="op-progress-cancel" class="cancel">Cancel</button>
-      <button type="button" id="op-progress-background" class="primary">Q</button>
+      <button type="button" id="op-progress-cancel" data-ui="opProgress.cancel" data-action="cancel" class="cancel">Cancel</button>
+      <button type="button" id="op-progress-background" data-ui="opProgress.background" data-action="background" class="primary">Q</button>
     </div>
   </dialog>
-  <dialog id="ops-queue-dialog">
+  <dialog id="ops-queue-dialog" data-ui="opsQueue">
     <div class="dlg-header">
       <span>Ops Q</span>
-      <button type="button" class="dlg-x" aria-label="Close"><svg class="glyph"><use href="#icon-close"/></svg></button>
+      <button type="button" class="dlg-x" data-ui="opsQueue.x" data-action="close" aria-label="Close"><svg class="glyph"><use href="#icon-close"/></svg></button>
     </div>
     <style>
       /* Run All sits on the right edge — Sync Jobs lives in the
@@ -1143,17 +1143,17 @@
          footer. */
       #ops-queue-dialog .dlg-footer #ops-queue-run-all { margin-left: auto; }
     </style>
-    <div class="dlg-body"><div id="ops-queue-body" style="min-width:420px;max-height:50vh;overflow:auto"></div></div>
+    <div class="dlg-body"><div id="ops-queue-body" data-ui="opsQueue.jobs" data-kind="list" style="min-width:420px;max-height:50vh;overflow:auto"></div></div>
     <div class="dlg-footer">
-      <button type="button" id="ops-queue-run-all" title="Run all queued (Alt+R)" style="min-width:72px"><svg class="glyph"><use href="#icon-play"/></svg> <span><u>R</u>un All</span></button>
+      <button type="button" id="ops-queue-run-all" data-ui="opsQueue.runAll" data-action="runAll" data-dimmed="nothingQueued" title="Run all queued (Alt+R)" style="min-width:72px"><svg class="glyph"><use href="#icon-play"/></svg> <span><u>R</u>un All</span></button>
     </div>
   </dialog>
-  <dialog id="help-dialog">
+  <dialog id="help-dialog" data-ui="help">
     <div class="dlg-header">
       <span>Help</span>
       <div style="display:flex;align-items:center;gap:8px;margin-left:auto">
-        <a href="https://codemodify.github.io/commander" target="_blank" rel="noopener" style="font-size:12px;color:var(--fg-dim);text-decoration:underline">codemodify.github.io/commander</a>
-        <button type="button" class="dlg-x" aria-label="Close"><svg class="glyph"><use href="#icon-close"/></svg></button>
+        <a href="https://codemodify.github.io/commander" data-ui="help.site" data-action="openLink" target="_blank" rel="noopener" style="font-size:12px;color:var(--fg-dim);text-decoration:underline">codemodify.github.io/commander</a>
+        <button type="button" class="dlg-x" data-ui="help.x" data-action="close" aria-label="Close"><svg class="glyph"><use href="#icon-close"/></svg></button>
       </div>
     </div>
     <style>
@@ -1167,22 +1167,22 @@
       #help-dialog kbd { display: inline-block; padding: 1px 5px; border: 1px solid var(--border-subtle); border-radius: 3px; background: var(--input-bg); font-family: ui-monospace, Menlo, monospace; font-size: 11px; color: var(--fg); }
     </style>
     <div class="dlg-body">
-      <table id="help-shortcuts-table"></table>
+      <table id="help-shortcuts-table" data-ui="help.keys" data-kind="keymap"></table>
     </div>
     <div class="dlg-footer">
-      <span style="font-size:12px;color:var(--fg-dim)">powered by <a href="https://web9dot0.net" target="_blank" rel="noopener" style="color:var(--fg-dim);text-decoration:underline">Web 9.0</a></span>
+      <span style="font-size:12px;color:var(--fg-dim)">powered by <a href="https://web9dot0.net" data-ui="help.web90" data-action="openLink" target="_blank" rel="noopener" style="color:var(--fg-dim);text-decoration:underline">Web 9.0</a></span>
     </div>
   </dialog>
-  <dialog id="props-dialog">
-    <div class="dlg-header"><span>Properties</span><button type="button" class="dlg-x" aria-label="Close"><svg class="glyph"><use href="#icon-close"/></svg></button></div>
+  <dialog id="props-dialog" data-ui="properties">
+    <div class="dlg-header"><span>Properties</span><button type="button" class="dlg-x" data-ui="properties.x" data-action="close" aria-label="Close"><svg class="glyph"><use href="#icon-close"/></svg></button></div>
     <div class="dlg-body"><pre id="props-body" style="margin:0;font:inherit;font-size:12px;max-width:560px;white-space:pre-wrap;word-break:break-all"></pre></div>
   </dialog>
   <!-- Folder-sync pairing dialog. Add (from right-click) or edit (from
        the manager). Two paths are display-only — the partner side is the
        other pane's cwd (locked at right-click time, like Copy to Other
        Pane). Direction radio + interval number drive the actual schedule. -->
-  <dialog id="sync-pairing-dialog">
-    <div class="dlg-header"><span id="sync-pairing-title">Sync Job</span><button type="button" class="dlg-x" aria-label="Close"><svg class="glyph"><use href="#icon-close"/></svg></button></div>
+  <dialog id="sync-pairing-dialog" data-ui="syncJob">
+    <div class="dlg-header"><span id="sync-pairing-title">Sync Job</span><button type="button" class="dlg-x" data-ui="syncJob.x" data-action="close" aria-label="Close"><svg class="glyph"><use href="#icon-close"/></svg></button></div>
     <style>
       #sync-pairing-dialog .row { display:flex; align-items:center; gap:8px; margin:6px 0; }
       #sync-pairing-dialog label.lbl { flex:0 0 110px; font-size:12px; color:var(--fg-dim); }
@@ -1210,23 +1210,23 @@
     </style>
     <form id="sync-pairing-form">
       <div class="dlg-body" style="min-width:520px">
-        <div class="row"><label class="lbl">Job name</label><input type="text" id="sync-pairing-name" autocomplete="off" placeholder="used for the log filename and the Ops Q tag"></div>
+        <div class="row"><label class="lbl">Job name</label><input type="text" id="sync-pairing-name" data-ui="syncJob.name" autocomplete="off" placeholder="used for the log filename and the Ops Q tag"></div>
         <div class="row"><label class="lbl">Source</label><div class="path-readonly" id="sync-pairing-source">—</div></div>
         <div class="row"><label class="lbl">Destination</label><div class="path-readonly" id="sync-pairing-dest">—</div></div>
-        <div class="row"><label class="lbl">Interval (min)</label><input type="number" id="sync-pairing-interval" min="0" max="1440" value="0" style="max-width:90px"><span style="font-size:11px;color:var(--fg-dim)">0 = manual only</span></div>
-        <div id="sync-pairing-filter"></div>
+        <div class="row"><label class="lbl">Interval (min)</label><input type="number" id="sync-pairing-interval" data-ui="syncJob.interval" min="0" max="1440" value="0" style="max-width:90px"><span style="font-size:11px;color:var(--fg-dim)">0 = manual only</span></div>
+        <div id="sync-pairing-filter" data-ui="syncJob.excludes" data-kind="excludes"></div>
       </div>
       <div class="dlg-footer">
-        <button type="submit" class="primary" id="sync-pairing-save" title="Save" style="display:inline-flex;align-items:center;gap:4px"><svg class="glyph"><use href="#icon-sync"/></svg> Save</button>
+        <button type="submit" class="primary" id="sync-pairing-save" data-ui="syncJob.save" data-action="save" title="Save" style="display:inline-flex;align-items:center;gap:4px"><svg class="glyph"><use href="#icon-sync"/></svg> Save</button>
       </div>
     </form>
   </dialog>
   <!-- Sync Pairings Manager. List on the left, form/details on the
        right. Modeled on the plugin-config dialog. -->
-  <dialog id="sync-pairings-dialog">
+  <dialog id="sync-pairings-dialog" data-ui="syncJobs">
     <div class="dlg-header">
       <span>Sync Jobs</span>
-      <button type="button" class="dlg-x" aria-label="Close"><svg class="glyph"><use href="#icon-close"/></svg></button>
+      <button type="button" class="dlg-x" data-ui="syncJobs.x" data-action="close" aria-label="Close"><svg class="glyph"><use href="#icon-close"/></svg></button>
     </div>
     <style>
       #sync-pairings-dialog .dlg-body { min-width:760px; }
@@ -1256,7 +1256,7 @@
       #sync-pairings-dialog .sp-status.failed { color:#d13838; }
     </style>
     <div class="dlg-body">
-      <div class="sp-records" id="sync-pairings-records"></div>
+      <div class="sp-records" id="sync-pairings-records" data-ui="syncJobs.jobs" data-kind="list"></div>
     </div>
   </dialog>
   <!-- Icon sprite placeholder. commander-wui serves /icons.sprite.svg whose

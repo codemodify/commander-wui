@@ -1,0 +1,15 @@
+{
+	"about": "Ctrl+Q shows the file at the cursor in the quick viewer, and hides it again",
+	"steps": [
+		{ "go": "docs/notes" },
+		{ "cursor": "todo.txt" },
+		{ "press": "Ctrl+Q" },
+		{ "expectViewer": true, "text": "second line" },
+		{ "press": "Ctrl+Q" },
+		{ "expectViewer": false },
+		{ "press": "Ctrl+Q" },
+		{ "expectViewer": true },
+		{ "click": "quickViewer.close" },
+		{ "expectViewer": false }
+	]
+}

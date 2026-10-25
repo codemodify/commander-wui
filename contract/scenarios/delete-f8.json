@@ -1,0 +1,16 @@
+{
+	"about": "F8 deletes the entry at the cursor after its dialog; Cancel keeps it",
+	"steps": [
+		{ "cursor": "hello.txt" },
+		{ "press": "F8" },
+		{ "expectDialog": "opConfirm" },
+		{ "click": "opConfirm.cancel" },
+		{ "expectNoDialog": "opConfirm" },
+		{ "expectFile": "hello.txt" },
+		{ "press": "F8" },
+		{ "expectDialog": "opConfirm" },
+		{ "click": "opConfirm.ok" },
+		{ "expectNoFile": "hello.txt" },
+		{ "expectNoRow": "hello.txt" }
+	]
+}

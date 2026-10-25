@@ -1,5 +1,6 @@
 // Small DOM helpers the features share.
 
+import { buttons, type ButtonDef, type ButtonID } from "../uitable.ts";
 /** byId returns an element index.html holds, or throws: the markup and the code go together. */
 export function byId<T extends HTMLElement = HTMLElement>(id: string): T {
 	const found = document.getElementById(id);
@@ -41,6 +42,14 @@ export function iconButton(icon: string, title: string, onClick: () => void, cla
 		event.stopPropagation();
 		onClick();
 	};
+	return button;
+}
+
+/** uiButton is iconButton for a button of uitable.ts: its icon and tooltip from there, its ID on it as data-ui. */
+export function uiButton(id: ButtonID, onClick: () => void, className = "icon-btn"): HTMLButtonElement {
+	const def: ButtonDef = buttons[id];
+	const button = iconButton(def.icon ?? "", def.title, onClick, className);
+	button.dataset.ui = id;
 	return button;
 }
 

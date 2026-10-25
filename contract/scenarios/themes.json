@@ -1,0 +1,14 @@
+{
+	"about": "Settings' theme picks the UI's own theme, kept in the workspace for its kind of renderer",
+	"steps": [
+		{ "expectTheme": "" },
+		{ "click": "header.settings" },
+		{ "expectDialog": "settings" },
+		{ "fill": "settings.theme", "text": { "web": "light" } },
+		{ "expectTheme": { "web": "light" } },
+		{ "fill": "settings.theme", "text": { "web": "high-contrast-dark" } },
+		{ "expectTheme": { "web": "high-contrast-dark" } },
+		{ "click": "settings.close" },
+		{ "expectNoDialog": "settings" }
+	]
+}
