@@ -28,6 +28,7 @@ Where its truth lives:
 | a dialog's `layout` | its markup in `web/index.html` (header, `.dlg-body`, `.dlg-footer`) and the page's CSS for the footer (`order`, `margin-left: auto`: `.cancel` then `.primary` on the right); `uitable.ts`'s `lists` (a list's row: its parts, its buttons' places), `prompts` (the words the code says in a dialog) and `within` (a form's button the code makes) |
 | `buttons` the code makes (toolbar, footer, tab ×, stash chips, menu-row buttons, Ops Q and Sync Jobs rows), the toolbar's and footer's order, `menus`, `conditions` | `web/src/uitable.ts`: the page builds those buttons and menus from it (their icons, words, order); each build site gives every ID a handler (`menuItems`'s `Does` type makes tsc fail on one left out) |
 | `settings` (keys, kinds, defaults), `themes` | `features/settings.ts` (`programs`), `features/filetypes.ts`, `features/themes.ts` |
+| the fields only another UI has in the page's dialogs (a window's own setting: the desktop's Title bar) | `uitable.ts`'s `otherFields`: the field (`uis`, `about`, `setting` the workspace setting it keeps: key, values, default) and its row in the dialog's layout after the field it follows, with `shows` its condition (`desktopWindow`) |
 
 Shape (version 1):
 
@@ -37,7 +38,9 @@ Shape (version 1):
   name; `iconWhen` {condition: icon}), `emoji`, `text`, `title`, `action`,
   `menu`, `rightMenu`, `shows`, `dimmed[]`, `lit`, `uis[]`.
 - `fields[]`: `id`, `where`, `kind` (text, number, checkbox, select,
-  textarea, excludes, list, sourceForm, keymap), `placeholder`, `shows`.
+  textarea, excludes, list, sourceForm, keymap), `placeholder`, `shows`,
+  `about`, `uis` (only these UIs), `setting` (the workspace setting
+  another UI's field keeps: `key`, `values`, `default`).
 - `menus[]`: `id`, `title`, `opens` (what opens it), `items[]` ("-" a
   separator; `id`, `label`, `key`, `path`, `icon`, `emoji`, `action`,
   `labelWhen`, `shows`, `dimmed[]`, `submenu`, `children[]`), `entries`

@@ -19,8 +19,8 @@ import { fileURLToPath } from "node:url";
 import { bindings, boundElsewhere, filesOnly, inTerminal, letterMenus, notInWeb, type LetterItem } from "../web/src/panes/keytable.ts";
 import { keymap } from "../web/src/features/header.ts";
 import {
-	buttons, conditions, dialogs as codeDialogs, lists, menus, prompts,
-	type BarItem, type ButtonDef, type DialogDef, type LayoutItem, type ListDef, type MenuDef, type MenuItemDef, type PromptDef,
+	buttons, conditions, dialogs as codeDialogs, lists, menus, otherFields, prompts,
+	type BarItem, type ButtonDef, type DialogDef, type LayoutItem, type ListDef, type MenuDef, type MenuItemDef, type OtherFieldDef, type PromptDef,
 } from "../web/src/uitable.ts";
 import { programs } from "../web/src/features/settings.ts";
 import { customGroupsKey, defaults as typeDefaults, doubleClickKey, groups, key as typeKey } from "../web/src/features/filetypes.ts";
@@ -142,6 +142,8 @@ export interface Field {
 	about?: string;
 	shows?: string;
 	dimmed?: string[];
+	uis?: string[];
+	setting?: { key: string; values: string[]; default: string };
 }
 
 export interface MenuItem {
@@ -609,6 +611,21 @@ export function generate(): Contract {
 	}
 	for (const id of Object.keys(prompts)) if (!dialogs.some((dialog) => id.startsWith(dialog.id + "."))) problems.push(`prompt ${id}: no dialog ${id.split(".")[0]}`);
 	for (const [id, def] of Object.entries(codeDialogs)) for (const field of def.fields) fields.push({ id: field.id, where: `dialog:${id}`, kind: field.kind, ...(field.about ? { about: field.about } : {}) });
+	// the fields only the other UIs have in the page's dialogs: in the
+	// dialog's fields and layout after the field they follow, marked by
+	// their condition so a UI without them reads the layout as the web's
+	for (const [id, def] of Object.entries(otherFields) as [string, OtherFieldDef][]) {
+		const dialog = dialogs.find((found) => found.id === def.dialog);
+		const at = dialog?.layout.items.findIndex((item) => (item as { field?: string }).field === def.after) ?? -1;
+		if (!dialog || at < 0) {
+			problems.push(`${id}: no field ${def.after} in a dialog ${def.dialog}`);
+			continue;
+		}
+		dialog.fields.splice(dialog.fields.indexOf(def.after) + 1, 0, id);
+		dialog.layout.items = [...dialog.layout.items];
+		dialog.layout.items.splice(at + 1, 0, { field: id, kind: def.kind, label: def.label, ...(def.hint ? { hint: def.hint } : {}), shows: def.shows });
+		fields.push({ id, where: `dialog:${def.dialog}`, kind: def.kind, about: def.about, shows: def.shows, uis: [...def.uis], setting: { ...def.setting, values: [...def.setting.values] } });
+	}
 	for (const button of all.values()) {
 		if (!button.where.startsWith("dialog:") || html.buttons.some((found) => found.id === button.id)) continue;
 		const dialog = dialogs.find((found) => `dialog:${found.id}` === button.where);

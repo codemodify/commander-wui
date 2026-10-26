@@ -73,6 +73,7 @@ export const conditions: Readonly<Record<string, string>> = {
 	hasLink: "the question carries a link to visit",
 	hasMessage: "the dialog is given a message (a line above the field, the daemon's words)",
 	notDelete: "the operation copies or moves (a delete has no Exclude filter)",
+	desktopWindow: "the UI is a desktop window: a part only the desktop has (otherFields), which the web and the terminal leave out",
 	hasExcludes: "the sync job excludes some files",
 	notOne: "more than one entry, or none, is chosen",
 	notOneFolder: "the entries chosen are not one folder",
@@ -649,6 +650,32 @@ export interface DialogDef {
 	readonly uis?: readonly ("web" | "desktop" | "terminal")[];
 	readonly layout?: { readonly items: readonly LayoutItem[]; readonly footer: readonly BarItem[] };
 }
+
+/** OtherFieldDef is a field only another UI has in a dialog the page holds: the dialog, the field it follows there (after), its row as the layout says it (kind, label, hint: the words after it), uis the only UIs that have it (the web not among them), shows the condition a UI without it reads the layout by (desktopWindow), about what it keeps, setting the workspace setting it keeps, its values and default. */
+export interface OtherFieldDef {
+	readonly dialog: string;
+	readonly after: string;
+	readonly kind: string;
+	readonly label: string;
+	readonly hint?: string;
+	readonly uis: readonly ("desktop" | "terminal")[];
+	readonly shows: string;
+	readonly about: string;
+	readonly setting: { readonly key: string; readonly values: readonly string[]; readonly default: string };
+}
+
+/** otherFields are the fields only the other UIs have in the page's dialogs, by ID: a window's own settings, declared here as keytable.ts's notInWeb declares a key and dialogs a dialog. */
+export const otherFields: Readonly<Record<string, OtherFieldDef>> = {
+	// the desktop window's title bar and frame: the desktop's (System,
+	// the default) or goframework's own, drawn by desktop-ui in the look
+	// (Custom); a window takes it when it is made
+	"settings.titleBar": {
+		dialog: "settings", after: "settings.theme", kind: "select", label: "Title bar", hint: "applies when commander-gui starts",
+		uis: ["desktop"], shows: "desktopWindow",
+		about: "the desktop window's title bar and frame: the desktop's (system) or goframework's own, in the look (custom)",
+		setting: { key: "desktop.titleBar", values: ["system", "custom"], default: "system" },
+	},
+};
 
 /** dialogs are the dialogs only the other UIs have, by ID. */
 export const dialogs: Readonly<Record<string, DialogDef>> = {

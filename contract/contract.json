@@ -2160,6 +2160,24 @@
 			"where": "dialog:question",
 			"kind": "text",
 			"about": "the answer; a password masked; absent for a yes or no question"
+		},
+		{
+			"id": "settings.titleBar",
+			"where": "dialog:settings",
+			"kind": "select",
+			"about": "the desktop window's title bar and frame: the desktop's (system) or goframework's own, in the look (custom)",
+			"shows": "desktopWindow",
+			"uis": [
+				"desktop"
+			],
+			"setting": {
+				"key": "desktop.titleBar",
+				"values": [
+					"system",
+					"custom"
+				],
+				"default": "system"
+			}
 		}
 	],
 	"menus": [
@@ -3273,6 +3291,7 @@
 			"title": "Settings",
 			"fields": [
 				"settings.theme",
+				"settings.titleBar",
 				"settings.viewer",
 				"settings.editor",
 				"settings.terminal",
@@ -3323,6 +3342,13 @@
 						"field": "settings.theme",
 						"kind": "select",
 						"label": "Theme"
+					},
+					{
+						"field": "settings.titleBar",
+						"kind": "select",
+						"label": "Title bar",
+						"hint": "applies when commander-gui starts",
+						"shows": "desktopWindow"
 					},
 					{
 						"field": "settings.viewer",
@@ -4326,6 +4352,7 @@
 		"hasLink": "the question carries a link to visit",
 		"hasMessage": "the dialog is given a message (a line above the field, the daemon's words)",
 		"notDelete": "the operation copies or moves (a delete has no Exclude filter)",
+		"desktopWindow": "the UI is a desktop window: a part only the desktop has (otherFields), which the web and the terminal leave out",
 		"hasExcludes": "the sync job excludes some files",
 		"notOne": "more than one entry, or none, is chosen",
 		"notOneFolder": "the entries chosen are not one folder",
