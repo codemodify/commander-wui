@@ -1,8 +1,9 @@
 // The page's buttons and menus as data: the buttons the code makes (the
 // ones index.html holds carry data-ui attributes instead), the toolbar's
-// and the footer's order, the menus' items, the dialogs the code makes,
-// and the names of the conditions under which a button shows, is dimmed or
-// lit. The code builds them from here (their icons, words and order) and
+// and the footer's order, the menus' items, the dialogs' lists' rows and
+// the words the code says in the dialogs (prompts), the dialogs only the
+// other UIs have, and the names of the conditions under which a button
+// shows, is dimmed or lit. The code builds them from here (their icons, words and order) and
 // gives each its handler; contract/generate reads this, keytable.ts and
 // index.html into contract/contract.json, what the desktop and terminal UIs
 // are held to. An ID is stable: the other UIs name their widgets by it. No
@@ -31,6 +32,8 @@ export interface ButtonDef {
 	readonly dimmed?: readonly string[];
 	readonly lit?: string;
 	readonly color?: "green";
+	/** within is the field (a form) a dialog's button the code makes sits in, under its rows. */
+	readonly within?: string;
 }
 
 /** conditions are the names a button's or a menu item's shows, dimmed and lit use, and what each means. */
@@ -67,6 +70,10 @@ export const conditions: Readonly<Record<string, string>> = {
 	nothingQueued: "no job waits in the queue",
 	notHttp: "the scheme is not HTTP(S): the daemon downloads over HTTP(S) only",
 	hasCode: "the question carries a code to type elsewhere",
+	hasLink: "the question carries a link to visit",
+	hasMessage: "the dialog is given a message (a line above the field, the daemon's words)",
+	notDelete: "the operation copies or moves (a delete has no Exclude filter)",
+	hasExcludes: "the sync job excludes some files",
 	notOne: "more than one entry, or none, is chosen",
 	notOneFolder: "the entries chosen are not one folder",
 	isFolder: "the entry is a folder",
@@ -152,13 +159,8 @@ export const buttons = {
 	"syncJobs.edit": { where: "dialog:syncJobs", icon: "icon-edit", title: "Edit", action: "editSync" },
 	"syncJobs.remove": { where: "dialog:syncJobs", icon: "icon-trash", title: "Remove", action: "removeSync" },
 	"syncJobs.enabled": { where: "dialog:syncJobs", kind: "toggle", title: "enabled — click to pause the scheduler for this job", action: "toggleSync", lit: "syncEnabled" },
-	"syncJobs.new": { where: "dialog:syncJobs", icon: "icon-sync", text: "New…", title: "Sync the active pane's folder into the other pane's", action: "newSync" },
 	"settings.removeGroup": { where: "dialog:settings", icon: "icon-trash", title: "Remove {group}", action: "removeGroup" },
-	"connectionEditor.deleteEntry": { where: "dialog:connectionEditor", text: "Delete entry", title: "Delete entry", action: "deleteEntry" },
-	"question.x": { where: "dialog:question", icon: "icon-close", title: "Close", action: "close" },
-	"question.copyCode": { where: "dialog:question", icon: "icon-copy", title: "Copy the code", action: "copyCode", shows: "hasCode" },
-	"question.ok": { where: "dialog:question", text: "OK", title: "OK", action: "ok" },
-	"question.cancel": { where: "dialog:question", text: "Cancel", title: "Cancel", action: "cancel" },
+	"connectionEditor.deleteEntry": { where: "dialog:connectionEditor", within: "connectionEditor.form", text: "Delete entry", title: "Delete entry", action: "deleteEntry" },
 } as const satisfies Record<string, ButtonDef>;
 
 export type ButtonID = keyof typeof buttons;
@@ -460,6 +462,179 @@ export function item<M extends MenuID>(menu: M, id: ItemID<M>): Shown {
 	return shown;
 }
 
+// --- the dialogs' layout: what index.html's markup cannot say ----------------
+
+/** RowPart is a part of a list's row, left to right (a card's: its labelled lines top to bottom, then its buttons): an icon, words ("{name}" stands for what the code fills in), a labelled line, a field, or one place of buttons (the first whose shows holds; none, an empty place). */
+export type RowPart =
+	| { readonly icon: string }
+	| { readonly text: string; readonly about?: string }
+	| { readonly label: string; readonly text: string; readonly shows?: string }
+	| { readonly field: string; readonly placeholder?: string }
+	| { readonly buttons: readonly ButtonID[] };
+
+/** ListDef is a dialog's list (a field of kind list): its rows' parts, and its words with no row and while it loads. */
+export interface ListDef {
+	readonly row: readonly RowPart[];
+	readonly empty?: string;
+	readonly loading?: string;
+}
+
+/** lists are the dialogs' lists, by their field's ID; the Ops Q's and Sync Jobs' code lays its rows' buttons (and the cards' lines) out from here. */
+export const lists = {
+	"opsQueue.jobs": {
+		row: [
+			{ icon: "the job's kind" },
+			{ text: "{what} → {where}", about: "a delete: {what} and a skull; a sync job's: (sync: {name}) after" },
+			{ text: "{PHASE}", about: "and (n msgs) when the job has failures" },
+			{ buttons: ["opsQueue.pause", "opsQueue.resume"] },
+			{ buttons: ["opsQueue.details", "opsQueue.run"] },
+			{ buttons: ["opsQueue.remove", "opsQueue.cancel"] },
+			{ text: "{KIND}" },
+		],
+		empty: "empty",
+	},
+	"syncJobs.jobs": {
+		row: [
+			{ label: "Name", text: "{name}" },
+			{ label: "Source", text: "{source}" },
+			{ label: "Destination", text: "{destination}" },
+			{ label: "Interval", text: "{interval}" },
+			{ label: "Excludes", text: "{excludes}", shows: "hasExcludes" },
+			{ label: "Last run", text: "{lastRun}" },
+			{ label: "Next run", text: "{nextRun}" },
+			{ label: "Status", text: "{status}" },
+			{ buttons: ["syncJobs.pause", "syncJobs.resume", "syncJobs.runNow"] },
+			{ buttons: ["syncJobs.edit"] },
+			{ buttons: ["syncJobs.remove"] },
+			{ buttons: ["syncJobs.enabled"] },
+		],
+		empty: "none",
+	},
+	"settings.customGroups": {
+		row: [{ text: "{Group}" }, { field: "text", placeholder: "ext1,ext2,…" }, { buttons: ["settings.removeGroup"] }],
+	},
+	"settings.plugins": {
+		row: [{ icon: "the source's" }, { text: "{KIND} · {title}" }, { text: "{extensions}" }, { text: "{name}", about: "and (read-only) for a read-only source" }],
+		empty: "(no sources)",
+		loading: "Loading…",
+	},
+	"connectionEditor.entries": {
+		row: [{ text: "{name}", about: "its name, else its location's, else (unnamed); a • when changed" }],
+	},
+} as const satisfies Record<string, ListDef>;
+
+/** ListID is a list's field ID. */
+export type ListID = keyof typeof lists;
+
+/** rowButtons are a list's row's places of buttons, in order: each the IDs that take the place. */
+export function rowButtons(list: ListID): (readonly ButtonID[])[] {
+	const row: readonly RowPart[] = lists[list].row;
+	return row.flatMap((part) => ("buttons" in part ? [part.buttons] : []));
+}
+
+/** cardLines are a list's card's labelled lines, in order. */
+export function cardLines(list: ListID): { label: string; text: string; shows?: string }[] {
+	const row: readonly RowPart[] = lists[list].row;
+	return row.flatMap((part) => ("label" in part ? [{ ...part }] : []));
+}
+
+/** PromptDef is what the code says in a dialog of index.html's: its title, its text, its field's first value, and its buttons' words where they are not the buttons' own ("{name}" stands for what the code fills in); asks is what shows it. */
+export interface PromptDef {
+	readonly title?: string;
+	readonly text?: string;
+	readonly initial?: string;
+	readonly buttons?: Readonly<Record<string, string>>;
+	readonly asks: string;
+}
+
+/** prompts are the words the code puts in the dialogs, by "<dialog>.<name>"; the code says them from here (fill). */
+export const prompts = {
+	"confirm.delete": { text: "delete {what}?", asks: "the entry menu's delete ({what}: \"name\" or \"n items\")" },
+	"confirm.removeSync": { text: "remove sync pairing \"{name}\"?", asks: "a sync job's Remove" },
+	"confirm.removeConnection": { text: "remove the connection \"{name}\"?\nIts tabs go home; its bookmarks and sync jobs go.", asks: "a saved connection's remove, in the connections menu" },
+	"input.newFolder": { title: "New folder name", asks: "F7; Create folder" },
+	"input.newFile": { title: "New file name", asks: "Create file" },
+	"input.rename": { title: "Rename \"{name}\"", initial: "{name}", asks: "F2 (the name's base selected)" },
+	"input.symlink": { title: "Symbolic link to \"{name}\"", initial: "{name}.link", asks: "Symbolic Link, for each entry" },
+	"input.tabTitle": { title: "Tab title (empty: the folder's name)", initial: "{title}", asks: "a tab's rename" },
+	"input.cdInto": { title: "CD into folder", initial: "{path}", asks: "the path's CD into…; Ctrl+G then C" },
+	"input.addProgram": {
+		title: "Add {kind} (a command line)",
+		text: "The program and its arguments, as a shell reads them; {hint} {stands} for {what}.\ne.g. {example}",
+		asks: "Settings' add beside a program ({kind}: viewer, editor, terminal, compare)",
+	},
+	"input.addGroup": { title: "Custom group name (lowercase, no spaces — e.g. fonts, research)", asks: "Settings' Add custom group" },
+	"info.failed": { text: "{what}: {error}", asks: "a call that failed" },
+	"info.moveReadOnly": { text: "The folder is read-only: its entries can be copied, not moved.", asks: "F6 in a folder that takes no changes" },
+	"info.compareChoose": { text: "Compare: put the cursor on (or select) one entry in each pane, or select two in one pane", asks: "Compare without two entries" },
+	"info.compareKinds": { text: "Compare: both sides must be the same kind — one is a folder, the other a file", asks: "Compare of a folder and a file" },
+	"info.downloadNoFolder": { text: "Download: the active pane shows no folder", asks: "Download URL with no folder shown" },
+	"info.downloadReadOnly": { text: "Download: the active pane's folder takes no changes", asks: "Download URL in a folder that takes no changes" },
+	"info.syncNeedsFolders": { text: "Open a folder in each pane: the active pane's is the source, the other's the destination.", asks: "Sync Jobs' New… without a folder in each pane" },
+	"info.badGroupName": { text: "Invalid group name: use lowercase letters/digits/underscore/dash, and don't reuse a built-in name", asks: "Add custom group with a name it cannot take" },
+	"info.groupExists": { text: "That group already exists", asks: "Add custom group with a name it has" },
+	"opConfirm.transfer": { text: "{Verb} {what} to {destination}?", buttons: { "opConfirm.ok": "{Verb}", "opConfirm.queue": "{Verb} Q" }, asks: "F5, F6, paste ({Verb}: Copy or Move)" },
+	"opConfirm.delete": { text: "{Verb} {what}?", buttons: { "opConfirm.ok": "{Verb}", "opConfirm.queue": "{Verb} Q" }, asks: "F8, Delete ({Verb}: Delete; no Exclude filter)" },
+	"drop.entries": { text: "{what} → {folder}", asks: "entries dragged onto a pane's list" },
+	"opProgress.job": { title: "{Verbing}…", asks: "a job started now (Copying, Moving, Deleting, Syncing, Unpacking, Downloading; else Working)" },
+	"overwrite.conflict": {
+		title: "Overwrite?",
+		text: "\"{name}\" already exists.\n\n{Existing and Incoming: Size, Created, Modified}",
+		initial: "{name}",
+		asks: "a copy or move whose target holds the name (the daemon's own title, when not \"The target holds this already\", in place of Overwrite?; its message after the table)",
+	},
+	"question.text": { title: "Input", text: "{message}", asks: "the daemon asks for a line (its own title, when it gives one, in place of the prompt's)" },
+	"question.secret": { title: "Password", text: "{message}", asks: "the daemon asks for a password (masked)" },
+	"question.confirm": { title: "Confirm", text: "{message}", buttons: { "question.ok": "Yes", "question.cancel": "No" }, asks: "the daemon asks yes or no (no field)" },
+	"upload.files": { text: "Transferring {count} {files}…", asks: "places dropped on an SSH host's terminal ({files}: file or files)" },
+} as const satisfies Record<string, PromptDef>;
+
+/** PromptID is a prompt's ID: "<dialog>.<name>". */
+export type PromptID = keyof typeof prompts;
+
+/** fill puts values in a template's "{name}"s; a name values lacks stays as it is. */
+export function fill(template: string, values: Readonly<Record<string, string | number>> = {}): string {
+	return template.replace(/\{(\w+)\}/g, (whole, name: string) => (name in values ? String(values[name]) : whole));
+}
+
+/** said is a prompt's words, filled. */
+export interface Said {
+	title: string;
+	text: string;
+	initial: string;
+	buttons: Record<string, string>;
+}
+
+/** say is a prompt's words with values filled in (an absent part is ""). */
+export function say(id: PromptID, values: Readonly<Record<string, string | number>> = {}): Said {
+	const def: PromptDef = prompts[id];
+	const buttons: Record<string, string> = {};
+	for (const [button, words] of Object.entries(def.buttons ?? {})) buttons[button] = fill(words, values);
+	return { title: fill(def.title ?? "", values), text: fill(def.text ?? "", values), initial: fill(def.initial ?? "", values), buttons };
+}
+
+/** LayoutItem is a part of a dialog's body, top to bottom: words, a labelled value, a field (with the buttons beside it), a list, a button, or a section with a heading. */
+export type LayoutItem =
+	| { readonly text: string; readonly shows?: string }
+	| { readonly label: string; readonly text: string; readonly shows?: string }
+	| { readonly field: string; readonly kind: string; readonly label?: string; readonly placeholder?: string; readonly buttons?: readonly string[]; readonly hint?: string; readonly shows?: string; readonly dimmed?: readonly string[] }
+	| { readonly list: string; readonly row: readonly RowPart[]; readonly empty?: string; readonly loading?: string; readonly buttons?: readonly string[] }
+	| { readonly button: string; readonly label: string; readonly icon?: string; readonly shows?: string }
+	| { readonly section: string; readonly items: readonly LayoutItem[]; readonly shows?: string };
+
+/** BarItem is a part of a dialog's button bar, left to right: a button (its words, else its tooltip; its icon), or words (and the link in them); side is the group it sits in; primary the default button (Enter), cancel the paired dismiss beside it. */
+export interface BarItem {
+	readonly button?: string;
+	readonly text?: string;
+	readonly link?: string;
+	readonly label?: string;
+	readonly icon?: string;
+	readonly side: "left" | "right";
+	readonly primary?: true;
+	readonly cancel?: true;
+	readonly dimmed?: readonly string[];
+}
+
 /** FieldDef is a dialog's field the code makes. */
 export interface FieldDef {
 	readonly id: string;
@@ -467,20 +642,21 @@ export interface FieldDef {
 	readonly about?: string;
 }
 
-/** DialogDef is a dialog the code makes (index.html holds the others): its title and fields; its buttons are buttons' "dialog:<id>"; uis, when given, the only UIs that have it (the web not among them: a dialog of the others the web declares, as keytable.ts's notInWeb a key). */
+/** DialogDef is a dialog only the other UIs have (index.html holds the web's): its title, fields and layout; its buttons are buttons' "dialog:<id>"; uis the only UIs that have it (the web not among them: a dialog of the others the web declares, as keytable.ts's notInWeb a key). */
 export interface DialogDef {
 	readonly title: string;
 	readonly fields: readonly FieldDef[];
 	readonly uis?: readonly ("web" | "desktop" | "terminal")[];
+	readonly layout?: { readonly items: readonly LayoutItem[]; readonly footer: readonly BarItem[] };
 }
 
-/** dialogs are the dialogs the code makes, by ID, and those only the other UIs have. */
+/** dialogs are the dialogs only the other UIs have, by ID. */
 export const dialogs: Readonly<Record<string, DialogDef>> = {
-	question: {
-		title: "Question",
-		fields: [{ id: "question.answer", kind: "text", about: "the answer; a password masked; absent for a yes or no question" }],
-	},
 	// F12's question (keytable.ts's notInWeb): the desktop and the
-	// terminal quit; a page cannot close, so the web has neither
-	quit: { title: "Quit commander?", fields: [], uis: ["desktop", "terminal"] },
+	// terminal quit; a page cannot close, so the web has neither. Laid out
+	// as the web's confirm dialog: Cancel and the primary on the right.
+	quit: {
+		title: "Quit commander?", fields: [], uis: ["desktop", "terminal"],
+		layout: { items: [], footer: [{ label: "Cancel", side: "right", cancel: true }, { label: "Quit", side: "right", primary: true }] },
+	},
 };

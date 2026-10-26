@@ -24,8 +24,9 @@ Where its truth lives:
 | `keys.bindings` (chord → action, `filesOnly`, `inTerminal`), `keys.elsewhere`, `keys.notInWeb` | `web/src/panes/keytable.ts` (`bindings`…), the table the page's key dispatcher runs on |
 | `keys.help` (section, keys, what they do) | `web/src/features/header.ts`'s `keymap`, the help the page shows |
 | the letter menus' items (`menus` bookmarks, go, commands: `key`, `path` like "Ctrl+Shift+F C L", `action`, `icon`) | `keytable.ts`'s `letterMenus`, which the page builds the menus from |
-| `buttons`, `fields`, `dialogs` the page's markup holds | `web/index.html`'s attributes: `data-ui` (the ID), `data-action`, `data-kind` (mark, toggle, link; or a field's kind), `data-shows`, `data-dimmed`, `data-lit` (conditions), `data-menu` / `data-right-menu` (the menu a click / right click opens), `data-uis` (only these UIs), `data-title` (the words where the page sets them as it runs); `data-where` on a container names the part; the icon is the `<use href>`, the words the title or text |
-| `buttons` the code makes (toolbar, footer, tab ×, stash chips, menu-row buttons, Ops Q and Sync Jobs rows, the question dialog), the toolbar's and footer's order, `menus`, `conditions` | `web/src/uitable.ts`: the page builds those buttons and menus from it (their icons, words, order); each build site gives every ID a handler (`menuItems`'s `Does` type makes tsc fail on one left out) |
+| `buttons`, `fields`, `dialogs` the page's markup holds | `web/index.html`'s attributes: `data-ui` (the ID), `data-action`, `data-kind` (mark, toggle, link; or a field's kind), `data-shows`, `data-dimmed`, `data-lit` (conditions), `data-menu` / `data-right-menu` (the menu a click / right click opens), `data-uis` (only these UIs), `data-title` (the words where the page sets them as it runs), `data-text` (the words the code puts in an element, a template: "{Verb} Q"), `data-about` (a field's meaning), `data-section` (a part of a dialog whose first child is its heading); `data-where` on a container names the part; the icon is the `<use href>`, the words the title or text |
+| a dialog's `layout` | its markup in `web/index.html` (header, `.dlg-body`, `.dlg-footer`) and the page's CSS for the footer (`order`, `margin-left: auto`: `.cancel` then `.primary` on the right); `uitable.ts`'s `lists` (a list's row: its parts, its buttons' places), `prompts` (the words the code says in a dialog) and `within` (a form's button the code makes) |
+| `buttons` the code makes (toolbar, footer, tab ×, stash chips, menu-row buttons, Ops Q and Sync Jobs rows), the toolbar's and footer's order, `menus`, `conditions` | `web/src/uitable.ts`: the page builds those buttons and menus from it (their icons, words, order); each build site gives every ID a handler (`menuItems`'s `Does` type makes tsc fail on one left out) |
 | `settings` (keys, kinds, defaults), `themes` | `features/settings.ts` (`programs`), `features/filetypes.ts`, `features/themes.ts` |
 
 Shape (version 1):
@@ -46,7 +47,52 @@ Shape (version 1):
 - `dialogs[]`: `id`, `title`, `fields[]`, `buttons[]` (IDs), `uis[]`
   (only these UIs: `quit`, F12's question, is the desktop's and the
   terminal's; the web declares it in uitable.ts as it declares F12 in
-  keytable.ts's `notInWeb`).
+  keytable.ts's `notInWeb`, with its layout), `layout`.
+- `layout`: the dialog as the web lays it out, which the other UIs draw
+  their way but in the same order, words and places:
+  - `title` (a template where the code sets it: "{title}", its prompts
+    say what), `close` (the header's ×), `header[]` (its other buttons:
+    `button`, `label`);
+  - `items[]`, the body top to bottom, each one of: `{text}` (words; a
+    "{name}" the code fills in; `buttons[]` beside them); `{label,
+    text}` (a labelled value); `{field, kind, label, placeholder,
+    buttons[] (beside it, in order), hint (the words after it)}`;
+    `{list, row[], empty, loading, buttons[]}` (a row's parts left to
+    right, a card's lines top to bottom then its buttons: `{icon}`,
+    `{text}`, `{label, text}`, `{field}`, `{buttons[]}` one place, the
+    first of them whose `shows` holds); `{button, label, icon}`;
+    `{section, items[]}` (a heading and what is under it); any with
+    `shows`, a field with `dimmed[]`;
+  - `footer[]`, the button bar left to right: `{button, label, icon}`
+    or `{text, link}` (words, a link in them), each with `side` (left,
+    right: the group it sits in), `primary` (the default, Enter: far
+    right), `cancel` (the dismiss paired with it, just left of it);
+  - `prompts[]`: what the code says in it (`id` "<dialog>.<name>",
+    `title`, `text`, `initial` the field's first value, `buttons` {ID:
+    words} where they are not the buttons' own, `asks` what shows it):
+    the confirm's "delete {what}?", the op confirm's "{Verb} {what} to
+    {destination}?", the question's "Yes"/"No"….
+
+  For example the op confirm (F5):
+
+  ```json
+  "layout": {
+    "title": "Confirm", "close": true,
+    "items": [
+      { "text": "{text}" },
+      { "field": "opConfirm.excludes", "kind": "excludes", "shows": "notDelete" }
+    ],
+    "footer": [
+      { "button": "opConfirm.queue", "label": "{Verb} Q", "side": "left" },
+      { "button": "opConfirm.cancel", "label": "Cancel", "side": "right", "cancel": true },
+      { "button": "opConfirm.ok", "label": "{Verb}", "side": "right", "primary": true }
+    ],
+    "prompts": [
+      { "id": "opConfirm.transfer", "text": "{Verb} {what} to {destination}?", "buttons": { "opConfirm.ok": "{Verb}", "opConfirm.queue": "{Verb} Q" }, "asks": "F5, F6, paste ({Verb}: Copy or Move)" },
+      { "id": "opConfirm.delete", "text": "{Verb} {what}?", … }
+    ]
+  }
+  ```
 - `settings[]`: `key`, `kind`, `about`, `values[]`, `default`.
 - `themes`: by kind of renderer, the web's (`names`, `default`); the
   desktop's and the terminal's are their toolkits'.

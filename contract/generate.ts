@@ -4,7 +4,9 @@
 // buttons, fields and dialogs index.html holds from its data-ui attributes
 // (data-action, data-kind, data-shows, data-dimmed, data-lit, data-menu,
 // data-right-menu, data-uis; data-title the contract's words where the
-// page's are set as it runs);
+// page's are set as it runs; data-text the words the code puts in an
+// element), and each dialog's layout from its markup and the page's CSS
+// (the footer's order and sides);
 // the ones the code makes, the menus and the conditions from
 // web/src/uitable.ts; the settings from features/settings.ts, filetypes.ts
 // and themes.ts. web/build.sh runs it; web/src/contract.test.ts fails when
@@ -16,7 +18,10 @@ import { readFileSync, writeFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { bindings, boundElsewhere, filesOnly, inTerminal, letterMenus, notInWeb, type LetterItem } from "../web/src/panes/keytable.ts";
 import { keymap } from "../web/src/features/header.ts";
-import { buttons, conditions, dialogs as codeDialogs, menus, type ButtonDef, type DialogDef, type MenuDef, type MenuItemDef } from "../web/src/uitable.ts";
+import {
+	buttons, conditions, dialogs as codeDialogs, lists, menus, prompts,
+	type BarItem, type ButtonDef, type DialogDef, type LayoutItem, type ListDef, type MenuDef, type MenuItemDef, type PromptDef,
+} from "../web/src/uitable.ts";
 import { programs } from "../web/src/features/settings.ts";
 import { customGroupsKey, defaults as typeDefaults, doubleClickKey, groups, key as typeKey } from "../web/src/features/filetypes.ts";
 import { defaultTheme, themes, webRenderer } from "../web/src/features/themes.ts";
@@ -88,8 +93,13 @@ function text(node: HtmlNode): string {
 	return node.children.map((child) => (typeof child === "string" ? child : child.tag === "style" ? "" : text(child))).join("");
 }
 
+/** decode turns the entities index.html uses into their characters. */
+function decode(raw: string): string {
+	return raw.replace(/&nbsp;/g, " ").replace(/&#10;/g, "\n").replace(/&quot;/g, '"').replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/&amp;/g, "&");
+}
+
 function words(node: HtmlNode): string {
-	return text(node).replace(/&nbsp;/g, " ").replace(/&amp;/g, "&").replace(/\s+/g, " ").trim();
+	return decode(text(node)).replace(/\s+/g, " ").trim();
 }
 
 function closest(node: HtmlNode, test: (found: HtmlNode) => boolean): HtmlNode | null {
@@ -164,6 +174,17 @@ export interface Dialog {
 	fields: string[];
 	buttons: string[];
 	uis?: string[];
+	layout: Layout;
+}
+
+/** Layout is a dialog as the web lays it out: its title, the X, the header's other buttons, the body's items top to bottom, the button bar left to right, and the words the code says in it (prompts). */
+export interface Layout {
+	title: string;
+	close: boolean;
+	header?: { button: string; label: string }[];
+	items: LayoutItem[];
+	footer: BarItem[];
+	prompts?: (PromptDef & { id: string })[];
 }
 
 export interface Setting {
@@ -230,6 +251,7 @@ function fromHtml(html: string, problems: string[]): { buttons: Button[]; fields
 			const kind = node.attrs["data-kind"] ?? (node.tag === "input" ? node.attrs.type || "text" : node.tag);
 			const field: Field = { id, where: whereOf(node), kind };
 			if (node.attrs.placeholder) field.placeholder = node.attrs.placeholder;
+			if (node.attrs["data-about"]) field.about = node.attrs["data-about"];
 			if (shows) field.shows = shows;
 			if (dimmed) field.dimmed = dimmed;
 			keep(found.fields, field);
@@ -242,7 +264,7 @@ function fromHtml(html: string, problems: string[]): { buttons: Button[]; fields
 		};
 		const glyph = icon(node);
 		if (glyph) button.icon = glyph;
-		const shown = words(node);
+		const shown = node.attrs["data-text"] !== undefined ? decode(node.attrs["data-text"]) : words(node);
 		if (shown && !node.attrs["data-title"]) button.text = shown;
 		if (node.attrs["data-action"]) button.action = node.attrs["data-action"];
 		if (node.tag === "a" && node.attrs.href) button.title = node.attrs.title ?? node.attrs.href;
@@ -254,6 +276,7 @@ function fromHtml(html: string, problems: string[]): { buttons: Button[]; fields
 		if (node.attrs["data-uis"]) button.uis = list(node.attrs["data-uis"]);
 		keep(found.buttons, button);
 	}
+	const rules = css(root);
 	for (const node of walk(root)) {
 		if (node.tag !== "dialog" || !node.attrs["data-ui"]) continue;
 		const id = node.attrs["data-ui"]!;
@@ -265,9 +288,243 @@ function fromHtml(html: string, problems: string[]): { buttons: Button[]; fields
 			title: title ? words(title) : id,
 			fields: inside.filter((ui) => found.fields.has(ui)),
 			buttons: inside.filter((ui) => found.buttons.has(ui)),
+			layout: layoutOf(node, found, rules, problems),
 		});
 	}
 	return { buttons: [...found.buttons.values()], fields: [...found.fields.values()], dialogs: found.dialogs };
+}
+
+// --- a dialog's layout, read from its markup and the page's CSS ----------------
+
+/** CssRule is a rule of the page's styles that places a dialog footer's buttons: its selector's parts, its order and whether it pushes right (margin-left: auto). */
+interface CssRule {
+	dialog: string | null;
+	footerHas: string | null;
+	footerHasNot: string | null;
+	target: string;
+	order?: number;
+	pushes?: boolean;
+}
+
+/** css reads the rules index.html's styles have for a dialog footer's children (".dlg-footer .cancel { order: 1 }", "#ops-queue-dialog .dlg-footer #ops-queue-run-all { margin-left: auto }"). */
+function css(root: HtmlNode): CssRule[] {
+	const rules: CssRule[] = [];
+	const styles = [...walk(root)].filter((node) => node.tag === "style").map((node) => text(node).replace(/\/\*[\s\S]*?\*\//g, ""));
+	for (const style of styles) {
+		for (const match of style.matchAll(/([^{}]+)\{([^{}]*)\}/g)) {
+			const declarations = match[2]!;
+			const order = /(?:^|;)\s*order\s*:\s*(-?\d+)/.exec(declarations);
+			const pushes = /(?:^|;)\s*margin-left\s*:\s*auto/.test(declarations);
+			if (!order && !pushes) continue;
+			for (const selector of match[1]!.split(",")) {
+				const parts = selector.trim().split(/\s+/);
+				const footer = parts.findIndex((part) => part.startsWith(".dlg-footer"));
+				if (footer < 0 || footer !== parts.length - 2) continue;
+				const footerPart = parts[footer]!;
+				const rule: CssRule = {
+					dialog: parts.slice(0, footer).find((part) => part.startsWith("#"))?.slice(1) ?? null,
+					footerHas: /^\.dlg-footer:has\(([^)]+)\)$/.exec(footerPart)?.[1] ?? null,
+					footerHasNot: /^\.dlg-footer:not\(:has\(([^)]+)\)\)$/.exec(footerPart)?.[1] ?? null,
+					target: parts[footer + 1]!,
+				};
+				if (order) rule.order = Number(order[1]);
+				if (pushes) rule.pushes = true;
+				rules.push(rule);
+			}
+		}
+	}
+	return rules;
+}
+
+/** matches tells whether a simple selector (".class", "#id", "tag.class") names a node. */
+function matches(node: HtmlNode, selector: string): boolean {
+	const tag = /^[a-z][\w-]*/.exec(selector)?.[0];
+	if (tag && node.tag !== tag) return false;
+	const classes = node.attrs.class?.split(/\s+/) ?? [];
+	for (const part of selector.matchAll(/([.#])([\w-]+)/g)) {
+		if (part[1] === "#" ? node.attrs.id !== part[2] : !classes.includes(part[2]!)) return false;
+	}
+	return true;
+}
+
+const elements = (node: HtmlNode) => node.children.filter((child): child is HtmlNode => typeof child !== "string");
+const hasClass = (node: HtmlNode, name: string) => !!node.attrs.class?.split(/\s+/).includes(name);
+
+interface Found {
+	buttons: Map<string, Button>;
+	fields: Map<string, Field>;
+}
+
+/** layoutOf reads a <dialog>'s layout: the header's title and buttons, the body's items, the footer's buttons in the order and on the side the page's CSS puts them. */
+function layoutOf(dialog: HtmlNode, found: Found, rules: CssRule[], problems: string[]): Layout {
+	const id = dialog.attrs["data-ui"]!;
+	const all = [...walk(dialog)];
+	const header = all.find((node) => hasClass(node, "dlg-header"));
+	const titleNode = header ? [...walk(header)].find((node) => node.tag === "span") : undefined;
+	const hidden = (node: HtmlNode) => node.attrs["data-shows"] === "alwaysHidden";
+	const labelFor = new Map<string, string>();
+	const idToUi = new Map<string, string>();
+	for (const node of all) if (node.attrs.id && node.attrs["data-ui"]) idToUi.set(node.attrs.id, node.attrs["data-ui"]);
+	const hiddenIds = new Set(all.filter(hidden).map((node) => node.attrs.id).filter(Boolean));
+	for (const node of all) if (node.tag === "label" && node.attrs.for && idToUi.has(node.attrs.for)) labelFor.set(idToUi.get(node.attrs.for)!, words(node));
+	const skip = (node: HtmlNode) => node.tag === "style" || node.tag === "script" || hidden(node) || (node.tag === "label" && !!node.attrs.for && hiddenIds.has(node.attrs.for));
+
+	/** shown is the words a node shows: data-text where the code sets them; buttons' words left out when told. Elements apart are words apart (a flex row's "Code:" and its code), inline ones not. */
+	const inline = new Set(["a", "b", "i", "u", "em", "strong", "kbd"]);
+	const shown = (node: HtmlNode, withoutButtons: boolean): string => {
+		const raw = (one: HtmlNode): string => {
+			if (one.attrs["data-text"] !== undefined) return decode(one.attrs["data-text"]);
+			let out = "";
+			for (const child of one.children) {
+				if (typeof child === "string") out += decode(child).replace(/[ \t\r\n]+/g, " ");
+				else if (!skip(child) && !(withoutButtons && child.attrs["data-ui"] && found.buttons.has(child.attrs["data-ui"]))) {
+					out += inline.has(child.tag) ? raw(child) : ` ${raw(child)} `;
+				}
+			}
+			return out;
+		};
+		return raw(node).replace(/ {2,}/g, " ").replace(/ ?\n ?/g, "\n").trim();
+	};
+	/** dynamic tells whether the code sets words in a node. */
+	const dynamic = (node: HtmlNode) => [node, ...walk(node)].some((one) => one.attrs["data-text"] !== undefined);
+	const uiInside = (node: HtmlNode) => [...walk(node)].filter((inner) => inner.attrs["data-ui"] && !skip(inner) && !closest(inner, (up) => up === node ? false : skip(up)) );
+	const buttonOf = (ui: string): { label: string; icon?: string } => {
+		const button = found.buttons.get(ui)!;
+		return { label: button.text ?? button.title, ...(button.icon ? { icon: button.icon } : {}) };
+	};
+
+	type Item = Record<string, unknown>;
+	const body = (container: HtmlNode): Item[] => {
+		const out: Item[] = [];
+		let label: string | null = null;
+		let last: Item | null = null;
+		for (const child of container.children) {
+			if (typeof child === "string") {
+				const loose = decode(child).replace(/\s+/g, " ").trim();
+				if (loose) out.push((last = { text: loose }));
+				continue;
+			}
+			if (skip(child)) continue;
+			const ui = child.attrs["data-ui"];
+			const shows = child.attrs["data-shows"];
+			if (child.tag === "label" && !ui) {
+				if (child.attrs.for && idToUi.has(child.attrs.for)) continue;
+				if (!uiInside(child).length) {
+					label = words(child);
+					continue;
+				}
+			}
+			if (ui && found.fields.has(ui)) {
+				const field = found.fields.get(ui)!;
+				let item: Item;
+				if (field.kind === "list") {
+					const list: ListDef | undefined = (lists as Record<string, ListDef>)[ui];
+					if (!list) problems.push(`index.html: the list ${ui} has no row in uitable.ts's lists`);
+					item = { list: ui, row: list?.row ?? [], ...(list?.empty ? { empty: list.empty } : {}), ...(list?.loading ? { loading: list.loading } : {}) };
+				} else {
+					item = { field: ui, kind: field.kind };
+					const named = labelFor.get(ui) ?? label;
+					if (named) item.label = named;
+					if (field.placeholder) item.placeholder = field.placeholder;
+				}
+				if (field.shows) item.shows = field.shows;
+				if (field.dimmed) item.dimmed = field.dimmed;
+				label = null;
+				out.push((last = item));
+				continue;
+			}
+			if (ui && found.buttons.has(ui)) {
+				const button = found.buttons.get(ui)!;
+				if (last && ("field" in last || "list" in last || "text" in last)) (last.buttons = [...((last.buttons as string[]) ?? []), ui]);
+				else out.push((last = { button: ui, ...buttonOf(ui), ...(button.shows ? { shows: button.shows } : {}) }));
+				continue;
+			}
+			if (label !== null) {
+				out.push((last = { label, text: shown(child, false) }));
+				label = null;
+				continue;
+			}
+			const heading = elements(child)[0];
+			if (heading && ("data-section" in child.attrs || /^(h[1-6]|legend)$/.test(heading.tag))) {
+				const inner = body({ ...child, children: child.children.filter((one) => one !== heading) });
+				out.push({ section: words(heading), items: inner, ...(shows ? { shows } : {}) });
+				last = null;
+				continue;
+			}
+			const inside = uiInside(child);
+			const labelled = elements(child).some((one) => one.tag === "label" && !one.attrs.for && !skip(one));
+			if (labelled || inside.some((inner) => found.fields.has(inner.attrs["data-ui"]!))) {
+				out.push(...body(child));
+				last = null;
+				continue;
+			}
+			// words, and the buttons among them
+			const said = shown(child, true);
+			const beside = inside.map((inner) => inner.attrs["data-ui"]!).filter((one) => found.buttons.has(one));
+			if (said && last && ("field" in last || "button" in last) && !beside.length && !shows && !dynamic(child)) {
+				last.hint = said;
+				continue;
+			}
+			if (said) out.push((last = { text: said, ...(beside.length ? { buttons: beside } : {}), ...(shows ? { shows } : {}) }));
+			else for (const one of beside) out.push((last = { button: one, ...buttonOf(one) }));
+		}
+		return out;
+	};
+
+	const bodies = all.filter((node) => hasClass(node, "dlg-body"));
+	const items = bodies.flatMap((one) => body(one)) as LayoutItem[];
+
+	// the footer: its children in the order the CSS gives them, the right group from the first pushed right
+	const footerNode = all.find((node) => hasClass(node, "dlg-footer"));
+	const footer: BarItem[] = [];
+	if (footerNode) {
+		const kids = elements(footerNode).filter((kid) => !skip(kid));
+		const holds = (selector: string) => kids.some((kid) => matches(kid, selector));
+		const applies = (rule: CssRule, kid: HtmlNode) =>
+			(!rule.dialog || rule.dialog === dialog.attrs.id) && (!rule.footerHas || holds(rule.footerHas)) && (!rule.footerHasNot || !holds(rule.footerHasNot)) && matches(kid, rule.target);
+		const placed = kids.map((kid, index) => {
+			let order = 0;
+			let pushes = /(?:^|;)\s*margin-left\s*:\s*auto/.test(kid.attrs.style ?? "");
+			for (const rule of rules) {
+				if (!applies(rule, kid)) continue;
+				if (rule.order !== undefined) order = rule.order;
+				if (rule.pushes) pushes = true;
+			}
+			return { kid, index, order, pushes };
+		}).sort((a, b) => a.order - b.order || a.index - b.index);
+		let side: "left" | "right" = "left";
+		for (const { kid, pushes } of placed) {
+			if (pushes) side = "right";
+			const ui = kid.attrs["data-ui"];
+			const item: Record<string, unknown> = {};
+			if (ui && found.buttons.has(ui)) {
+				Object.assign(item, { button: ui, ...buttonOf(ui) });
+				const dimmed = found.buttons.get(ui)!.dimmed;
+				if (dimmed) item.dimmed = dimmed;
+			} else {
+				const link = uiInside(kid).map((inner) => inner.attrs["data-ui"]!).find((one) => found.buttons.has(one));
+				Object.assign(item, { text: shown(kid, false), ...(link ? { link } : {}) });
+			}
+			item.side = side;
+			if (hasClass(kid, "primary")) item.primary = true;
+			if (hasClass(kid, "cancel")) item.cancel = true;
+			footer.push(item as unknown as BarItem);
+		}
+	}
+
+	const extra = header ? [...walk(header)].filter((node) => node.attrs["data-ui"] && !hasClass(node, "dlg-x") && found.buttons.has(node.attrs["data-ui"])) : [];
+	return {
+		title: titleNode ? (titleNode.attrs["data-text"] !== undefined ? decode(titleNode.attrs["data-text"]) : words(titleNode)) : id,
+		close: !!header && [...walk(header)].some((node) => hasClass(node, "dlg-x")),
+		...(extra.length ? { header: extra.map((node) => ({ button: node.attrs["data-ui"]!, label: buttonOf(node.attrs["data-ui"]!).label })) } : {}),
+		items,
+		footer,
+	};
+}
+
+/** promptsOf are the words the code says in a dialog (uitable.ts's prompts "<dialog>.<name>"). */
+function promptsOf(dialog: string): (PromptDef & { id: string })[] {
+	return Object.entries(prompts as Record<string, PromptDef>).filter(([id]) => id.startsWith(dialog + ".")).map(([id, def]) => ({ id, ...def }));
 }
 
 function fromTable(id: string, def: ButtonDef): Button {
@@ -339,13 +596,39 @@ export function generate(): Contract {
 	}
 	const fields = [...html.fields];
 	const dialogs = html.dialogs.map((dialog) => ({ ...dialog, buttons: [...dialog.buttons] }));
-	for (const [id, def] of Object.entries(codeDialogs) as [string, DialogDef][]) dialogs.push({ id, title: def.title, fields: def.fields.map((field) => field.id), buttons: [], ...(def.uis ? { uis: [...def.uis] } : {}) });
+	for (const [id, def] of Object.entries(codeDialogs) as [string, DialogDef][]) {
+		dialogs.push({
+			id, title: def.title, fields: def.fields.map((field) => field.id), buttons: [], ...(def.uis ? { uis: [...def.uis] } : {}),
+			layout: { title: def.title, close: false, items: [...(def.layout?.items ?? [])], footer: [...(def.layout?.footer ?? [])] },
+		});
+	}
+	for (const dialog of dialogs) {
+		const said = promptsOf(dialog.id);
+		if (said.length) dialog.layout.prompts = said;
+		for (const prompt of said) for (const button of Object.keys(prompt.buttons ?? {})) if (!dialog.buttons.includes(button)) problems.push(`prompt ${prompt.id}: ${button} is not a button of ${dialog.id}`);
+	}
+	for (const id of Object.keys(prompts)) if (!dialogs.some((dialog) => id.startsWith(dialog.id + "."))) problems.push(`prompt ${id}: no dialog ${id.split(".")[0]}`);
 	for (const [id, def] of Object.entries(codeDialogs)) for (const field of def.fields) fields.push({ id: field.id, where: `dialog:${id}`, kind: field.kind, ...(field.about ? { about: field.about } : {}) });
 	for (const button of all.values()) {
 		if (!button.where.startsWith("dialog:") || html.buttons.some((found) => found.id === button.id)) continue;
 		const dialog = dialogs.find((found) => `dialog:${found.id}` === button.where);
 		if (!dialog) problems.push(`${button.id}: no dialog ${button.where}`);
 		else dialog.buttons.push(button.id);
+		// a button the code makes in a form: the form's in the layout
+		const within = (buttons as Record<string, ButtonDef>)[button.id]?.within;
+		if (dialog && within) {
+			const find = (items: LayoutItem[]): Record<string, unknown> | undefined => {
+				for (const item of items as Record<string, unknown>[]) {
+					if (item.field === within || item.list === within) return item;
+					const inner: Record<string, unknown> | undefined = item.items ? find(item.items as LayoutItem[]) : undefined;
+					if (inner) return inner;
+				}
+				return undefined;
+			};
+			const holder = find(dialog.layout.items);
+			if (!holder) problems.push(`${button.id}: no ${within} in ${dialog.id}'s layout`);
+			else holder.buttons = [...((holder.buttons as string[] | undefined) ?? []), button.id];
+		}
 	}
 
 	const menuList: Menu[] = [];

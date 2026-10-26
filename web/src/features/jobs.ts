@@ -9,6 +9,7 @@ import type { Job } from "../commanderapi.ts";
 import { failed } from "../dialogs.ts";
 import { displayOf } from "./display.ts";
 import { byId, glyph, make, toast, uiButton } from "./dom.ts";
+import { lists, rowButtons } from "../uitable.ts";
 import {
 	active, describe, ended, failureText, kindIcon, kindLabel, phaseLabel, queued, shown, verb, waiting,
 } from "./jobsmodel.ts";
@@ -136,7 +137,9 @@ export function initJobs(app: App): void {
 			text: kindLabel(job),
 			style: "color:var(--fg-dim);font-size:10px;text-transform:uppercase;letter-spacing:0.5px;padding-left:6px;border-left:1px solid var(--border-subtle);min-width:46px;text-align:right",
 		});
-		line.append(kind, text, phase, pause, run, remove, type);
+		// the row's buttons, in uitable.ts's lists' order
+		const places: Record<string, HTMLElement> = { "opsQueue.pause": pause, "opsQueue.details": run, "opsQueue.remove": remove };
+		line.append(kind, text, phase, ...rowButtons("opsQueue.jobs").map((ids) => places[ids[0]!]!), type);
 		return line;
 	};
 
@@ -145,7 +148,7 @@ export function initJobs(app: App): void {
 		const jobs = queued(app.workspace.state?.jobs ?? []);
 		runAll.disabled = !jobs.some((job) => job.phase === "queued");
 		if (jobs.length === 0) {
-			body.replaceChildren(make("div", { text: "empty", style: "color:var(--fg-dim);font-size:12px;padding:12px;text-align:center" }));
+			body.replaceChildren(make("div", { text: lists["opsQueue.jobs"].empty, style: "color:var(--fg-dim);font-size:12px;padding:12px;text-align:center" }));
 			return;
 		}
 		body.replaceChildren(...jobs.map((job, index) => row(job, index === jobs.length - 1)));

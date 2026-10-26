@@ -12,7 +12,7 @@ import { failed } from "../dialogs.ts";
 import { shellQuote } from "./argv.ts";
 import { byId, make, messageOf } from "./dom.ts";
 import { showMenu, type MenuItem } from "./menu.ts";
-import { menuItems } from "../uitable.ts";
+import { menuItems, say } from "../uitable.ts";
 
 // The parts of xterm.js used here: it comes without types, as globals.
 interface XTerm {
@@ -340,7 +340,7 @@ export function initTerminals(app: App): void {
 	const upload = async (entry: Entry, places: Place[]) => {
 		const dialog = byId<HTMLDialogElement>("upload-dialog");
 		byId("upload-dialog-files").replaceChildren(...places.map((place) => make("li", { text: place.path })));
-		byId("upload-dialog-msg").textContent = `Transferring ${places.length} file${places.length === 1 ? "" : "s"}…`;
+		byId("upload-dialog-msg").textContent = say("upload.files", { count: places.length, files: places.length === 1 ? "file" : "files" }).text;
 		dialog.showModal();
 		try {
 			await app.api.terminals.Upload({ terminal: entry.terminal, places });

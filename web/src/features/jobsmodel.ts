@@ -3,6 +3,7 @@
 
 import type { Job, JobProgress } from "../commanderapi.ts";
 import { baseName, duration, humanSize, percent, rate } from "./format.ts";
+import { say } from "../uitable.ts";
 
 /** The phases a job ends in. */
 export const endPhases: ReadonlySet<string> = new Set(["done", "failed", "cancelled"]);
@@ -22,7 +23,7 @@ export function verb(kind: string): string {
 	const verbs: Record<string, string> = {
 		copy: "Copying", move: "Moving", delete: "Deleting", mirror: "Syncing", unpack: "Unpacking", download: "Downloading",
 	};
-	return (verbs[kind] ?? "Working") + "…";
+	return say("opProgress.job", { Verbing: verbs[kind] ?? "Working" }).title;
 }
 
 /** kindLabel is the queue's type column: "copy", "sync" for a pairing's run. */

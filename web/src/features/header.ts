@@ -7,7 +7,7 @@ import type { App } from "../app.ts";
 import { panes } from "../app.ts";
 import type { Place } from "../commanderapi.ts";
 import { child } from "../places.ts";
-import { failed, info } from "../dialogs.ts";
+import { failed, tell } from "../dialogs.ts";
 import { byId, make, messageOf } from "./dom.ts";
 import { displayOf } from "./display.ts";
 
@@ -102,7 +102,7 @@ async function compare(app: App): Promise<void> {
 	else {
 		const [left, right] = panes.map((pane) => chosen(app, pane));
 		if (left!.length !== 1 || right!.length !== 1) {
-			await info("Compare: put the cursor on (or select) one entry in each pane, or select two in one pane");
+			await tell("info.compareChoose");
 			return;
 		}
 		places = [left![0]!, right![0]!];
@@ -113,7 +113,7 @@ async function compare(app: App): Promise<void> {
 			return (entry.kind === "link" ? entry.targetKind : entry.kind) === "folder";
 		}));
 		if (kinds[0] !== kinds[1]) {
-			await info("Compare: both sides must be the same kind — one is a folder, the other a file");
+			await tell("info.compareKinds");
 			return;
 		}
 		await app.api.desktop.Launch({ kind: "compare", places });
@@ -182,11 +182,11 @@ function initDownload(app: App): void {
 		const pane = app.workspace.state?.activePane || "left";
 		const tab = app.workspace.activeTab(pane);
 		if (!tab || tab.kind !== "folder") {
-			void info("Download: the active pane shows no folder");
+			void tell("info.downloadNoFolder");
 			return;
 		}
 		if (tab.readOnly) {
-			void info("Download: the active pane's folder takes no changes");
+			void tell("info.downloadReadOnly");
 			return;
 		}
 		target = tab.place;

@@ -37,3 +37,57 @@ test("scenarios: every step is one of the vocabulary's, every ID one the contrac
 	const schema = JSON.parse(readFileSync(new URL("../../contract/scenario.schema.json", import.meta.url), "utf8")) as { $defs: { step: { oneOf: { required: string[] }[] } } };
 	assert.deepEqual(schema.$defs.step.oneOf.map((step) => step.required[0]), [...verbs]);
 });
+
+test("contract: every dialog's layout holds its fields and buttons, and only its own", () => {
+	const contract = generate();
+	const shown = (id: string) => ![...contract.buttons, ...contract.fields].some((one) => one.id === id && one.shows === "alwaysHidden");
+	for (const dialog of contract.dialogs) {
+		const { layout } = dialog;
+		const named: string[] = [];
+		const walk = (items: readonly Record<string, unknown>[]) => {
+			for (const item of items) {
+				for (const key of ["field", "list", "button"]) if (typeof item[key] === "string") named.push(item[key] as string);
+				for (const button of (item.buttons as string[] | undefined) ?? []) named.push(button);
+				for (const part of (item.row as Record<string, unknown>[] | undefined) ?? []) named.push(...((part.buttons as string[] | undefined) ?? []));
+				if (item.items) walk(item.items as Record<string, unknown>[]);
+			}
+		};
+		walk(layout.items as unknown as Record<string, unknown>[]);
+		for (const item of layout.footer) {
+			if (item.button) named.push(item.button);
+			if (item.link) named.push(item.link);
+		}
+		for (const item of layout.header ?? []) named.push(item.button);
+		if (layout.close) named.push(`${dialog.id}.x`);
+		const own = [...dialog.fields, ...dialog.buttons].filter(shown);
+		assert.deepEqual(own.filter((id) => !named.includes(id)), [], `${dialog.id}: not in its layout`);
+		assert.deepEqual(named.filter((id) => !own.includes(id)), [], `${dialog.id}: not its own`);
+		assert.ok(layout.title, `${dialog.id}: no title`);
+		// the right group follows the left one
+		const sides = layout.footer.map((item) => item.side);
+		assert.deepEqual(sides, [...sides].sort(), `${dialog.id}: a left button after a right one`);
+		assert.ok(layout.footer.filter((item) => item.primary).length <= 1, `${dialog.id}: more than one primary`);
+	}
+});
+
+test("contract: the button bars are as the page's CSS places them", () => {
+	const bar = (id: string) => generate().dialogs.find((dialog) => dialog.id === id)!.layout.footer.map((item) =>
+		`${item.side}:${item.button ?? item.text}${item.primary ? "*" : ""}${item.cancel ? "~" : ""}`);
+	// .cancel, then .primary, on the right; the others on the left in the markup's order
+	assert.deepEqual(bar("drop"), ["left:drop.move", "left:drop.moveQueue", "left:drop.copyQueue", "right:drop.cancel~", "right:drop.copy*"]);
+	assert.deepEqual(bar("opConfirm"), ["left:opConfirm.queue", "right:opConfirm.cancel~", "right:opConfirm.ok*"]);
+	assert.deepEqual(bar("connectionEditor"), ["right:connectionEditor.cancel~", "right:connectionEditor.save*"]);
+	// no .cancel: the primary alone on the right; a dialog's own rule (Run All) too
+	assert.deepEqual(bar("settings"), ["left:powered by Web 9.0", "right:settings.close*"]);
+	assert.deepEqual(bar("opsQueue"), ["right:opsQueue.runAll"]);
+	assert.deepEqual(bar("syncJobs"), ["right:syncJobs.new*"]);
+});
+
+test("contract: a dialog's words the code sets are its prompts' (uitable.ts)", () => {
+	const contract = generate();
+	const dialog = (id: string) => contract.dialogs.find((one) => one.id === id)!.layout;
+	assert.deepEqual(dialog("confirm").prompts?.map((prompt) => prompt.id), ["confirm.delete", "confirm.removeSync", "confirm.removeConnection"]);
+	assert.equal(dialog("opConfirm").prompts?.find((prompt) => prompt.id === "opConfirm.transfer")?.text, "{Verb} {what} to {destination}?");
+	assert.deepEqual(dialog("opConfirm").footer.map((item) => item.label), ["{Verb} Q", "Cancel", "{Verb}"]);
+	assert.deepEqual(dialog("syncJob").items.map((item) => ("label" in item ? item.label ?? "" : "")), ["Job name", "Source", "Destination", "Interval (min)", ""]);
+});

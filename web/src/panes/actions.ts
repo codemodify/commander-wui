@@ -4,7 +4,7 @@
 
 import { other, type PaneID } from "../app.ts";
 import type { JobRequest, Place } from "../commanderapi.ts";
-import { confirm, failed, info, input } from "../dialogs.ts";
+import { ask, failed, inputFor, tell } from "../dialogs.ts";
 import * as places from "../places.ts";
 import type { Item } from "./entries.ts";
 import { formatPermissions, formatTime, humanSize, label } from "./format.ts";
@@ -209,7 +209,7 @@ export class Actions {
 		const items = pane.targets();
 		const target = this.pane(other(id)).folder();
 		if (items.length === 0 || !target) return;
-		if (kind === "move" && pane.readOnly()) return void info("The folder is read-only: its entries can be copied, not moved.");
+		if (kind === "move" && pane.readOnly()) return void tell("info.moveReadOnly");
 		const answer = await confirmOp(kind, label(items.map((item) => item.entry.name)), this.pane(other(id)).display(), () => this.settings());
 		if (!answer.action) return;
 		const sources = items.map((item) => pane.placeOf(item));
@@ -223,7 +223,7 @@ export class Actions {
 		const what = label(items.map((item) => item.entry.name));
 		let queue = false;
 		if (plain) {
-			if (!(await confirm(`delete ${what}?`))) return;
+			if (!(await ask("confirm.delete", { what }))) return;
 		} else {
 			const answer = await confirmOp("delete", what, "", () => this.settings());
 			if (!answer.action) return;
@@ -272,7 +272,7 @@ export class Actions {
 		const pane = this.pane(id);
 		const folder = pane.folder();
 		if (!folder || pane.readOnly()) return;
-		const name = await input(what === "folder" ? "New folder name" : "New file name");
+		const name = await inputFor(what === "folder" ? "input.newFolder" : "input.newFile");
 		if (!name) return;
 		try {
 			const place = places.child(folder, name);
@@ -288,7 +288,7 @@ export class Actions {
 	async rename(id: PaneID, item = this.pane(id).cursorItem()): Promise<void> {
 		const pane = this.pane(id);
 		if (!item || item.parent || pane.readOnly()) return;
-		const name = await input(`Rename "${item.entry.name}"`, item.entry.name);
+		const name = await inputFor("input.rename", { name: item.entry.name });
 		if (!name || name === item.entry.name) return;
 		try {
 			await this.app.api.files.Rename({ place: pane.placeOf(item), name });
@@ -317,7 +317,7 @@ export class Actions {
 		const folder = pane.folder();
 		if (!folder || pane.readOnly()) return;
 		for (const item of items) {
-			const name = await input(`Symbolic link to "${item.entry.name}"`, `${item.entry.name}.link`);
+			const name = await inputFor("input.symlink", { name: item.entry.name });
 			if (!name) return;
 			try {
 				await this.app.api.files.Symlink({ place: places.child(folder, name), target: pane.placeOf(item).path });

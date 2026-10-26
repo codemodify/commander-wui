@@ -8,10 +8,10 @@ import type { App } from "../app.ts";
 import { other } from "../app.ts";
 import type { Pairing, Place } from "../commanderapi.ts";
 import { base } from "../places.ts";
-import { confirm, failed, info } from "../dialogs.ts";
+import { ask, failed, tell } from "../dialogs.ts";
 import { displayOf } from "./display.ts";
-import { byId, glyph, make, uiButton } from "./dom.ts";
-import { buttons } from "../uitable.ts";
+import { byId, make, uiButton } from "./dom.ts";
+import { cardLines, fill, lists, rowButtons } from "../uitable.ts";
 import { excludeFilter } from "./excludes.ts";
 
 /** initPairings sets showPairings and newPairing. */
@@ -74,19 +74,23 @@ export function initPairings(app: App): void {
 		const when = (iso: string | undefined) => (iso ? new Date(iso).toLocaleString() : "—");
 		const status = pairing.lastStatus || "(none)";
 		const statusClass = status === "ok" ? "ok" : status === "running" ? "running" : status.startsWith("failed") ? "failed" : "";
-		const rows: [string, string][] = [
-			["Name", pairing.name || pairing.id],
-			["Source", display(pairing.source)],
-			["Destination", display(pairing.target)],
-			["Interval", interval],
-			["Last run", when(pairing.lastRun)],
-			["Next run", pairing.disabled || !every ? "—" : when(pairing.nextRun)],
-			["Status", status],
-		];
-		if ((pairing.excludes ?? []).length > 0) rows.splice(4, 0, ["Excludes", (pairing.excludes ?? []).join(", ")]);
-		for (const [label, value] of rows) {
-			const shown = make("span", { className: "val" + (label === "Status" ? ` sp-status ${statusClass}` : ""), text: value, title: value });
-			details.appendChild(make("div", { className: "sp-row" }, make("span", { className: "lbl", text: label }), shown));
+		const excludes = pairing.excludes ?? [];
+		const values: Record<string, string> = {
+			name: pairing.name || pairing.id,
+			source: display(pairing.source),
+			destination: display(pairing.target),
+			interval,
+			excludes: excludes.join(", "),
+			lastRun: when(pairing.lastRun),
+			nextRun: pairing.disabled || !every ? "—" : when(pairing.nextRun),
+			status,
+		};
+		// the card's lines, as uitable.ts's lists lay them out
+		for (const line of cardLines("syncJobs.jobs")) {
+			if (line.shows === "hasExcludes" && excludes.length === 0) continue;
+			const value = fill(line.text, values);
+			const shown = make("span", { className: "val" + (line.text === "{status}" ? ` sp-status ${statusClass}` : ""), text: value, title: value });
+			details.appendChild(make("div", { className: "sp-row" }, make("span", { className: "lbl", text: line.label }), shown));
 		}
 		const job = pairing.lastJob ? app.workspace.job(pairing.lastJob) : undefined;
 		let run: HTMLButtonElement;
@@ -102,7 +106,7 @@ export function initPairings(app: App): void {
 		}
 		const editButton = uiButton("syncJobs.edit", () => edit(pairing, pairing.source, pairing.target, pairing.name));
 		const remove = uiButton("syncJobs.remove", async () => {
-			if (!(await confirm(`remove sync pairing "${pairing.name || pairing.id}"?`))) return;
+			if (!(await ask("confirm.removeSync", { name: pairing.name || pairing.id }))) return;
 			app.workspace.apply({ removePairing: pairing.id }).catch((error) => failed("remove the sync job", error));
 		}, "icon-btn cancel");
 		const box = make("input");
@@ -116,14 +120,17 @@ export function initPairings(app: App): void {
 			className: "toggle-switch",
 			title: pairing.disabled ? "disabled — click to resume scheduled runs" : "enabled — click to pause the scheduler for this job",
 		}, box, make("span", { className: "slider" }));
-		return make("div", { className: "sp-card" }, details, make("div", { className: "sp-actions" }, run, editButton, remove, toggle));
+		// the card's buttons, in uitable.ts's lists' order
+		const places: Record<string, HTMLElement> = { "syncJobs.pause": run, "syncJobs.edit": editButton, "syncJobs.remove": remove, "syncJobs.enabled": toggle };
+		const actions = rowButtons("syncJobs.jobs").map((ids) => places[ids[0]!]!);
+		return make("div", { className: "sp-card" }, details, make("div", { className: "sp-actions" }, ...actions));
 	};
 
 	const paint = () => {
 		if (!manager.open) return;
 		const pairings = app.workspace.state?.pairings ?? [];
 		if (pairings.length === 0) {
-			records.replaceChildren(make("div", { className: "sp-empty", text: "none" }));
+			records.replaceChildren(make("div", { className: "sp-empty", text: lists["syncJobs.jobs"].empty }));
 			return;
 		}
 		records.replaceChildren(...pairings.map(card));
@@ -135,18 +142,14 @@ export function initPairings(app: App): void {
 		const from = app.workspace.activeTab(pane);
 		const to = app.workspace.activeTab(other(pane));
 		if (from?.kind !== "folder" || to?.kind !== "folder") {
-			void info("Open a folder in each pane: the active pane's is the source, the other's the destination.");
+			void tell("info.syncNeedsFolders");
 			return;
 		}
 		edit(null, from.place, to.place, base(from.place));
 	};
 
-	// a footer to add one: the old UI added them from a folder's menu only
-	const add = make("button", { className: "primary", title: buttons["syncJobs.new"].title, style: "display:inline-flex;align-items:center;gap:4px;margin-left:auto" }, glyph(buttons["syncJobs.new"].icon), " " + buttons["syncJobs.new"].text);
-	add.type = "button";
-	add.dataset.ui = "syncJobs.new";
-	add.onclick = newFromPanes;
-	manager.appendChild(make("div", { className: "dlg-footer" }, add));
+	// the footer's New…: the old UI added them from a folder's menu only
+	byId<HTMLButtonElement>("sync-pairings-new").onclick = newFromPanes;
 
 	app.workspace.listen((changed) => {
 		if (changed.whole || changed.pairings || changed.jobs) paint();

@@ -1,6 +1,9 @@
 // The page's small modal dialogs (info, confirm, input), as promises over
 // the <dialog> elements index.html holds, and the close-X every dialog's
-// header has.
+// header has. What the code says in them is uitable.ts's prompts: tell,
+// ask and inputFor say one.
+
+import { say, type PromptID } from "./uitable.ts";
 
 function element<T extends HTMLElement>(id: string): T {
 	const found = document.getElementById(id);
@@ -97,5 +100,23 @@ export function input(title: string, initial = "", options: InputOptions = {}): 
 /** failed shows an error a call returned. */
 export function failed(what: string, error: unknown): Promise<void> {
 	const message = error instanceof Error ? error.message : String(error);
-	return info(`${what}: ${message}`);
+	return tell("info.failed", { what, error: message });
+}
+
+type Values = Readonly<Record<string, string | number>>;
+
+/** tell shows an info prompt. */
+export function tell(id: Extract<PromptID, `info.${string}`>, values: Values = {}): Promise<void> {
+	return info(say(id, values).text);
+}
+
+/** ask asks a confirm prompt: true for OK. */
+export function ask(id: Extract<PromptID, `confirm.${string}`>, values: Values = {}): Promise<boolean> {
+	return confirm(say(id, values).text);
+}
+
+/** inputFor asks an input prompt: its title, its first value, its text above the field. */
+export function inputFor(id: Extract<PromptID, `input.${string}`>, values: Values = {}, options: InputOptions = {}): Promise<string | null> {
+	const said = say(id, values);
+	return input(said.title, said.initial, { ...options, ...(said.text ? { message: said.text } : {}) });
 }

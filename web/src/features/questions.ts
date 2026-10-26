@@ -3,6 +3,7 @@
 
 import type { Answer, Question } from "../commanderapi.ts";
 import { baseName, conflictText } from "./format.ts";
+import { say } from "../uitable.ts";
 
 /** next is the question to show: the one shown while it is still asked, else the oldest; null when none is asked. */
 export function next(questions: readonly Question[], showing: string | null): Question | null {
@@ -36,28 +37,28 @@ export interface View {
 	cancel: string;
 }
 
-/** view lays a question out. */
+/** view lays a question out, in uitable.ts's prompts' words: the overwrite question's, the question dialog's. */
 export function view(question: Question): View {
 	const link = question.link ?? "";
 	const code = question.code ?? "";
 	if (question.kind === "conflict" && question.conflict) {
 		const message = question.message ? `\n\n${question.message}` : "";
 		return {
-			dialog: "conflict", title: question.title || "Overwrite?", body: conflictText(question.conflict) + message, link, code,
+			dialog: "conflict", title: question.title || say("overwrite.conflict").title, body: conflictText(question.conflict) + message, link, code,
 			field: "text", initial: baseName(question.conflict.path), ok: "Overwrite", cancel: "Cancel",
 		};
 	}
-	const confirm = question.kind === "confirm";
+	const said = say(question.kind === "secret" ? "question.secret" : question.kind === "confirm" ? "question.confirm" : "question.text", { message: question.message ?? "" });
 	return {
 		dialog: "ask",
-		title: question.title || (question.kind === "secret" ? "Password" : confirm ? "Confirm" : "Input"),
-		body: question.message ?? "",
+		title: question.title || said.title,
+		body: said.text,
 		link,
 		code,
 		field: question.kind === "secret" ? "secret" : question.kind === "text" ? "text" : "none",
 		initial: "",
-		ok: confirm ? "Yes" : "OK",
-		cancel: confirm ? "No" : "Cancel",
+		ok: said.buttons["question.ok"] ?? "OK",
+		cancel: said.buttons["question.cancel"] ?? "Cancel",
 	};
 }
 

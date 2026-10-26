@@ -8,7 +8,7 @@
 // plugins bring.
 
 import type { App } from "../app.ts";
-import { failed, info, input } from "../dialogs.ts";
+import { failed, inputFor, tell } from "../dialogs.ts";
 import { argvSetting, formatCommandLine, parseArgvSetting, parseChoices, parseCommandLine } from "./argv.ts";
 import { byId, glyph, iconButton, make, svgIcon } from "./dom.ts";
 import { customGroups, customGroupsKey, defaults, doubleClickKey, groupLabel, groups, key as typeKey, validGroupName } from "./filetypes.ts";
@@ -73,8 +73,10 @@ export function initSettings(app: App): void {
 		const select = byId<HTMLSelectElement>(program.select);
 		select.addEventListener("change", () => void set(program.setting, select.value ? argvSetting(select.value) : ""));
 		byId(`${program.select}-add`).onclick = async () => {
-			const line = await input(`Add ${program.kind} (a command line)`, "", {
-				message: `The program and its arguments, as a shell reads them; ${program.hint} ${program.hint.includes(" ") ? "stand" : "stands"} for ${program.kind === "compare" ? "the two places" : program.kind === "terminal" ? "the folder" : "the file"}.\ne.g. ${program.defaults[0] ?? "less {path}"}`,
+			const line = await inputFor("input.addProgram", {
+				kind: program.kind, hint: program.hint, stands: program.hint.includes(" ") ? "stand" : "stands",
+				what: program.kind === "compare" ? "the two places" : program.kind === "terminal" ? "the folder" : "the file",
+				example: program.defaults[0] ?? "less {path}",
 			});
 			if (!line) return;
 			let argv: string[];
@@ -147,16 +149,16 @@ export function initSettings(app: App): void {
 		customRows.replaceChildren(...rows);
 	};
 	byId("settings-ft-add").onclick = async () => {
-		const raw = await input("Custom group name (lowercase, no spaces — e.g. fonts, research)");
+		const raw = await inputFor("input.addGroup");
 		if (!raw) return;
 		const name = raw.trim().toLowerCase();
 		if (!validGroupName(name)) {
-			await info("Invalid group name: use lowercase letters/digits/underscore/dash, and don't reuse a built-in name");
+			await tell("info.badGroupName");
 			return;
 		}
 		const names = customGroups(settings());
 		if (names.includes(name)) {
-			await info("That group already exists");
+			await tell("info.groupExists");
 			return;
 		}
 		await set(customGroupsKey, [...names, name].join(","));

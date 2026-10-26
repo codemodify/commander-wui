@@ -854,24 +854,24 @@
   <div id="ctx-submenu"></div>
   <dialog id="info-dialog" data-ui="info">
     <div class="dlg-header"><span>Info</span><button type="button" class="dlg-x" data-ui="info.x" data-action="close" aria-label="Close"><svg class="glyph"><use href="#icon-close"/></svg></button></div>
-    <div class="dlg-body"><pre id="info-body" style="margin:0;font:inherit;font-size:12px;max-width:560px;white-space:pre-wrap;word-break:break-all"></pre></div>
+    <div class="dlg-body"><pre id="info-body" data-text="{text}" style="margin:0;font:inherit;font-size:12px;max-width:560px;white-space:pre-wrap;word-break:break-all"></pre></div>
     <div class="dlg-footer">
       <button type="button" id="info-close" data-ui="info.ok" data-action="ok" class="primary">OK</button>
     </div>
   </dialog>
   <dialog id="confirm-dialog" data-ui="confirm">
     <div class="dlg-header"><span>Confirm</span><button type="button" class="dlg-x" data-ui="confirm.x" data-action="close" aria-label="Close"><svg class="glyph"><use href="#icon-close"/></svg></button></div>
-    <div class="dlg-body"><pre id="confirm-body" style="margin:0;font:inherit;font-size:12px;max-width:560px;white-space:pre-wrap;word-break:break-all"></pre></div>
+    <div class="dlg-body"><pre id="confirm-body" data-text="{text}" style="margin:0;font:inherit;font-size:12px;max-width:560px;white-space:pre-wrap;word-break:break-all"></pre></div>
     <div class="dlg-footer">
       <button type="button" id="confirm-ok" data-ui="confirm.ok" data-action="ok" class="primary">OK</button>
       <button type="button" id="confirm-cancel" data-ui="confirm.cancel" data-action="cancel" class="cancel">Cancel</button>
     </div>
   </dialog>
   <dialog id="input-dialog" data-ui="input">
-    <div class="dlg-header"><span id="input-title">Input</span><button type="button" class="dlg-x" data-ui="input.x" data-action="close" aria-label="Close"><svg class="glyph"><use href="#icon-close"/></svg></button></div>
+    <div class="dlg-header"><span id="input-title" data-text="{title}">Input</span><button type="button" class="dlg-x" data-ui="input.x" data-action="close" aria-label="Close"><svg class="glyph"><use href="#icon-close"/></svg></button></div>
     <form id="input-form">
       <div class="dlg-body" style="min-width:320px">
-        <div id="input-message" hidden style="margin: 0 0 8px 0; font-size: 12px; opacity: 0.85; white-space: pre-wrap; word-break: break-word;"></div>
+        <div id="input-message" data-text="{text}" data-shows="hasMessage" hidden style="margin: 0 0 8px 0; font-size: 12px; opacity: 0.85; white-space: pre-wrap; word-break: break-word;"></div>
         <input type="text" id="input-field" data-ui="input.text" autocomplete="off" style="width:100%">
       </div>
       <div class="dlg-footer">
@@ -902,7 +902,7 @@
       #download-dialog .dl-group .go-btn svg.glyph { width:16px; height:16px; }
     </style>
     <div class="dlg-body" style="min-width:560px">
-      <div style="font-size:12px;color:var(--fg-dim);margin-bottom:8px;word-break:break-all">To: <b id="download-target" style="color:var(--fg);font-weight:700"></b></div>
+      <div style="font-size:12px;color:var(--fg-dim);margin-bottom:8px;word-break:break-all">To: <b id="download-target" data-text="{folder}" style="color:var(--fg);font-weight:700"></b></div>
 
       <div class="dl-group" data-scheme="ftp">
         <h4>FTP</h4>
@@ -920,7 +920,7 @@
       <div class="dl-group" data-scheme="http">
         <h4>HTTP(s)</h4>
         <div class="row">
-          <input type="text" class="dl-url" data-ui="download.httpUrl" placeholder="https://host/path/file or https://host/dir/ for mirror"/>
+          <input type="text" class="dl-url" data-ui="download.httpUrl" placeholder="https://host/path/file"/>
           <button type="button" class="primary go-btn" data-ui="download.httpGo" data-action="download" title="Download" aria-label="Download"><svg class="glyph"><use href="#icon-download"/></svg></button>
         </div>
         <div class="mirror-row">
@@ -930,14 +930,14 @@
         <div class="excludes-row"></div>
       </div>
 
-      <div id="download-status" style="margin-top:6px;font-size:11px;color:var(--err,#c33);min-height:14px"></div>
+      <div id="download-status" data-text="{error}" style="margin-top:6px;font-size:11px;color:var(--err,#c33);min-height:14px"></div>
     </div>
   </dialog>
   <dialog id="notes-dialog" data-ui="notes">
     <div class="dlg-header"><span>Notes</span><button type="button" class="dlg-x" data-ui="notes.x" data-action="close" aria-label="Close"><svg class="glyph"><use href="#icon-close"/></svg></button></div>
     <div class="dlg-body" style="min-width:560px">
       <textarea id="notes-text" data-ui="notes.text" spellcheck="false" placeholder="Paste / type notes here. Saved to the workspace state file." style="width:100%;height:60vh;min-height:240px;box-sizing:border-box;font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:12px;resize:vertical;background:var(--input-bg);color:var(--fg);border:1px solid var(--border);border-radius:4px;padding:8px"></textarea>
-      <div id="notes-status" style="margin-top:6px;font-size:11px;opacity:0.7;min-height:14px"></div>
+      <div id="notes-status" data-text="{status}" style="margin-top:6px;font-size:11px;opacity:0.7;min-height:14px"></div>
     </div>
     <div class="dlg-footer">
       <button type="button" id="notes-close" data-ui="notes.close" data-action="close" class="primary">Close</button>
@@ -945,7 +945,7 @@
   </dialog>
   <dialog id="drop-op-dialog" data-ui="drop">
     <div class="dlg-header"><span>Drop</span><button type="button" class="dlg-x" data-ui="drop.x" data-action="close" aria-label="Close"><svg class="glyph"><use href="#icon-close"/></svg></button></div>
-    <div class="dlg-body"><pre id="drop-op-body" style="margin:0;font:inherit;font-size:12px;max-width:560px;white-space:pre-wrap;word-break:break-all"></pre></div>
+    <div class="dlg-body"><pre id="drop-op-body" data-text="{text}" style="margin:0;font:inherit;font-size:12px;max-width:560px;white-space:pre-wrap;word-break:break-all"></pre></div>
     <div class="dlg-footer">
       <button type="button" id="drop-op-copy" data-ui="drop.copy" data-action="copy" class="primary">Copy</button>
       <button type="button" id="drop-op-move" data-ui="drop.move" data-action="move">Move</button>
@@ -995,7 +995,7 @@
           <label for="settings-dblclick-open" style="font-size:12px;cursor:pointer">Double-click opens file with the OS default application</label>
         </div>
       </div>
-      <div id="settings-filetypes-section" style="margin-top:14px;border-top:1px solid var(--border-subtle);padding-top:10px">
+      <div id="settings-filetypes-section" data-section style="margin-top:14px;border-top:1px solid var(--border-subtle);padding-top:10px">
         <div style="font-size:12px;color:var(--fg-dim);margin-bottom:6px">Copy-filter file types (comma-separated; extensions for file groups, folder names for "Coding folders" — no leading dot)</div>
         <div style="display:grid;grid-template-columns:auto 1fr auto;gap:6px 10px;align-items:center;font-size:12px">
           <label for="settings-ft-video"          style="color:var(--fg-dim)">Video</label>
@@ -1029,7 +1029,7 @@
           <span style="font-size:11px;color:var(--fg-dim)">Add custom group (extensions only — folder-name matching is in "Coding folders")</span>
         </div>
       </div>
-      <div id="settings-plugins-section" style="margin-top:14px;border-top:1px solid var(--border-subtle);padding-top:10px">
+      <div id="settings-plugins-section" data-section style="margin-top:14px;border-top:1px solid var(--border-subtle);padding-top:10px">
         <div style="font-size:12px;color:var(--fg-dim);margin-bottom:6px">Plugins</div>
         <div id="settings-plugins-list" data-ui="settings.plugins" data-kind="list" style="display:flex;flex-direction:column;gap:6px;font-size:12px">
           <div style="opacity:0.7">Loading…</div>
@@ -1043,15 +1043,15 @@
   </dialog>
   <dialog id="plugin-config-dialog" data-ui="connectionEditor">
     <div class="dlg-header">
-      <span id="pcd-title">Edit connections</span>
+      <span id="pcd-title" data-text="Edit {source} connections">Edit connections</span>
       <button type="button" class="dlg-x" data-ui="connectionEditor.x" data-action="close" aria-label="Close"><svg class="glyph"><use href="#icon-close"/></svg></button>
     </div>
     <div class="dlg-body pcd-body">
       <div class="pcd-path-row">
-        <span class="pcd-path" id="pcd-path"></span>
+        <span class="pcd-path" id="pcd-path" data-text="{plugin}"></span>
         <button type="button" id="pcd-open-external" data-ui="connectionEditor.openExternal" data-action="openExternal" data-shows="alwaysHidden" class="pcd-link" title="Open the file in your external editor">edit external</button>
       </div>
-      <div class="pcd-error" id="pcd-error"></div>
+      <div class="pcd-error" id="pcd-error" data-text="{error}"></div>
       <div class="pcd-grid">
         <div class="pcd-list">
           <div id="pcd-list-items" data-ui="connectionEditor.entries" data-kind="list"></div>
@@ -1072,15 +1072,15 @@
     <div class="dlg-body" style="min-width:360px">
       <div style="display:flex;align-items:center;gap:10px">
         <div class="upload-spinner"></div>
-        <div id="upload-dialog-msg">Transferring…</div>
+        <div id="upload-dialog-msg" data-text="{text}">Transferring…</div>
       </div>
-      <ul id="upload-dialog-files" class="upload-files"></ul>
+      <ul id="upload-dialog-files" data-text="{paths}" class="upload-files"></ul>
     </div>
   </dialog>
   <dialog id="overwrite-dialog" data-ui="overwrite">
-    <div class="dlg-header"><span>Overwrite?</span><button type="button" class="dlg-x" data-ui="overwrite.x" data-action="close" aria-label="Close"><svg class="glyph"><use href="#icon-close"/></svg></button></div>
+    <div class="dlg-header"><span data-text="{title}">Overwrite?</span><button type="button" class="dlg-x" data-ui="overwrite.x" data-action="close" aria-label="Close"><svg class="glyph"><use href="#icon-close"/></svg></button></div>
     <div class="dlg-body">
-      <pre id="overwrite-body" style="margin:0;font:inherit;font-size:12px;max-width:560px;white-space:pre-wrap;word-break:break-all"></pre>
+      <pre id="overwrite-body" data-text="{text}" style="margin:0;font:inherit;font-size:12px;max-width:560px;white-space:pre-wrap;word-break:break-all"></pre>
       <div id="overwrite-rename-row" style="margin-top:10px;display:none">
         <label style="font-size:11px;color:var(--fg-dim);display:block;margin-bottom:4px">Rename to</label>
         <input type="text" id="overwrite-rename-input" data-ui="overwrite.renameTo" data-shows="renaming" autocomplete="off">
@@ -1098,34 +1098,34 @@
   <dialog id="op-confirm-dialog" data-ui="opConfirm">
     <div class="dlg-header"><span>Confirm</span><button type="button" class="dlg-x" data-ui="opConfirm.x" data-action="close" aria-label="Close"><svg class="glyph"><use href="#icon-close"/></svg></button></div>
     <div class="dlg-body" style="min-width:480px">
-      <pre id="op-confirm-body" style="margin:0;font:inherit;font-size:12px;max-width:560px;white-space:pre-wrap;word-break:break-all"></pre>
-      <div id="op-confirm-filter" data-ui="opConfirm.excludes" data-kind="excludes"></div>
+      <pre id="op-confirm-body" data-text="{text}" style="margin:0;font:inherit;font-size:12px;max-width:560px;white-space:pre-wrap;word-break:break-all"></pre>
+      <div id="op-confirm-filter" data-ui="opConfirm.excludes" data-kind="excludes" data-shows="notDelete"></div>
     </div>
     <div class="dlg-footer">
-      <button type="button" id="op-confirm-do" data-ui="opConfirm.ok" data-action="ok" class="primary">OK</button>
-      <button type="button" id="op-confirm-queue" data-ui="opConfirm.queue" data-action="queue">Queue</button>
+      <button type="button" id="op-confirm-do" data-ui="opConfirm.ok" data-action="ok" data-text="{Verb}" class="primary">OK</button>
+      <button type="button" id="op-confirm-queue" data-ui="opConfirm.queue" data-action="queue" data-text="{Verb} Q">Queue</button>
       <button type="button" id="op-confirm-cancel" data-ui="opConfirm.cancel" data-action="cancel" class="cancel">Cancel</button>
     </div>
   </dialog>
   <dialog id="op-progress-dialog" data-ui="opProgress">
-    <div class="dlg-header"><span id="op-progress-title">Copying…</span></div>
+    <div class="dlg-header"><span id="op-progress-title" data-text="{title}">Copying…</span></div>
     <div class="dlg-body" style="min-width:520px">
-      <div id="op-progress-file" style="font:inherit;font-size:12px;font-family:monospace;color:var(--fg-dim);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;margin-bottom:4px">&nbsp;</div>
+      <div id="op-progress-file" data-text="{file}" style="font:inherit;font-size:12px;font-family:monospace;color:var(--fg-dim);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;margin-bottom:4px">&nbsp;</div>
       <div style="display:flex;align-items:center;gap:8px">
         <div style="flex:1 1 auto;height:5px;background:var(--input-bg);border:1px solid var(--border-subtle);border-radius:3px;overflow:hidden">
           <div id="op-progress-cur-bar" style="height:100%;width:0%;background:var(--accent);opacity:0.7;transition:width 120ms linear"></div>
         </div>
-        <div id="op-progress-cur-pct" style="font-size:10px;color:var(--fg-dim);min-width:38px;text-align:right">0%</div>
+        <div id="op-progress-cur-pct" data-text="{current}%" style="font-size:10px;color:var(--fg-dim);min-width:38px;text-align:right">0%</div>
       </div>
       <div style="display:flex;align-items:center;gap:6px;margin-top:10px;font-size:11px;color:var(--fg-dim)">Total</div>
       <div style="display:flex;align-items:center;gap:8px;margin-top:2px">
         <div style="flex:1 1 auto;height:6px;background:var(--input-bg);border:1px solid var(--border-subtle);border-radius:3px;overflow:hidden">
           <div id="op-progress-bar" style="height:100%;width:0%;background:var(--accent);transition:width 120ms linear"></div>
         </div>
-        <div id="op-progress-pct" style="font-size:11px;color:var(--fg-dim);min-width:38px;text-align:right">0%</div>
+        <div id="op-progress-pct" data-text="{total}%" style="font-size:11px;color:var(--fg-dim);min-width:38px;text-align:right">0%</div>
       </div>
-      <div id="op-progress-meta" style="margin-top:6px;font-size:11px;color:var(--fg-dim)">&nbsp;</div>
-      <pre id="op-progress-messages" style="margin:6px 0 0 0;padding:0;font:inherit;font-size:11px;color:var(--fg-dim);max-height:120px;overflow-y:auto;white-space:pre-wrap;word-break:break-all"></pre>
+      <div id="op-progress-meta" data-text="{bytesDone} / {bytesTotal} · {filesDone} / {filesTotal} files · {rate} · {left} left" style="margin-top:6px;font-size:11px;color:var(--fg-dim)">&nbsp;</div>
+      <pre id="op-progress-messages" data-text="{messages}" style="margin:6px 0 0 0;padding:0;font:inherit;font-size:11px;color:var(--fg-dim);max-height:120px;overflow-y:auto;white-space:pre-wrap;word-break:break-all"></pre>
     </div>
     <div class="dlg-footer">
       <button type="button" id="op-progress-cancel" data-ui="opProgress.cancel" data-action="cancel" class="cancel">Cancel</button>
@@ -1175,7 +1175,7 @@
   </dialog>
   <dialog id="props-dialog" data-ui="properties">
     <div class="dlg-header"><span>Properties</span><button type="button" class="dlg-x" data-ui="properties.x" data-action="close" aria-label="Close"><svg class="glyph"><use href="#icon-close"/></svg></button></div>
-    <div class="dlg-body"><pre id="props-body" style="margin:0;font:inherit;font-size:12px;max-width:560px;white-space:pre-wrap;word-break:break-all"></pre></div>
+    <div class="dlg-body"><pre id="props-body" data-text="Name: {name}&#10;Path: {path}&#10;Type: {type}&#10;Kind: {kind}&#10;{details}&#10;Target: {target}&#10;Size: {size}&#10;Owner: {owner}&#10;Group: {group}&#10;Created: {created}&#10;Modified: {modified}&#10;Permissions: {permissions}" style="margin:0;font:inherit;font-size:12px;max-width:560px;white-space:pre-wrap;word-break:break-all"></pre></div>
   </dialog>
   <!-- Folder-sync pairing dialog. Add (from right-click) or edit (from
        the manager). Two paths are display-only — the partner side is the
@@ -1211,8 +1211,8 @@
     <form id="sync-pairing-form">
       <div class="dlg-body" style="min-width:520px">
         <div class="row"><label class="lbl">Job name</label><input type="text" id="sync-pairing-name" data-ui="syncJob.name" autocomplete="off" placeholder="used for the log filename and the Ops Q tag"></div>
-        <div class="row"><label class="lbl">Source</label><div class="path-readonly" id="sync-pairing-source">—</div></div>
-        <div class="row"><label class="lbl">Destination</label><div class="path-readonly" id="sync-pairing-dest">—</div></div>
+        <div class="row"><label class="lbl">Source</label><div class="path-readonly" id="sync-pairing-source" data-text="{source}">—</div></div>
+        <div class="row"><label class="lbl">Destination</label><div class="path-readonly" id="sync-pairing-dest" data-text="{destination}">—</div></div>
         <div class="row"><label class="lbl">Interval (min)</label><input type="number" id="sync-pairing-interval" data-ui="syncJob.interval" min="0" max="1440" value="0" style="max-width:90px"><span style="font-size:11px;color:var(--fg-dim)">0 = manual only</span></div>
         <div id="sync-pairing-filter" data-ui="syncJob.excludes" data-kind="excludes"></div>
       </div>
@@ -1258,6 +1258,25 @@
     <div class="dlg-body">
       <div class="sp-records" id="sync-pairings-records" data-ui="syncJobs.jobs" data-kind="list"></div>
     </div>
+    <div class="dlg-footer"><button type="button" id="sync-pairings-new" class="primary" data-ui="syncJobs.new" data-action="newSync" title="Sync the active pane's folder into the other pane's" style="display:inline-flex;align-items:center;gap:4px;margin-left:auto"><svg class="glyph"><use href="#icon-sync"/></svg> New…</button></div>
+  </dialog>
+  <!-- A question the daemon asks (a line, a password, a yes or no; a link to
+       visit and a code to give there): features/questionsui.ts shows it.
+       A conflict is the overwrite dialog's. -->
+  <dialog id="question-dialog" data-ui="question">
+    <div class="dlg-header"><span id="question-title" data-text="{title}">Question</span><button type="button" class="dlg-x" data-ui="question.x" data-action="close" aria-label="Close"><svg class="glyph"><use href="#icon-close"/></svg></button></div>
+    <form id="question-form">
+      <div class="dlg-body" style="min-width:380px">
+        <pre id="question-message" data-text="{text}" data-shows="hasMessage" style="margin:0 0 8px 0;font:inherit;font-size:12px;max-width:560px;white-space:pre-wrap;word-break:break-word"></pre>
+        <div id="question-link" data-shows="hasLink" style="margin:0 0 8px 0;font-size:12px"><span style="color:var(--fg-dim)">Open: </span><span id="question-link-slot" data-text="{link}"></span></div>
+        <div id="question-code" data-shows="hasCode" style="display:flex;align-items:center;gap:8px;margin:0 0 8px 0;font-size:12px"><span style="color:var(--fg-dim)">Code:</span><code id="question-code-text" data-text="{code}" style="font-family:ui-monospace,Menlo,monospace;font-size:16px;font-weight:700;letter-spacing:1px;user-select:all;padding:2px 8px;border:1px solid var(--border-subtle);border-radius:3px;background:var(--input-bg)"></code><button type="button" id="question-copy" data-ui="question.copyCode" data-action="copyCode" class="icon-btn" title="Copy the code"><svg class="glyph"><use href="#icon-copy"/></svg></button></div>
+        <input id="question-answer" data-ui="question.answer" data-about="the answer; a password masked; absent for a yes or no question" autocomplete="off" style="width:100%">
+      </div>
+      <div class="dlg-footer">
+        <button type="submit" id="question-ok" data-ui="question.ok" data-action="ok" class="primary">OK</button>
+        <button type="button" id="question-cancel" data-ui="question.cancel" data-action="cancel" class="cancel">Cancel</button>
+      </div>
+    </form>
   </dialog>
   <!-- Icon sprite placeholder. commander-wui serves /icons.sprite.svg whose
        contents come from internal/renderers/shared/icons/icons.go — the same

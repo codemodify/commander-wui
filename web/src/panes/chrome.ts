@@ -4,12 +4,12 @@
 
 import { other, type PaneID } from "../app.ts";
 import type { Place, Tab } from "../commanderapi.ts";
-import { failed, input } from "../dialogs.ts";
+import { failed, inputFor } from "../dialogs.ts";
 import * as places from "../places.ts";
 import type { Actions } from "./actions.ts";
 import { tabTitle } from "./format.ts";
 import { letterMenus, type MenuAction } from "./keytable.ts";
-import { buttons, letterItemID, menuItems, rightAction, toolbar, type ButtonDef, type ToolbarID } from "../uitable.ts";
+import { buttons, letterItemID, menuItems, rightAction, say, toolbar, type ButtonDef, type ToolbarID } from "../uitable.ts";
 import { glyph, separator, showMenu, showMenuBelow, type MenuItem } from "./menu.ts";
 import { confirmDrop } from "./opdialogs.ts";
 import type { PaneView } from "./pane.ts";
@@ -136,7 +136,7 @@ export class Chrome {
 			pin: { label: tab.pinned ? "unpin" : "pin", run: () => void apply(this.app, "Pin", { setTab: { tab: tab.id, pinned: !tab.pinned } }) },
 			rename: {
 				run: async () => {
-					const title = await input("Tab title (empty: the folder's name)", tab.title ?? "");
+					const title = await inputFor("input.tabTitle", { title: tab.title ?? "" });
 					await apply(this.app, "Rename tab", { setTab: { tab: tab.id, title: title ?? "" } });
 				},
 			},
@@ -366,7 +366,7 @@ export class Chrome {
 	/** cdInto shows a folder typed in a dialog ("~" the home folder). */
 	async cdInto(): Promise<void> {
 		const current = this.pane.folder();
-		const typed = await input("CD into folder", current && places.onDisk(current) ? current.path : "");
+		const typed = await inputFor("input.cdInto", { path: current && places.onDisk(current) ? current.path : "" });
 		if (!typed) return;
 		try {
 			const home = await this.app.api.files.Home();
@@ -628,7 +628,7 @@ export class Chrome {
 		if (sources.every((source) => places.same(places.parent(source), target))) return;
 		this.shared.activate(this.id);
 		const what = sources.length === 1 ? `"${places.base(sources[0])}"` : `${sources.length} items`;
-		const answer = await confirmDrop(`${what} → ${this.pane.display()}`);
+		const answer = await confirmDrop(say("drop.entries", { what, folder: this.pane.display() }).text);
 		if (!answer) return;
 		const kind = answer.endsWith("move") ? "move" : "copy";
 		await this.actions.start({ kind, sources, target, queue: answer.startsWith("queue") });

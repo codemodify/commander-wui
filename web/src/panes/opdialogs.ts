@@ -3,6 +3,7 @@
 // onto a pane). Both are index.html's.
 
 import { customGroups, fileTypeGlobs, groupLabel, splitPatterns, StandardGroups } from "./rules.ts";
+import { say } from "../uitable.ts";
 
 function element<T extends HTMLElement>(id: string): T {
 	const found = document.getElementById(id);
@@ -107,9 +108,10 @@ export function confirmOp(verb: "copy" | "move" | "delete", what: string, destin
 	const cancel = element<HTMLButtonElement>("op-confirm-cancel");
 	filter ??= new ExcludeFilter(element("op-confirm-filter"), settings);
 	const Verb = verb.charAt(0).toUpperCase() + verb.slice(1);
-	body.textContent = destination ? `${Verb} ${what} to ${destination}?` : `${Verb} ${what}?`;
-	ok.textContent = Verb;
-	queue.textContent = Verb + " Q";
+	const said = say(destination ? "opConfirm.transfer" : "opConfirm.delete", { Verb, what, destination });
+	body.textContent = said.text;
+	ok.textContent = said.buttons["opConfirm.ok"]!;
+	queue.textContent = said.buttons["opConfirm.queue"]!;
 	filter.reset();
 	filter.hidden = verb === "delete";
 	const used = filter;

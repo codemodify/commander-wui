@@ -9,11 +9,11 @@
 import type { App } from "../app.ts";
 import type { Command, Connection, Field, Host, Place, SourceDescription, Volume } from "../commanderapi.ts";
 import { onDisk } from "../places.ts";
-import { confirm, failed } from "../dialogs.ts";
+import { ask, failed } from "../dialogs.ts";
 import { byId, make, messageOf } from "./dom.ts";
 import { humanSize } from "./format.ts";
 import { showMenu, type MenuItem } from "./menu.ts";
-import { buttons, item, menuItems, rightAction } from "../uitable.ts";
+import { buttons, fill, item, menuItems, rightAction } from "../uitable.ts";
 import {
 	SFTPSource, hostConnection, hostLocation, nameOf, newID, problem, remoteSources, save, saved, valuesOf, type Values,
 } from "./connectionform.ts";
@@ -68,7 +68,7 @@ export function initConnections(app: App): void {
 	};
 
 	const remove = async (connection: Connection) => {
-		if (!(await confirm(`remove the connection "${connection.name}"?\nIts tabs go home; its bookmarks and sync jobs go.`))) return;
+		if (!(await ask("confirm.removeConnection", { name: connection.name }))) return;
 		app.workspace.apply({ removeConnection: connection.id }).catch((error) => failed("remove the connection", error));
 	};
 
@@ -250,7 +250,8 @@ export function initConnections(app: App): void {
 			selected = drafts.length - 1;
 		}
 		state = { pane, source, drafts, removed: [], selected };
-		byId("pcd-title").textContent = `Edit ${source.title} connections`;
+		const title = byId("pcd-title");
+		title.textContent = fill(title.dataset.text ?? "", { source: source.title });
 		byId("pcd-path").textContent = source.name;
 		byId("pcd-open-external").style.display = "none";
 		error.textContent = "";

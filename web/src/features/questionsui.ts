@@ -2,14 +2,13 @@
 // a time while any is asked: a conflict in the overwrite dialog (overwrite,
 // overwrite all, skip, skip all, rename to a name, cancel), the others (a
 // line, a secret, a yes or no, a link to visit and a code to give there) in
-// a question dialog made here. The answer goes to Jobs.Answer; a question
+// the question dialog (#question-dialog). The answer goes to Jobs.Answer; a question
 // another client answered first vanishes, and its dialog closes silently.
 
 import type { App } from "../app.ts";
 import type { Answer, Question } from "../commanderapi.ts";
-import { byId, glyph, make, messageOf, toast } from "./dom.ts";
+import { byId, make, messageOf, toast } from "./dom.ts";
 import { askAnswer, conflictAnswer, next, view, type ConflictChoice } from "./questions.ts";
-import { buttons } from "../uitable.ts";
 
 interface Showing {
 	id: string;
@@ -22,7 +21,7 @@ interface Showing {
 /** initQuestions follows the workspace's questions. */
 export function initQuestions(app: App): void {
 	const conflictDialog = byId<HTMLDialogElement>("overwrite-dialog");
-	const ask = makeAskDialog();
+	const ask = askDialog();
 	const answered = new Set<string>();
 	let showing: Showing | null = null;
 
@@ -155,46 +154,24 @@ interface AskDialog {
 	cancel: HTMLButtonElement;
 }
 
-/** makeAskDialog makes the question dialog, in the page's dialogs' look. */
-function makeAskDialog(): AskDialog {
-	const dialog = make("dialog");
-	dialog.id = "question-dialog";
-	dialog.dataset.ui = "question";
-	const title = make("span", { text: "Question" });
-	const close = make("button", { className: "dlg-x" }, glyph(buttons["question.x"].icon));
-	close.type = "button";
-	close.dataset.ui = "question.x";
-	close.setAttribute("aria-label", "Close");
-	const message = make("pre", { style: "margin:0 0 8px 0;font:inherit;font-size:12px;max-width:560px;white-space:pre-wrap;word-break:break-word" });
+/** askDialog finds the question dialog index.html holds, and wires its copy button. */
+function askDialog(): AskDialog {
+	const dialog = byId<HTMLDialogElement>("question-dialog");
 	const linkAnchor = make("a", { style: "color:var(--accent);word-break:break-all" });
 	linkAnchor.target = "_blank";
 	linkAnchor.rel = "noopener noreferrer";
-	const link = make("div", { style: "margin:0 0 8px 0;font-size:12px" }, make("span", { text: "Open: ", style: "color:var(--fg-dim)" }), linkAnchor);
-	const codeText = make("code", { style: "font-family:ui-monospace,Menlo,monospace;font-size:16px;font-weight:700;letter-spacing:1px;user-select:all;padding:2px 8px;border:1px solid var(--border-subtle);border-radius:3px;background:var(--input-bg)" });
-	const copy = make("button", { className: "icon-btn", title: buttons["question.copyCode"].title }, glyph(buttons["question.copyCode"].icon));
-	copy.type = "button";
-	copy.dataset.ui = "question.copyCode";
+	byId("question-link-slot").replaceWith(linkAnchor);
+	const codeText = byId("question-code-text");
+	const copy = byId<HTMLButtonElement>("question-copy");
 	copy.onclick = () => {
 		navigator.clipboard?.writeText(codeText.textContent ?? "").then(() => {
 			copy.classList.add("active");
 			setTimeout(() => copy.classList.remove("active"), 700);
 		}).catch(() => {});
 	};
-	const code = make("div", { style: "display:flex;align-items:center;gap:8px;margin:0 0 8px 0;font-size:12px" }, make("span", { text: "Code:", style: "color:var(--fg-dim)" }), codeText, copy);
-	const field = make("input");
-	field.dataset.ui = "question.answer";
-	field.autocomplete = "off";
-	field.style.width = "100%";
-	const ok = make("button", { className: "primary", text: buttons["question.ok"].text });
-	ok.type = "submit";
-	ok.dataset.ui = "question.ok";
-	const cancel = make("button", { className: "cancel", text: buttons["question.cancel"].text });
-	cancel.type = "button";
-	cancel.dataset.ui = "question.cancel";
-	const form = make("form", {},
-		make("div", { className: "dlg-body", style: "min-width:380px" }, message, link, code, field),
-		make("div", { className: "dlg-footer" }, ok, cancel));
-	dialog.append(make("div", { className: "dlg-header" }, title, close), form);
-	document.body.appendChild(dialog);
-	return { dialog, form, title, message, link, linkAnchor, code, codeText, field, ok, cancel };
+	return {
+		dialog, form: byId<HTMLFormElement>("question-form"), title: byId("question-title"), message: byId("question-message"),
+		link: byId("question-link"), linkAnchor, code: byId("question-code"), codeText, field: byId<HTMLInputElement>("question-answer"),
+		ok: byId<HTMLButtonElement>("question-ok"), cancel: byId<HTMLButtonElement>("question-cancel"),
+	};
 }
