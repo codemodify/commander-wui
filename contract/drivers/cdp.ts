@@ -74,6 +74,10 @@ export class CDP {
 		this.listeners.set(method, [...(this.listeners.get(method) ?? []), listener]);
 	}
 
+	off(method: string, listener: (params: Record<string, unknown>) => void): void {
+		this.listeners.set(method, (this.listeners.get(method) ?? []).filter((one) => one !== listener));
+	}
+
 	/** evaluate runs an expression in the page (promises awaited) and returns its value. */
 	async evaluate<T = unknown>(expression: string): Promise<T> {
 		const result = await this.send("Runtime.evaluate", { expression, returnByValue: true, awaitPromise: true });
@@ -148,6 +152,45 @@ export class CDP {
 		for (let at = 1; at <= count; at++) {
 			await this.send("Input.dispatchMouseEvent", { type: "mousePressed", x, y, button, clickCount: at });
 			await this.send("Input.dispatchMouseEvent", { type: "mouseReleased", x, y, button, clickCount: at });
+		}
+	}
+
+	/**
+	 * drag drags with the left button from one point to another, as a person does: pressed, moved there in a few
+	 * steps, let go. A drag the page starts (HTML5 drag and drop: dragstart) goes on as the browser's own drag
+	 * would, its data carried to the drop point: the browser hands it over (Input.setInterceptDrags) and the
+	 * driver plays the drag's events there (dragEnter, dragOver, drop).
+	 */
+	async drag(from: [number, number], to: [number, number]): Promise<void> {
+		await this.send("Input.setInterceptDrags", { enabled: true });
+		let data: Record<string, unknown> | null = null;
+		const intercepted = (params: Record<string, unknown>) => {
+			data = (params.data as Record<string, unknown>) ?? null;
+		};
+		this.on("Input.dragIntercepted", intercepted);
+		try {
+			const [x0, y0] = from;
+			const [x1, y1] = to;
+			await this.send("Input.dispatchMouseEvent", { type: "mouseMoved", x: x0, y: y0, button: "none" });
+			await this.send("Input.dispatchMouseEvent", { type: "mousePressed", x: x0, y: y0, button: "left", buttons: 1, clickCount: 1 });
+			const steps = 8;
+			for (let i = 1; i <= steps && !data; i++) {
+				await this.send("Input.dispatchMouseEvent", { type: "mouseMoved", x: x0 + ((x1 - x0) * i) / steps, y: y0 + ((y1 - y0) * i) / steps, button: "left", buttons: 1 });
+				await sleep(20);
+			}
+			for (let wait = 0; wait < 20 && !data; wait++) await sleep(25);
+			if (!data) {
+				await this.send("Input.dispatchMouseEvent", { type: "mouseReleased", x: x1, y: y1, button: "left", buttons: 0, clickCount: 1 });
+				throw new Error("drag: the page started no drag");
+			}
+			for (const type of ["dragEnter", "dragOver", "drop"]) {
+				await this.send("Input.dispatchDragEvent", { type, x: x1, y: y1, data, modifiers: 0 });
+				await sleep(20);
+			}
+			await this.send("Input.dispatchMouseEvent", { type: "mouseReleased", x: x1, y: y1, button: "left", buttons: 0, clickCount: 1 });
+		} finally {
+			this.off("Input.dragIntercepted", intercepted);
+			await this.send("Input.setInterceptDrags", { enabled: false });
 		}
 	}
 

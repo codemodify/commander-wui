@@ -39,6 +39,12 @@ export type Step = Common & (
 	| { click: string }
 	/** pick picks an item of the menu showing (a contract menu's "menu.item"); an entry ("allTabs.entry") by its label. */
 	| { pick: string; label?: Value }
+	/**
+	 * dragTab drags the pane's tab titled so (the first of that title) with the mouse and drops it on a strip:
+	 * onto's ("left", "right"; the pane's own when absent), before the tab at "at" there (0 the first, counted as
+	 * the strip shows before the drag), after its last when "at" is absent.
+	 */
+	| { dragTab: Value; onto?: "left" | "right"; at?: number }
 	// --- expectations: each waits up to timeout to hold ---
 	/** expectPlace: the pane's folder, a path from the home ("" the home; "archive.zip!/inside" in an archive). */
 	| { expectPlace: Value }
@@ -47,6 +53,8 @@ export type Step = Common & (
 	/** expectOrder: the rows named are listed in this order (others may come between). */
 	| { expectOrder: string[] }
 	| { expectCursor: Value }
+	/** expectSelection: the pane's selected rows are these, no more (any order; [] none). */
+	| { expectSelection: string[] }
 	/** expectDialog: a dialog the contract names is open; expectNoDialog: it is not ("*": none is). */
 	| { expectDialog: string }
 	| { expectNoDialog: string }
@@ -57,8 +65,8 @@ export type Step = Common & (
 	| { expectMenuItem: string; dimmed?: boolean }
 	/** expectButton: a button the contract names, as the step says: shown, dimmed, lit (each when given). */
 	| { expectButton: string; shown?: boolean; dimmed?: boolean; lit?: boolean }
-	/** expectTabs: the pane has this many tabs; active, when given, is the active tab's title. */
-	| { expectTabs: number; active?: Value }
+	/** expectTabs: the pane has this many tabs; active, when given, is the active tab's title; titles, when given, all its tabs' in order. */
+	| { expectTabs: number; active?: Value; titles?: string[] }
 	/** expectFile: a path from the home exists (a file or a folder); content, when given, is the file's. */
 	| { expectFile: string; content?: string }
 	| { expectNoFile: string }
@@ -82,8 +90,8 @@ export interface Scenario {
 
 /** verbs are the steps' names: one of them, and only one, is each step's. */
 export const verbs = [
-	"go", "activate", "cursor", "press", "type", "fill", "click", "pick",
-	"expectPlace", "expectRow", "expectNoRow", "expectOrder", "expectCursor", "expectDialog", "expectNoDialog", "expectMenu", "expectNoMenu",
+	"go", "activate", "cursor", "press", "type", "fill", "click", "pick", "dragTab",
+	"expectPlace", "expectRow", "expectNoRow", "expectOrder", "expectCursor", "expectSelection", "expectDialog", "expectNoDialog", "expectMenu", "expectNoMenu",
 	"expectMenuItem", "expectButton", "expectTabs", "expectFile", "expectNoFile", "expectViewer", "expectSetting", "expectTheme", "expectTerminal",
 ] as const;
 
@@ -91,7 +99,7 @@ export type Verb = (typeof verbs)[number];
 
 /** extras are the keys a step may carry besides its verb's and the common ones. */
 const extras: Partial<Record<Verb, string[]>> = {
-	fill: ["text"], pick: ["label"], expectMenuItem: ["dimmed"], expectButton: ["shown", "dimmed", "lit"], expectTabs: ["active"],
+	fill: ["text"], pick: ["label"], dragTab: ["onto", "at"], expectMenuItem: ["dimmed"], expectButton: ["shown", "dimmed", "lit"], expectTabs: ["active", "titles"],
 	expectFile: ["content"], expectViewer: ["text"], expectSetting: ["value"],
 };
 const common = ["pane", "uis", "timeout", "note"];

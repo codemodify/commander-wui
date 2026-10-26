@@ -113,26 +113,26 @@ class Driver {
 		}) ?? null`;
 	}
 
-	/** shownRows are the names of the rows the list draws now (those in sight). */
-	async shownRows(pane: string): Promise<string[]> {
-		return this.ev<string[]>(`Array.from(document.querySelectorAll('.pane[data-pane="${pane}"] .list .row')).map((row) => {
+	/** shownRows are the names of the rows the list draws now (those in sight); selected: those selected alone. */
+	async shownRows(pane: string, selected = false): Promise<string[]> {
+		return this.ev<string[]>(`Array.from(document.querySelectorAll('.pane[data-pane="${pane}"] .list .row${selected ? ".multi-selected" : ""}')).map((row) => {
 			const cell = row.querySelector(".cell.name");
 			const text = cell?.classList.contains("search-relpath") ? cell.textContent : cell?.childNodes[0]?.textContent;
 			return (text ?? "").trim();
 		})`);
 	}
 
-	/** rows are all the list's rows' names, in order: the list scrolled through (it draws only the rows in sight), and back. */
-	async rows(pane: string): Promise<string[]> {
+	/** rows are all the list's rows' names, in order: the list scrolled through (it draws only the rows in sight), and back; selected: those selected alone. */
+	async rows(pane: string, selected = false): Promise<string[]> {
 		const list = `document.querySelector('.pane[data-pane="${pane}"] .list')`;
 		const fits = await this.ev<boolean>(`(() => { const list = ${list}; return !list || list.scrollHeight <= list.clientHeight + 1; })()`);
-		if (fits) return this.shownRows(pane);
+		if (fits) return this.shownRows(pane, selected);
 		const back = await this.ev<number>(`${list}.scrollTop`);
 		const names: string[] = [];
 		for (let top = 0; ; ) {
 			await this.ev(`${list}.scrollTop = ${top}`);
 			await sleep(40);
-			for (const name of await this.shownRows(pane)) if (!names.includes(name)) names.push(name);
+			for (const name of await this.shownRows(pane, selected)) if (!names.includes(name)) names.push(name);
 			const [now, height, max] = await this.ev<[number, number, number]>(`(() => { const list = ${list}; return [list.scrollTop, list.clientHeight, list.scrollHeight - list.clientHeight]; })()`);
 			if (now >= max - 1) break;
 			top = now + Math.max(1, Math.floor(height * 0.8));
@@ -280,6 +280,31 @@ class Driver {
 				await sleep(150);
 				return;
 			}
+			case "dragTab": {
+				const title = valueOf(s.dragTab as Value);
+				const onto = (s.onto as "left" | "right" | undefined) ?? pane;
+				const at = s.at as number | undefined;
+				const tabs = (side: string) => `Array.from(document.querySelectorAll("#tabs-${side} .tab"))`;
+				const tab = `(${tabs(pane)}.find((tab) => tab.querySelector(".label")?.textContent === ${JSON.stringify(title)}) ?? null)`;
+				await this.until(`the tab ${title}`, () => this.ev<boolean>(`!!${tab}`), timeout, async () => JSON.stringify(await this.tabTitles(pane)));
+				const from = await this.center(tab);
+				// before the tab at "at": its left edge; after the last: the last's right edge (the page drops a tab
+				// before the first whose middle is right of the point)
+				const to = await this.ev<[number, number] | null>(`(() => {
+					const tabs = ${tabs(onto)};
+					if (tabs.length === 0) return null;
+					const before = ${at ?? -1} >= 0 && ${at ?? -1} < tabs.length;
+					const one = before ? tabs[${at ?? 0}] : tabs[tabs.length - 1];
+					one.scrollIntoView({ block: "nearest", inline: "nearest" });
+					const box = one.getBoundingClientRect();
+					const edge = Math.min(6, box.width / 4);
+					return [before ? box.left + edge : box.right - edge, box.top + box.height / 2];
+				})()`);
+				if (!from || !to) throw new Error(`no tab strip to drag ${title} onto`);
+				await this.cdp.drag(from, to);
+				await sleep(150);
+				return;
+			}
 			case "expectPlace": {
 				const want = normalPlace(valueOf(s.expectPlace as Value));
 				return this.until(`the place ${want}`, async () => this.placeText(pane) === want, timeout, async () => `${this.placeText(pane)}`);
@@ -301,6 +326,11 @@ class Driver {
 			case "expectCursor": {
 				const name = valueOf(s.expectCursor as Value);
 				return this.until(`the cursor on ${name}`, async () => (await this.cursorName(pane)) === name, timeout, async () => `${await this.cursorName(pane)}`);
+			}
+			case "expectSelection": {
+				const want = [...(s.expectSelection as string[])].sort();
+				return this.until(`the selection ${JSON.stringify(want)}`, async () => JSON.stringify((await this.rows(pane, true)).sort()) === JSON.stringify(want),
+					timeout, async () => JSON.stringify(await this.rows(pane, true)));
 			}
 			case "expectDialog":
 			case "expectNoDialog": {
@@ -352,13 +382,17 @@ class Driver {
 			case "expectTabs": {
 				const count = s.expectTabs as number;
 				const active = s.active === undefined ? null : valueOf(s.active as Value);
-				const tabs = () => this.ev<{ count: number; active: string }>(`(() => {
+				const titles = (s.titles as string[] | undefined) ?? null;
+				const tabs = () => this.ev<{ count: number; active: string; titles: string[] }>(`(() => {
 					const tabs = Array.from(document.querySelectorAll("#tabs-${pane} .tab"));
-					return { count: tabs.length, active: tabs.find((tab) => tab.classList.contains("active"))?.querySelector(".label")?.textContent ?? "" };
+					return {
+						count: tabs.length, active: tabs.find((tab) => tab.classList.contains("active"))?.querySelector(".label")?.textContent ?? "",
+						titles: tabs.map((tab) => tab.querySelector(".label")?.textContent ?? ""),
+					};
 				})()`);
-				return this.until(`${count} tabs${active === null ? "" : `, ${active} shown`}`, async () => {
+				return this.until(`${count} tabs${active === null ? "" : `, ${active} shown`}${titles === null ? "" : ` ${JSON.stringify(titles)}`}`, async () => {
 					const now = await tabs();
-					return now.count === count && (active === null || now.active === active);
+					return now.count === count && (active === null || now.active === active) && (titles === null || JSON.stringify(now.titles) === JSON.stringify(titles));
 				}, timeout, async () => JSON.stringify(await tabs()));
 			}
 			case "expectFile":
@@ -412,6 +446,11 @@ class Driver {
 			if (!cell) return null;
 			return ((cell.classList.contains("search-relpath") ? cell.textContent : cell.childNodes[0]?.textContent) ?? "").trim();
 		})()`);
+	}
+
+	/** tabTitles are a pane's tabs' titles, in the strip's order. */
+	async tabTitles(pane: string): Promise<string[]> {
+		return this.ev<string[]>(`Array.from(document.querySelectorAll("#tabs-${pane} .tab")).map((tab) => tab.querySelector(".label")?.textContent ?? "")`);
 	}
 
 	async menuText(): Promise<string> {

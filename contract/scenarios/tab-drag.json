@@ -1,0 +1,24 @@
+{
+	"about": "A tab dragged onto the other pane's strip moves there and is shown; dragged within a strip it takes the place dropped on",
+	"steps": [
+		{ "activate": "right" },
+		{ "go": "code" },
+		{ "expectTabs": 1, "titles": ["code"], "pane": "right" },
+		{ "activate": "left" },
+		{ "go": "docs" },
+		{ "press": "Ctrl+T" },
+		{ "go": "photos" },
+		{ "expectTabs": 2, "active": "photos", "titles": ["docs", "photos"], "pane": "left" },
+		{ "dragTab": "photos", "pane": "left", "onto": "right", "note": "dropped after the right strip's last tab" },
+		{ "expectTabs": 2, "active": "photos", "titles": ["code", "photos"], "pane": "right" },
+		{ "expectPlace": "photos", "pane": "right" },
+		{ "expectTabs": 1, "active": "docs", "titles": ["docs"], "pane": "left", "note": "the source pane keeps its other tab" },
+		{ "expectPlace": "docs", "pane": "left" },
+		{ "dragTab": "photos", "pane": "right", "at": 0, "note": "within the strip, before its first tab" },
+		{ "expectTabs": 2, "titles": ["photos", "code"], "pane": "right" },
+		{ "dragTab": "photos", "pane": "right", "onto": "left", "at": 0, "note": "onto the other strip, before its first tab" },
+		{ "expectTabs": 2, "active": "photos", "titles": ["photos", "docs"], "pane": "left" },
+		{ "expectTabs": 1, "active": "code", "titles": ["code"], "pane": "right" },
+		{ "expectPlace": "photos", "pane": "left" }
+	]
+}

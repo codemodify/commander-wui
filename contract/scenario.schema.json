@@ -297,6 +297,44 @@
 					"type": "object",
 					"additionalProperties": false,
 					"required": [
+						"dragTab"
+					],
+					"properties": {
+						"dragTab": {
+							"$ref": "#/$defs/value"
+						},
+						"onto": {
+							"enum": [
+								"left",
+								"right"
+							]
+						},
+						"at": {
+							"type": "integer",
+							"minimum": 0
+						},
+						"pane": {
+							"enum": [
+								"left",
+								"right"
+							]
+						},
+						"uis": {
+							"$ref": "#/$defs/uis"
+						},
+						"timeout": {
+							"type": "integer",
+							"minimum": 0
+						},
+						"note": {
+							"type": "string"
+						}
+					}
+				},
+				{
+					"type": "object",
+					"additionalProperties": false,
+					"required": [
 						"expectPlace"
 					],
 					"properties": {
@@ -418,6 +456,38 @@
 					"properties": {
 						"expectCursor": {
 							"$ref": "#/$defs/value"
+						},
+						"pane": {
+							"enum": [
+								"left",
+								"right"
+							]
+						},
+						"uis": {
+							"$ref": "#/$defs/uis"
+						},
+						"timeout": {
+							"type": "integer",
+							"minimum": 0
+						},
+						"note": {
+							"type": "string"
+						}
+					}
+				},
+				{
+					"type": "object",
+					"additionalProperties": false,
+					"required": [
+						"expectSelection"
+					],
+					"properties": {
+						"expectSelection": {
+							"type": "array",
+							"items": {
+								"type": "string"
+							},
+							"uniqueItems": true
 						},
 						"pane": {
 							"enum": [
@@ -630,6 +700,12 @@
 						},
 						"active": {
 							"$ref": "#/$defs/value"
+						},
+						"titles": {
+							"type": "array",
+							"items": {
+								"type": "string"
+							}
 						},
 						"pane": {
 							"enum": [
