@@ -670,7 +670,7 @@ export const otherFields: Readonly<Record<string, OtherFieldDef>> = {
 	// the default) or goframework's own, drawn by desktop-ui in the look
 	// (Custom); a window takes it when it is made
 	"settings.titleBar": {
-		dialog: "settings", after: "settings.theme", kind: "select", label: "Title bar", hint: "applies when commander-gui starts",
+		dialog: "settings", after: "settings.theme", kind: "select", label: "Title bar", hint: "the desktop's frame, or goframework's own",
 		uis: ["desktop"], shows: "desktopWindow",
 		about: "the desktop window's title bar and frame: the desktop's (system) or goframework's own, in the look (custom)",
 		setting: { key: "desktop.titleBar", values: ["system", "custom"], default: "system" },

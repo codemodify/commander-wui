@@ -3347,7 +3347,7 @@
 						"field": "settings.titleBar",
 						"kind": "select",
 						"label": "Title bar",
-						"hint": "applies when commander-gui starts",
+						"hint": "the desktop's frame, or goframework's own",
 						"shows": "desktopWindow"
 					},
 					{
