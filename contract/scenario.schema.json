@@ -672,6 +672,9 @@
 						"dimmed": {
 							"type": "boolean"
 						},
+						"lit": {
+							"type": "boolean"
+						},
 						"pane": {
 							"enum": [
 								"left",
@@ -836,6 +839,10 @@
 						},
 						"text": {
 							"$ref": "#/$defs/value"
+						},
+						"line": {
+							"type": "integer",
+							"minimum": 1
 						},
 						"pane": {
 							"enum": [

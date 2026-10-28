@@ -120,3 +120,41 @@ export function inputFor(id: Extract<PromptID, `input.${string}`>, values: Value
 	const said = say(id, values);
 	return input(said.title, said.initial, { ...options, ...(said.text ? { message: said.text } : {}) });
 }
+
+/** ViewerSearchAnswer is what the quick viewer's search dialog asks: the text, a regular expression or not, ignoring case or not. */
+export interface ViewerSearchAnswer {
+	text: string;
+	regexp: boolean;
+	ignoreCase: boolean;
+}
+
+/** viewerSearch asks what the quick viewer searches for (forward or backward), the last search's answers first; null when cancelled or empty. */
+export function viewerSearch(backward: boolean, last: ViewerSearchAnswer | null): Promise<ViewerSearchAnswer | null> {
+	const dialog = element<HTMLDialogElement>("viewer-search-dialog");
+	const form = element<HTMLFormElement>("viewer-search-form");
+	const text = element<HTMLInputElement>("viewer-search-text");
+	const regexp = element<HTMLInputElement>("viewer-search-regexp");
+	const ignoreCase = element<HTMLInputElement>("viewer-search-case");
+	element("viewer-search-title").textContent = say(backward ? "viewerSearch.backward" : "viewerSearch.forward").title;
+	text.value = last?.text ?? "";
+	regexp.checked = last?.regexp ?? false;
+	ignoreCase.checked = last?.ignoreCase ?? false;
+	return new Promise((resolve) => {
+		let answer: ViewerSearchAnswer | null = null;
+		const done = () => {
+			dialog.removeEventListener("close", done);
+			form.onsubmit = null;
+			resolve(answer);
+		};
+		dialog.addEventListener("close", done);
+		form.onsubmit = (event) => {
+			event.preventDefault();
+			if (text.value !== "") answer = { text: text.value, regexp: regexp.checked, ignoreCase: ignoreCase.checked };
+			dialog.close();
+		};
+		element<HTMLButtonElement>("viewer-search-cancel").onclick = () => dialog.close();
+		dialog.showModal();
+		text.focus();
+		text.select();
+	});
+}

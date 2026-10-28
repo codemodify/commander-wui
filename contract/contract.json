@@ -915,6 +915,16 @@
 			"action": "cancelBusy"
 		},
 		{
+			"id": "quickViewer.menu",
+			"where": "quickViewer",
+			"kind": "button",
+			"title": "The viewer's menu",
+			"text": "☰",
+			"action": "viewerMenu",
+			"menu": "viewer",
+			"shows": "viewerText"
+		},
+		{
 			"id": "quickViewer.close",
 			"where": "quickViewer",
 			"kind": "button",
@@ -981,6 +991,30 @@
 		{
 			"id": "input.cancel",
 			"where": "dialog:input",
+			"kind": "button",
+			"title": "Cancel",
+			"text": "Cancel",
+			"action": "cancel"
+		},
+		{
+			"id": "viewerSearch.x",
+			"where": "dialog:viewerSearch",
+			"kind": "button",
+			"title": "Close",
+			"icon": "icon-close",
+			"action": "close"
+		},
+		{
+			"id": "viewerSearch.ok",
+			"where": "dialog:viewerSearch",
+			"kind": "button",
+			"title": "OK",
+			"text": "OK",
+			"action": "ok"
+		},
+		{
+			"id": "viewerSearch.cancel",
+			"where": "dialog:viewerSearch",
 			"kind": "button",
 			"title": "Cancel",
 			"text": "Cancel",
@@ -1555,6 +1589,15 @@
 			"action": "unstash"
 		},
 		{
+			"id": "quickViewer.stop",
+			"where": "quickViewer",
+			"kind": "button",
+			"title": "Stop the search",
+			"text": "Stop",
+			"action": "stopViewer",
+			"shows": "viewerBusy"
+		},
+		{
 			"id": "toolbar.disks",
 			"where": "toolbar",
 			"kind": "button",
@@ -1982,6 +2025,21 @@
 			"id": "input.text",
 			"where": "dialog:input",
 			"kind": "text"
+		},
+		{
+			"id": "viewerSearch.text",
+			"where": "dialog:viewerSearch",
+			"kind": "text"
+		},
+		{
+			"id": "viewerSearch.regexp",
+			"where": "dialog:viewerSearch",
+			"kind": "checkbox"
+		},
+		{
+			"id": "viewerSearch.ignoreCase",
+			"where": "dialog:viewerSearch",
+			"kind": "checkbox"
 		},
 		{
 			"id": "download.ftpUrl",
@@ -2905,6 +2963,64 @@
 			]
 		},
 		{
+			"id": "viewer",
+			"title": "the quick viewer's menu",
+			"opens": "the quick viewer's ☰",
+			"items": [
+				{
+					"id": "search",
+					"label": "search…"
+				},
+				{
+					"id": "searchBackward",
+					"label": "search backward…"
+				},
+				{
+					"id": "next",
+					"label": "next match",
+					"dimmed": [
+						"noSearch"
+					]
+				},
+				{
+					"id": "previous",
+					"label": "previous match",
+					"dimmed": [
+						"noSearch"
+					]
+				},
+				"-",
+				{
+					"id": "wrap",
+					"label": "wrap",
+					"lit": "viewerWrap"
+				},
+				{
+					"id": "hex",
+					"label": "hex",
+					"lit": "viewerHex"
+				},
+				{
+					"id": "numbers",
+					"label": "line numbers",
+					"lit": "viewerNumbers"
+				},
+				"-",
+				{
+					"id": "line",
+					"label": "go to line…"
+				},
+				{
+					"id": "offset",
+					"label": "go to offset…"
+				},
+				{
+					"id": "percent",
+					"label": "go to percent…"
+				}
+			]
+		},
+		{
 			"id": "terminalPlaces",
 			"title": "places for a terminal",
 			"opens": "places dropped on a terminal; under the terminal's menu from Ctrl+Shift+F then X (the other pane's chosen entries)",
@@ -3141,9 +3257,88 @@
 						"asks": "Settings' add beside a program ({kind}: viewer, editor, terminal, compare)"
 					},
 					{
+						"id": "input.goToLine",
+						"title": "Go to line",
+						"text": "Line, the first is 1",
+						"asks": "the quick viewer's go to line…"
+					},
+					{
+						"id": "input.goToOffset",
+						"title": "Go to offset",
+						"text": "Offset in bytes: 4096, 0x1000",
+						"asks": "the quick viewer's go to offset…"
+					},
+					{
+						"id": "input.goToPercent",
+						"title": "Go to percent",
+						"text": "Share of the file: 50",
+						"asks": "the quick viewer's go to percent…"
+					},
+					{
 						"id": "input.addGroup",
 						"title": "Custom group name (lowercase, no spaces — e.g. fonts, research)",
 						"asks": "Settings' Add custom group"
+					}
+				]
+			}
+		},
+		{
+			"id": "viewerSearch",
+			"title": "Search",
+			"fields": [
+				"viewerSearch.text",
+				"viewerSearch.regexp",
+				"viewerSearch.ignoreCase"
+			],
+			"buttons": [
+				"viewerSearch.x",
+				"viewerSearch.ok",
+				"viewerSearch.cancel"
+			],
+			"layout": {
+				"title": "{title}",
+				"close": true,
+				"items": [
+					{
+						"field": "viewerSearch.text",
+						"kind": "text",
+						"label": "Find"
+					},
+					{
+						"field": "viewerSearch.regexp",
+						"kind": "checkbox",
+						"label": "regular expression"
+					},
+					{
+						"field": "viewerSearch.ignoreCase",
+						"kind": "checkbox",
+						"label": "ignore case"
+					}
+				],
+				"footer": [
+					{
+						"button": "viewerSearch.cancel",
+						"label": "Cancel",
+						"side": "right",
+						"cancel": true
+					},
+					{
+						"button": "viewerSearch.ok",
+						"label": "OK",
+						"side": "right",
+						"primary": true
+					}
+				],
+				"prompts": [
+					{
+						"id": "viewerSearch.forward",
+						"title": "Search",
+						"asks": "the quick viewer's search…"
+					},
+					{
+						"id": "viewerSearch.backward",
+						"title": "Search backward",
+						"asks": "the quick viewer's search backward…"
 					}
 				]
 			}
@@ -4446,6 +4641,12 @@
 		"notRemote": "the terminal is not on an SSH host",
 		"noSftp": "there is no SFTP source (an SSH host then only opens a terminal)",
 		"renaming": "Rename… was pressed: the new name is asked for",
+		"viewerText": "the quick viewer shows a file's text or bytes (not Markdown, a picture or a PDF)",
+		"viewerBusy": "the quick viewer searches, or counts lines to go to one",
+		"noSearch": "nothing was searched for in the quick viewer yet",
+		"viewerWrap": "the quick viewer wraps long lines (else it cuts them, scrolled sideways)",
+		"viewerHex": "the quick viewer shows the bytes in hex",
+		"viewerNumbers": "the quick viewer shows line numbers",
 		"alwaysHidden": "never shown (kept for the old UI's markup)"
 	}
 }

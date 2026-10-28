@@ -63,8 +63,8 @@ export type Step = Common & (
 	/** expectMenu: a menu the contract names shows; expectNoMenu: none does. */
 	| { expectMenu: string }
 	| { expectNoMenu: true }
-	/** expectMenuItem: the menu showing has the item; dimmed, when given, says whether it is dimmed. */
-	| { expectMenuItem: string; dimmed?: boolean }
+	/** expectMenuItem: the menu showing has the item; dimmed, when given, says whether it is dimmed; lit whether it shows checked (a toggle's). */
+	| { expectMenuItem: string; dimmed?: boolean; lit?: boolean }
 	/** expectButton: a button the contract names, as the step says: shown, dimmed, lit (each when given). */
 	| { expectButton: string; shown?: boolean; dimmed?: boolean; lit?: boolean }
 	/** expectTabs: the pane has this many tabs; active, when given, is the active tab's title; titles, when given, all its tabs' in order. */
@@ -72,8 +72,8 @@ export type Step = Common & (
 	/** expectFile: a path from the home exists (a file or a folder); content, when given, is the file's. */
 	| { expectFile: string; content?: string }
 	| { expectNoFile: string }
-	/** expectViewer: the pane's quick viewer shows (true) or not; text, when given, is in what it shows. */
-	| { expectViewer: boolean; text?: Value }
+	/** expectViewer: the pane's quick viewer shows (true) or not; text, when given, is in what it shows; line, the line its first row shows (counted exactly). */
+	| { expectViewer: boolean; text?: Value; line?: number }
 	/** expectSetting: the workspace's setting has this value ("" when it is not set). */
 	| { expectSetting: string; value: Value }
 	/** expectTheme: the workspace's theme for the UI's kind of renderer. */
@@ -101,8 +101,8 @@ export type Verb = (typeof verbs)[number];
 
 /** extras are the keys a step may carry besides its verb's and the common ones. */
 const extras: Partial<Record<Verb, string[]>> = {
-	fill: ["text"], pick: ["label"], dragTab: ["onto", "at"], expectRowIcon: ["icon", "target"], expectMenuItem: ["dimmed"], expectButton: ["shown", "dimmed", "lit"], expectTabs: ["active", "titles"],
-	expectFile: ["content"], expectViewer: ["text"], expectSetting: ["value"],
+	fill: ["text"], pick: ["label"], dragTab: ["onto", "at"], expectRowIcon: ["icon", "target"], expectMenuItem: ["dimmed", "lit"], expectButton: ["shown", "dimmed", "lit"], expectTabs: ["active", "titles"],
+	expectFile: ["content"], expectViewer: ["text", "line"], expectSetting: ["value"],
 };
 const common = ["pane", "uis", "timeout", "note"];
 

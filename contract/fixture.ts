@@ -77,6 +77,8 @@ export function makeHome(folder: string): void {
 	file("hello.txt", "hello world\n");
 	file("docs/readme.md", "# Readme\n\nSome *markdown* with `code` and a [link](https://example.com).\n\n- one\n- two\n");
 	file("docs/notes/todo.txt", "plain text\nsecond line\n");
+	// a big text (50 000 lines, 4.5 MB: more than the 4 MiB the viewer once read whole), for the quick viewer's paging, search and go to
+	file("docs/big.txt", Array.from({ length: 50000 }, (_, i) => `line ${i + 1}: the quick brown fox jumps over the lazy dog, then naps in the sun until evening\n`).join(""));
 	file("photos/pixel.png", pixel);
 	for (let i = 1; i <= 40; i++) file(`code/src/file${String(i).padStart(3, "0")}.go`, `package src\n\n// file ${i}\n`);
 	file("with space/a file.txt", "a file in a folder with a space\n");
@@ -90,7 +92,7 @@ export function makeHome(folder: string): void {
 	// one time for every file, so that sorting by time is the same each run
 	const when = new Date("2026-01-02T03:04:05Z");
 	const touch = (path: string) => utimesSync(join(folder, path), when, when);
-	for (const path of ["hello.txt", "docs/readme.md", "docs/notes/todo.txt", "photos/pixel.png", "with space/a file.txt", ".hidden-file", "archive.zip"]) touch(path);
+	for (const path of ["hello.txt", "docs/readme.md", "docs/big.txt", "docs/notes/todo.txt", "photos/pixel.png", "with space/a file.txt", ".hidden-file", "archive.zip"]) touch(path);
 }
 
 if (process.argv[1] && import.meta.filename === process.argv[1]) {

@@ -159,6 +159,7 @@ export interface MenuItem {
 	emoji?: string;
 	action?: string;
 	labelWhen?: Record<string, string>;
+	lit?: string;
 	shows?: string;
 	dimmed?: string[];
 	submenu?: string;
@@ -575,6 +576,7 @@ function tableItems(items: readonly (MenuItemDef | "-")[]): (MenuItem | "-")[] {
 		if (item.icon) out.icon = item.icon;
 		if (item.emoji) out.emoji = item.emoji;
 		if (item.labelWhen) out.labelWhen = { ...item.labelWhen };
+		if (item.lit) out.lit = item.lit;
 		if (item.shows) out.shows = item.shows;
 		if (item.dimmed) out.dimmed = [...item.dimmed];
 		if (item.submenu) out.submenu = item.submenu;
@@ -720,7 +722,7 @@ export function generate(): Contract {
 	const items = (menu: string, list: (MenuItem | "-")[]) => {
 		for (const item of list) {
 			if (item === "-") continue;
-			used(`${menu}.${item.id}`, [item.shows, ...(item.dimmed ?? []), ...Object.keys(item.labelWhen ?? {})]);
+			used(`${menu}.${item.id}`, [item.shows, item.lit, ...(item.dimmed ?? []), ...Object.keys(item.labelWhen ?? {})]);
 			if (item.submenu && !menuList.some((found) => found.id === item.submenu) && !["volumes", "hosts"].includes(item.submenu)) problems.push(`${menu}.${item.id}: no menu ${item.submenu}`);
 			if (item.children) items(menu, item.children);
 		}

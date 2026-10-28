@@ -44,7 +44,8 @@ Shape (version 1):
   another UI's field keeps: `key`, `values`, `default`).
 - `menus[]`: `id`, `title`, `opens` (what opens it), `items[]` ("-" a
   separator; `id`, `label`, `key`, `path`, `icon`, `emoji`, `action`,
-  `labelWhen`, `shows`, `dimmed[]`, `submenu`, `children[]`), `entries`
+  `labelWhen`, `lit` (the condition it shows checked under: a toggle),
+  `shows`, `dimmed[]`, `submenu`, `children[]`), `entries`
   (the rows it lists from the workspace: bookmarks, tabs…; their rows'
   ID is "<menu>.entry"), `entryButtons[]`. A menu item's ID in steps and
   on the page is "<menu>.<item>".
@@ -118,7 +119,8 @@ help's table rows (they are `keys.help`).
 ## scenarios, the fixture, a clean start
 
 `fixture.ts` makes the sample home (folders docs, docs/notes, photos,
-code/src with 40 files, empty, "with space"; hello.txt, a .hidden-file,
+code/src with 40 files, empty, "with space"; hello.txt, docs/big.txt
+(50 000 lines, 4.5 MB, for the quick viewer), a .hidden-file,
 archive.zip holding inside/a.txt, b.txt and nested.zip, the link
 link-to-docs → docs). Every scenario starts clean: before each, the
 driver runs the session's `reset`, which stops the daemon, puts back a

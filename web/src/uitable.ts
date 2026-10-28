@@ -97,6 +97,12 @@ export const conditions: Readonly<Record<string, string>> = {
 	notRemote: "the terminal is not on an SSH host",
 	noSftp: "there is no SFTP source (an SSH host then only opens a terminal)",
 	renaming: "Rename… was pressed: the new name is asked for",
+	viewerText: "the quick viewer shows a file's text or bytes (not Markdown, a picture or a PDF)",
+	viewerBusy: "the quick viewer searches, or counts lines to go to one",
+	noSearch: "nothing was searched for in the quick viewer yet",
+	viewerWrap: "the quick viewer wraps long lines (else it cuts them, scrolled sideways)",
+	viewerHex: "the quick viewer shows the bytes in hex",
+	viewerNumbers: "the quick viewer shows line numbers",
 	alwaysHidden: "never shown (kept for the old UI's markup)",
 };
 
@@ -109,6 +115,9 @@ export const buttons = {
 	// the stash
 	"stash.chip": { where: "stash", kind: "mark", icon: "icon-file", iconWhen: { folder: "icon-folder" }, title: "{place}" },
 	"stash.remove": { where: "stash", text: "×", title: "Remove from stash", action: "unstash" },
+
+	// the quick viewer's status line
+	"quickViewer.stop": { where: "quickViewer", text: "Stop", title: "Stop the search", action: "stopViewer", shows: "viewerBusy" },
 
 	// a pane's toolbar (its order: toolbar)
 	"toolbar.disks": { where: "toolbar", icon: "icon-disks", title: "List all disks", action: "disks", shows: "windows" },
@@ -215,6 +224,8 @@ export interface MenuItemDef {
 	readonly dimmed?: readonly string[];
 	/** labelWhen is another label while a condition holds. */
 	readonly labelWhen?: Readonly<Record<string, string>>;
+	/** lit is the condition the item shows checked (✓) under: a setting it toggles. */
+	readonly lit?: string;
 }
 
 /** MenuDef is a menu: what opens it, its fixed items ("-" a separator), and the entries it lists after them (bookmarks, tabs…). */
@@ -363,6 +374,23 @@ export const menus = {
 			"-",
 			{ id: "clearScrollback", label: "clear scrollback", icon: "icon-trash" },
 			{ id: "close", label: "close terminal", icon: "icon-close" },
+		],
+	},
+	viewer: {
+		title: "the quick viewer's menu", opens: "the quick viewer's ☰",
+		items: [
+			{ id: "search", label: "search…" },
+			{ id: "searchBackward", label: "search backward…" },
+			{ id: "next", label: "next match", dimmed: ["noSearch"] },
+			{ id: "previous", label: "previous match", dimmed: ["noSearch"] },
+			"-",
+			{ id: "wrap", label: "wrap", lit: "viewerWrap" },
+			{ id: "hex", label: "hex", lit: "viewerHex" },
+			{ id: "numbers", label: "line numbers", lit: "viewerNumbers" },
+			"-",
+			{ id: "line", label: "go to line…" },
+			{ id: "offset", label: "go to offset…" },
+			{ id: "percent", label: "go to percent…" },
 		],
 	},
 	terminalPlaces: {
@@ -592,6 +620,9 @@ export const prompts = {
 		text: "The program and its arguments, as a shell reads them; {hint} {stands} for {what}.\ne.g. {example}",
 		asks: "Settings' add beside a program ({kind}: viewer, editor, terminal, compare)",
 	},
+	"input.goToLine": { title: "Go to line", text: "Line, the first is 1", asks: "the quick viewer's go to line…" },
+	"input.goToOffset": { title: "Go to offset", text: "Offset in bytes: 4096, 0x1000", asks: "the quick viewer's go to offset…" },
+	"input.goToPercent": { title: "Go to percent", text: "Share of the file: 50", asks: "the quick viewer's go to percent…" },
 	"input.addGroup": { title: "Custom group name (lowercase, no spaces — e.g. fonts, research)", asks: "Settings' Add custom group" },
 	"info.failed": { text: "{what}: {error}", asks: "a call that failed" },
 	"info.moveReadOnly": { text: "The folder is read-only: its entries can be copied, not moved.", asks: "F6 in a folder that takes no changes" },
@@ -615,6 +646,8 @@ export const prompts = {
 	"question.text": { title: "Input", text: "{message}", asks: "the daemon asks for a line (its own title, when it gives one, in place of the prompt's)" },
 	"question.secret": { title: "Password", text: "{message}", asks: "the daemon asks for a password (masked)" },
 	"question.confirm": { title: "Confirm", text: "{message}", buttons: { "question.ok": "Yes", "question.cancel": "No" }, asks: "the daemon asks yes or no (no field)" },
+	"viewerSearch.forward": { title: "Search", asks: "the quick viewer's search…" },
+	"viewerSearch.backward": { title: "Search backward", asks: "the quick viewer's search backward…" },
 	"upload.files": { text: "Transferring {count} {files}…", asks: "places dropped on an SSH host's terminal ({files}: file or files)" },
 } as const satisfies Record<string, PromptDef>;
 

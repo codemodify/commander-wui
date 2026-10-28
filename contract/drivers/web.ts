@@ -253,7 +253,8 @@ class Driver {
 				await this.ev(`(() => {
 					const field = ${element};
 					field.focus();
-					field.value = ${JSON.stringify(text)};
+					if (field.type === "checkbox") field.checked = ${JSON.stringify(text)} === "true";
+					else field.value = ${JSON.stringify(text)};
 					field.dispatchEvent(new Event("input", { bubbles: true }));
 					field.dispatchEvent(new Event("change", { bubbles: true }));
 				})()`);
@@ -377,9 +378,11 @@ class Driver {
 			case "expectMenuItem": {
 				const id = s.expectMenuItem as string;
 				const dimmed = s.dimmed as boolean | undefined;
-				return this.until(`the menu item ${id}${dimmed === undefined ? "" : dimmed ? " dimmed" : " not dimmed"}`, () => this.ev<boolean>(`(() => {
+				const lit = s.lit as boolean | undefined;
+				const said = `${dimmed === undefined ? "" : dimmed ? " dimmed" : " not dimmed"}${lit === undefined ? "" : lit ? " lit" : " not lit"}`;
+				return this.until(`the menu item ${id}${said}`, () => this.ev<boolean>(`(() => {
 					const row = Array.from(document.querySelectorAll('#ctx-menu [data-ui="${id}"], #ctx-submenu [data-ui="${id}"]')).find((row) => row.getClientRects().length > 0);
-					return !!row && (${dimmed === undefined} || row.classList.contains("disabled") === ${!!dimmed});
+					return !!row && (${dimmed === undefined} || row.classList.contains("disabled") === ${!!dimmed}) && (${lit === undefined} || row.classList.contains("lit") === ${!!lit});
 				})()`), timeout, () => this.menuText());
 			}
 			case "expectButton": {
@@ -432,18 +435,25 @@ class Driver {
 			case "expectViewer": {
 				const want = s.expectViewer as boolean;
 				const text = s.text === undefined ? null : valueOf(s.text as Value);
-				// the web shows a pane's file in the other pane's viewer: either pane's
-				const viewer = () => this.ev<{ shown: boolean; text: string }>(`(() => {
+				const line = s.line as number | undefined;
+				// the web shows a pane's file in the other pane's viewer: either pane's; a text's rows
+				// (not its status line), its first row's line as the rows say it ("~" while estimated)
+				const viewer = () => this.ev<{ shown: boolean; text: string; line: string }>(`(() => {
 					const shown = ["left", "right"].filter((side) => {
 						const viewer = document.getElementById("quick-viewer-" + side);
 						return !!viewer && !viewer.hidden && viewer.getClientRects().length > 0;
 					});
-					return { shown: shown.length > 0, text: shown.map((side) => document.getElementById("qv-body-" + side)?.textContent ?? "").join("\\n") };
+					const body = (side) => document.getElementById("qv-body-" + side);
+					return {
+						shown: shown.length > 0,
+						text: shown.map((side) => (body(side)?.querySelector(".qv-lines") ?? body(side))?.textContent ?? "").join("\\n"),
+						line: shown.map((side) => body(side)?.querySelector(".qv-lines")?.dataset.line ?? "").join(" "),
+					};
 				})()`);
-				return this.until(`the viewer ${want ? "showing" : "closed"}`, async () => {
+				return this.until(`the viewer ${want ? "showing" : "closed"}${line === undefined ? "" : ` at line ${line}`}`, async () => {
 					const now = await viewer();
-					return now.shown === want && (!want || text === null || now.text.includes(text));
-				}, timeout, async () => JSON.stringify(await viewer()).slice(0, 200));
+					return now.shown === want && (!want || ((text === null || now.text.includes(text)) && (line === undefined || now.line === String(line))));
+				}, timeout, async () => { const now = await viewer(); return JSON.stringify({ ...now, text: now.text.slice(0, 160) }); });
 			}
 			case "expectSetting": {
 				const key = s.expectSetting as string;

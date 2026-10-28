@@ -1,32 +1,436 @@
 // The quick viewer (Ctrl+Q): a file shown in the other pane's
-// .quick-viewer, over its tabs and list. Text is read with Files.Read (4 MiB
-// of a file on the disk, 1 MiB elsewhere) and shown as text, or, when it is
-// not text, described by Files.Inspect; images and PDFs come from the web
-// server's /files; Markdown is the daemon's HTML (Files.Markdown, safe to
-// show).
+// .quick-viewer, over its tabs and list. A text file, or a binary one's
+// bytes in hex under what Files.Inspect says of it, shows as
+// terminal-ui-widgets' Viewer shows one in the terminal UI, the web's own
+// (viewerfile.ts): read a page at a time through Files.Read, of any size;
+// wrapped or cut (scrolled sideways), hex, line numbers; searched forward
+// or backward, for text or a regular expression, ignoring case, in the
+// background with its progress and Stop; go to a line, an offset, a
+// percent. Those are the ☰ menu's in the viewer's header (uitable.ts's
+// viewer menu), the terminal UI's rows; the keys stay with the panes (the
+// web's keymap is unchanged): the viewer is driven by its menu, the wheel
+// and its bar. Images and PDFs come from the web server's /files;
+// Markdown is the daemon's HTML (Files.Markdown, safe to show).
 
 import type { App } from "../app.ts";
 import { other, panes } from "../app.ts";
 import type { Place } from "../commanderapi.ts";
+import { failed, inputFor, viewerSearch, type ViewerSearchAnswer } from "../dialogs.ts";
+import { hideMenu, separator, showMenuBelow, type MenuItem } from "../panes/menu.ts";
 import { base, same } from "../places.ts";
+import { button, menuItems } from "../uitable.ts";
 import { displayOf } from "./display.ts";
 import { byId, make, messageOf } from "./dom.ts";
 import { humanSize } from "./format.ts";
-import { decodeText, filesURL, kindOf, looksBinary, readLimit } from "./viewerkind.ts";
+import { FileView, Stopped, formatCount, hexDigits, hexOffset, hexPerRow, parseLine, parseOffset, parsePercent, type Frame, type Search } from "./viewerfile.ts";
+import { filesURL, kindOf, looksBinary } from "./viewerkind.ts";
 
-const kinds = ["binary", "qv-text", "qv-md", "qv-image", "qv-pdf", "qv-info"];
+const kinds = ["binary", "qv-text", "qv-md", "qv-image", "qv-pdf"];
+const rowHeight = 17;
+/** wholeLimit is the most of an archive's file read whole (it reads only in order). */
+const wholeLimit = 64 << 20;
+
+/** Prefs are what a pane's viewer keeps from file to file: wrap and line numbers, as the terminal UI's keeps its line numbers. */
+interface Prefs {
+	wrap: boolean;
+	numbers: boolean;
+}
+
+/**
+ * TextView is a text, or bytes in hex, in a viewer's body: the rows that
+ * show, the bar, the status line; the menu's commands.
+ */
+class TextView {
+	readonly view: FileView;
+	private readonly lines: HTMLElement;
+	private readonly bar: HTMLElement;
+	private readonly thumb: HTMLElement;
+	private readonly where: HTMLElement;
+	private readonly busyText: HTMLElement;
+	private readonly messageText: HTMLElement;
+	private readonly stop: HTMLButtonElement;
+	private readonly mode: HTMLElement;
+	private readonly observer: ResizeObserver;
+	private charWidth = 7.2;
+	private queue: Promise<void> = Promise.resolve();
+	private painting = false;
+	private again = false;
+	private closed = false;
+	private wheelRows = 0;
+	private wheelLeft = 0;
+	private wheelQueued = false;
+	private barPercent: number | null = null;
+	private countTimer = 0;
+	/** search is the last search asked for; busy what runs (a search, a count of lines to go to one). */
+	search: Search | null = null;
+	private busy: { text: string; progress: number; control: AbortController } | null = null;
+	private message = "";
+	private frame: Frame | null = null;
+
+	readonly body: HTMLElement;
+	readonly prefs: Prefs;
+
+	constructor(body: HTMLElement, read: (offset: number, limit: number, signal?: AbortSignal) => Promise<Uint8Array>, size: number, prefs: Prefs, hex: boolean) {
+		this.body = body;
+		this.prefs = prefs;
+		this.view = new FileView(read, size);
+		this.view.wrap = prefs.wrap;
+		this.view.numbers = prefs.numbers;
+		this.view.hex = hex;
+		this.view.onCount = () => this.countMoved();
+		this.lines = make("div", { className: "qv-lines" });
+		this.thumb = make("div", { className: "qv-thumb" });
+		this.bar = make("div", { className: "qv-bar", title: "The place in the file: click or drag to go there" }, this.thumb);
+		this.where = make("span", { className: "qv-where" });
+		this.busyText = make("span", { className: "qv-busy" });
+		this.messageText = make("span", { className: "qv-message" });
+		const def = button("quickViewer.stop");
+		this.stop = make("button", { text: def.text, title: def.title });
+		this.stop.type = "button";
+		this.stop.dataset.ui = "quickViewer.stop";
+		this.stop.hidden = true;
+		this.stop.onclick = () => this.stopBusy("Search stopped");
+		this.mode = make("span", { className: "qv-mode" });
+		body.append(
+			make("div", { className: "qv-view" }, this.lines, this.bar),
+			make("div", { className: "qv-status" }, this.where, this.busyText, this.stop, this.messageText, this.mode),
+		);
+		this.lines.addEventListener("wheel", (event) => this.wheel(event), { passive: false });
+		this.bar.addEventListener("pointerdown", (event) => this.barDown(event));
+		this.observer = new ResizeObserver(() => this.measure());
+		this.observer.observe(this.lines);
+		this.measure();
+	}
+
+	/** close stops what runs. */
+	close(): void {
+		this.closed = true;
+		this.observer.disconnect();
+		this.busy?.control.abort();
+		this.view.stopCount();
+		clearTimeout(this.countTimer);
+	}
+
+	/** run runs a change of the view after the ones before it, then paints. */
+	private run(change: () => Promise<void>): Promise<void> {
+		const next = this.queue.then(async () => {
+			if (this.closed) return;
+			try {
+				await change();
+			} catch (error) {
+				if (!(error instanceof Stopped)) this.message = messageOf(error);
+			}
+			this.paint();
+		});
+		this.queue = next;
+		return next;
+	}
+
+	/** measure takes the area's size: its rows and columns. */
+	private measure(): void {
+		if (this.closed || !this.lines.isConnected || this.lines.clientHeight === 0) return;
+		const probe = make("span", { text: "0".repeat(100) });
+		probe.style.visibility = "hidden";
+		probe.style.position = "absolute";
+		this.lines.appendChild(probe);
+		this.charWidth = probe.getBoundingClientRect().width / 100 || this.charWidth;
+		probe.remove();
+		void this.run(async () => {
+			const rows = Math.max(1, Math.floor((this.lines.clientHeight - 8) / rowHeight));
+			const total = Math.floor((this.lines.clientWidth - 24) / this.charWidth);
+			const digits = hexDigits(this.view.size);
+			const columns = Math.max(8, total - (this.view.numbers ? this.gutter() + 3 : 0));
+			await this.view.setLayout(columns, rows, hexPerRow(total, digits));
+		});
+	}
+
+	/** gutter is the line numbers' width in characters. */
+	private gutter(): number {
+		const most = Math.max(this.view.index.estimate(this.view.size), 9999);
+		return String(most).length;
+	}
+
+	/** paint draws the view as it is now (a paint asked for while one runs runs after it). */
+	paint(): void {
+		if (this.painting) {
+			this.again = true;
+			return;
+		}
+		this.painting = true;
+		void (async () => {
+			try {
+				do {
+					this.again = false;
+					if (this.closed) return;
+					const frame = await this.view.frame();
+					if (this.closed) return;
+					this.frame = frame;
+					this.draw(frame);
+				} while (this.again);
+			} catch (error) {
+				if (!(error instanceof Stopped)) this.message = "Read: " + messageOf(error);
+				this.status();
+			} finally {
+				this.painting = false;
+			}
+		})();
+	}
+
+	private draw(frame: Frame): void {
+		const view = this.view;
+		this.lines.classList.toggle("cut", !view.wrap && !view.hex);
+		this.lines.classList.toggle("numbered", view.numbers && !view.hex);
+		const match = view.match;
+		const rows: HTMLElement[] = [];
+		if (frame.kind === "hex") {
+			for (const row of frame.rows) {
+				const marked = !!match && match[0] < row.start + row.bytes.length && match[1] > row.start;
+				rows.push(make("div", { className: "qv-row" + (marked ? " qv-marked" : "") },
+					make("span", { className: "qv-hex-off", text: row.offset }), "  " + row.hex + " ",
+					make("span", { className: "qv-hex-bar", text: "│" }), row.ascii, make("span", { className: "qv-hex-bar", text: "│" })));
+			}
+			delete this.lines.dataset.line;
+			this.lines.dataset.offset = String(view.top);
+		} else {
+			const width = this.gutter();
+			frame.rows.forEach((row, index) => {
+				const line = make("div", { className: "qv-row" });
+				if (view.numbers) {
+					const number = frame.lines[index];
+					const shown = number === null || number === undefined ? "" : (frame.exact ? "" : "~") + number;
+					line.appendChild(make("span", { className: "qv-num", text: shown, style: `min-width:${width + 1}ch` }));
+				}
+				const text = make("span", { className: "qv-txt" });
+				if (match && match[0] < row.end && match[1] > row.start) {
+					let before = "", inside = "", after = "";
+					row.parts.forEach((part, at) => {
+						const offset = row.starts[at]!;
+						if (offset < match[0]) before += part;
+						else if (offset < match[1]) inside += part;
+						else after += part;
+					});
+					text.append(before, make("span", { className: "qv-mark", text: inside }), after);
+				} else text.textContent = row.parts.join("");
+				line.appendChild(text);
+				rows.push(line);
+			});
+			this.lines.dataset.line = (frame.exact ? "" : "~") + frame.first;
+			this.lines.dataset.offset = String(view.top);
+		}
+		this.lines.replaceChildren(...rows);
+		// the bar: where the view is, how much of the file shows
+		const size = Math.max(view.size, 1);
+		const track = this.bar.clientHeight;
+		const height = Math.max(16, ((frame.bottom - view.top) / size) * track);
+		this.thumb.style.height = `${height}px`;
+		this.thumb.style.top = `${Math.min(track - height, (view.top / size) * track)}px`;
+		this.status();
+		// the lines are counted as far as the view goes, in the background
+		if (!view.hex && !view.index.done(view.size) && view.index.scanned < frame.bottom) {
+			view.count({ offset: frame.bottom }).catch(() => {});
+		}
+	}
+
+	/** status says where the view is, what runs, the last message, the mode. */
+	private status(): void {
+		const view = this.view;
+		const frame = this.frame;
+		if (view.hex) {
+			const digits = hexDigits(view.size);
+			this.where.textContent = `0x${hexOffset(view.top, digits)} of 0x${hexOffset(view.size, digits)}`;
+		} else if (frame?.kind === "text") {
+			const done = view.index.done(view.size);
+			const count = view.countState();
+			let where = `line ${frame.exact ? "" : "~"}${formatCount(frame.first)}`;
+			const total = done ? view.index.total(view.size) : view.index.estimate(view.size);
+			if (total > 0) where += ` of ${done ? "" : "~"}${formatCount(total)}`;
+			if (count.running) where += ` (counting ${Math.floor(count.done * 100)}%)`;
+			this.where.textContent = where;
+		}
+		const busy = this.busy;
+		this.busyText.textContent = busy ? `${busy.text} ${Math.floor(busy.progress * 100)}%` : "";
+		this.stop.hidden = !busy;
+		this.messageText.textContent = this.message;
+		const percent = view.size ? Math.floor((Math.min(frame?.bottom ?? 0, view.size) / view.size) * 100) : 100;
+		this.mode.textContent = `${percent}% ${view.hex ? "hex" : view.wrap ? "wrap" : "cut"}`;
+	}
+
+	/** countMoved repaints a while after the count moved (the line numbers and the status). */
+	private countMoved(): void {
+		if (this.countTimer || this.closed) return;
+		this.countTimer = window.setTimeout(() => {
+			this.countTimer = 0;
+			this.paint();
+		}, 100);
+	}
+
+	// --- the mouse: the wheel, the bar ---
+
+	private wheel(event: WheelEvent): void {
+		const sideways = Math.abs(event.deltaX) > Math.abs(event.deltaY) || event.shiftKey;
+		if (sideways) return; // the cut lines scroll sideways as the browser does
+		event.preventDefault();
+		const rows = event.deltaMode === 1 ? event.deltaY : event.deltaMode === 2 ? event.deltaY * this.view.rows : event.deltaY / rowHeight;
+		this.wheelLeft += rows;
+		const whole = Math.trunc(this.wheelLeft);
+		if (whole === 0) return;
+		this.wheelLeft -= whole;
+		this.wheelRows += whole;
+		if (this.wheelQueued) return;
+		this.wheelQueued = true;
+		void this.run(async () => {
+			this.wheelQueued = false;
+			const rows = this.wheelRows;
+			this.wheelRows = 0;
+			await this.view.scroll(rows);
+		});
+	}
+
+	private barDown(event: PointerEvent): void {
+		event.preventDefault();
+		this.bar.setPointerCapture(event.pointerId);
+		const go = (y: number) => {
+			const box = this.bar.getBoundingClientRect();
+			const percent = Math.max(0, Math.min(100, ((y - box.top) / Math.max(box.height - 1, 1)) * 100));
+			const queued = this.barPercent !== null;
+			this.barPercent = percent;
+			if (queued) return;
+			void this.run(async () => {
+				const at = this.barPercent ?? percent;
+				this.barPercent = null;
+				await this.view.goToPercent(at);
+			});
+		};
+		go(event.clientY);
+		const move = (moved: PointerEvent) => go(moved.clientY);
+		const up = () => {
+			this.bar.removeEventListener("pointermove", move);
+			this.bar.removeEventListener("pointerup", up);
+			this.bar.removeEventListener("pointercancel", up);
+		};
+		this.bar.addEventListener("pointermove", move);
+		this.bar.addEventListener("pointerup", up);
+		this.bar.addEventListener("pointercancel", up);
+	}
+
+	// --- the menu's commands ---
+
+	/** stopBusy stops the search or the count that runs. */
+	stopBusy(message = ""): void {
+		if (!this.busy) return;
+		this.busy.control.abort();
+		this.busy = null;
+		this.message = message;
+		this.status();
+	}
+
+	/** start starts a long job (a search, a count of lines), stopping the one that ran. */
+	private start(text: string): { text: string; progress: number; control: AbortController } {
+		this.busy?.control.abort();
+		const busy = { text, progress: 0, control: new AbortController() };
+		this.busy = busy;
+		this.message = "";
+		this.status();
+		return busy;
+	}
+
+	/** find looks for a search: from the top, or from the match shown (next and previous). */
+	async find(search: Search, fromMatch: boolean): Promise<void> {
+		const view = this.view;
+		const busy = this.start(`searching "${search.text}"`);
+		this.search = search;
+		const match = fromMatch ? view.match : null;
+		const from = match ? (search.backward ? match[0] : match[0] + 1) : view.top;
+		try {
+			const hit = await view.find(search, from, busy.control.signal, (done) => {
+				busy.progress = done;
+				if (this.busy === busy) this.status();
+			});
+			if (this.busy !== busy) return;
+			this.busy = null;
+			if (!hit) {
+				this.message = "Not found: " + search.text;
+				this.status();
+				return;
+			}
+			await this.run(async () => {
+				view.match = hit;
+				await view.goToOffset(hit[0]);
+			});
+		} catch (error) {
+			if (this.busy === busy) this.busy = null;
+			if (error instanceof Stopped || busy.control.signal.aborted) {
+				this.status();
+				return;
+			}
+			if (error instanceof SyntaxError) {
+				this.status();
+				void failed("search", error);
+				return;
+			}
+			this.message = messageOf(error);
+			this.status();
+		}
+	}
+
+	/** goToLine goes to a line, counting the lines to it in the background (Stop stops it). */
+	async goToLine(line: number): Promise<void> {
+		const busy = this.start(`counting lines to ${formatCount(line)}`);
+		try {
+			await this.view.count({ lines: line - 1 }, busy.control.signal);
+			if (this.busy !== busy) return;
+			this.busy = null;
+			await this.run(() => this.view.goToLine(line));
+		} catch (error) {
+			if (this.busy === busy) this.busy = null;
+			if (!(error instanceof Stopped)) this.message = messageOf(error);
+			this.status();
+		}
+	}
+
+	goToOffset(offset: number): Promise<void> {
+		return this.run(() => this.view.goToOffset(offset));
+	}
+
+	goToPercent(percent: number): Promise<void> {
+		return this.run(() => this.view.goToPercent(percent));
+	}
+
+	setWrap(on: boolean): Promise<void> {
+		this.prefs.wrap = on;
+		return this.run(() => this.view.setWrap(on));
+	}
+
+	setHex(on: boolean): Promise<void> {
+		return this.run(() => this.view.setHex(on));
+	}
+
+	setNumbers(on: boolean): void {
+		this.prefs.numbers = on;
+		this.view.numbers = on;
+		this.measure();
+	}
+}
 
 /** initViewer sets openViewer, closeViewer and cursorMoved (the open viewer follows the other pane's cursor). */
 export function initViewer(app: App): void {
-	/** shown is what each pane's viewer shows; its load is aborted when another replaces it. */
-	const shown = new Map<string, { place: Place; control: AbortController }>();
+	/** shown is what each pane's viewer shows; its load is aborted when another replaces it; text its text view. */
+	const shown = new Map<string, { place: Place; control: AbortController; text?: TextView }>();
+	const prefs = new Map<string, Prefs>(panes.map((pane) => [pane, { wrap: true, numbers: false }]));
+	/** answers are the search dialog's last answers, as the terminal UI's form keeps them. */
+	let answers: ViewerSearchAnswer | null = null;
+
+	const menuButton = (pane: string) => byId<HTMLButtonElement>(`qv-menu-${pane}`);
 
 	const close = (pane: string) => {
 		const current = shown.get(pane);
 		current?.control.abort();
+		current?.text?.close();
 		shown.delete(pane);
 		const root = document.getElementById(`quick-viewer-${pane}`);
 		if (root) root.hidden = true;
+		const menu = document.getElementById(`qv-menu-${pane}`);
+		if (menu) menu.hidden = true;
 		const body = document.getElementById(`qv-body-${pane}`);
 		if (body) {
 			for (const media of Array.from(body.querySelectorAll<HTMLImageElement | HTMLEmbedElement>("img, embed"))) media.src = "";
@@ -40,7 +444,8 @@ export function initViewer(app: App): void {
 	const show = async (pane: string, place: Place) => {
 		close(pane);
 		const control = new AbortController();
-		shown.set(pane, { place, control });
+		const entry: { place: Place; control: AbortController; text?: TextView } = { place, control };
+		shown.set(pane, entry);
 		const live = () => !control.signal.aborted && shown.get(pane)?.control === control;
 		const root = byId(`quick-viewer-${pane}`);
 		const title = byId(`qv-title-${pane}`);
@@ -105,53 +510,112 @@ export function initViewer(app: App): void {
 			return;
 		}
 
-		body.classList.add("qv-text");
-		const pre = make("pre", { className: "qv-pre" });
-		body.appendChild(pre);
+		// text, or bytes: read a page at a time
+		const readAt = async (offset: number, limit: number, signal?: AbortSignal): Promise<Uint8Array> => {
+			const both = signal ? AbortSignal.any([signal, control.signal]) : control.signal;
+			const stream = await app.api.files.Read({ place, offset, limit }, { signal: both });
+			return stream.readAll();
+		};
+		let read = readAt;
 		try {
-			const limit = readLimit(place);
-			const [stream, total] = await Promise.all([
-				app.api.files.Read({ place, limit }, { signal: control.signal }),
-				size(),
-			]);
-			const bytes = await stream.readAll();
+			const total = await size();
 			if (!live()) return;
-			if (looksBinary(bytes)) {
-				body.classList.remove("qv-text");
-				pre.remove();
-				await describe(place, body, meta, total ?? bytes.length, live);
-				return;
+			if (total === null) throw new Error("the file cannot be read");
+			// an archive's file is read only in order: the daemon reads it from its start to an
+			// offset, so one up to wholeLimit is read once, whole, and its pages are cut from that
+			if (place.archive && total <= wholeLimit) {
+				let whole: Promise<Uint8Array> | null = null;
+				read = async (offset, limit) => (await (whole ??= readAt(0, Math.max(total, 1)))).slice(offset, offset + limit);
 			}
-			pre.textContent = decodeText(bytes);
-			body.scrollTop = 0;
-			body.scrollLeft = 0;
-			const whole = total ?? bytes.length;
-			meta.textContent = whole > bytes.length ? `${humanSize(bytes.length)} of ${humanSize(whole)} — truncated` : humanSize(whole);
+			const head = total > 0 ? await read(0, Math.min(total, 8192)) : new Uint8Array(0);
+			if (!live()) return;
+			const binary = looksBinary(head);
+			body.classList.add("qv-text");
+			meta.textContent = humanSize(total);
+			if (binary) describe(place, body, live);
+			const text = new TextView(body, read, total, prefs.get(pane)!, binary);
+			entry.text = text;
+			menuButton(pane).hidden = false;
 		} catch (error) {
 			if (!live()) return;
+			body.classList.remove("qv-text");
 			body.classList.add("binary");
-			pre.textContent = "Read: " + messageOf(error);
+			body.textContent = "Read: " + messageOf(error);
 			meta.textContent = "";
 		}
 	};
 
-	/** describe shows a file that is not text: what file(1) would say of it. */
-	const describe = async (place: Place, body: HTMLElement, meta: HTMLElement, bytes: number, live: () => boolean) => {
-		body.classList.add("qv-info");
+	/** describe shows what file(1) would say of a file that is not text, above its bytes. */
+	const describe = (place: Place, body: HTMLElement, live: () => boolean) => {
 		const summary = make("div", { className: "qv-info-summary", text: "inspecting…" });
 		const details = make("pre", { className: "qv-info-details" });
-		body.appendChild(make("div", { className: "qv-info-card" }, summary, details));
-		meta.textContent = humanSize(bytes);
-		try {
-			const inspection = await app.api.files.Inspect(place);
+		body.appendChild(make("div", { className: "qv-info-head" }, summary, details));
+		app.api.files.Inspect(place).then((inspection) => {
 			if (!live()) return;
 			summary.textContent = inspection.summary || "binary file";
 			details.textContent = (inspection.details ?? []).join("\n");
-		} catch (error) {
+		}).catch((error: unknown) => {
 			if (!live()) return;
 			summary.textContent = "binary file";
 			details.textContent = "Inspect: " + messageOf(error);
-		}
+		});
+	};
+
+	/** goTo asks where to go; do goes there, false for words it does not read. */
+	const goTo = async (id: "input.goToLine" | "input.goToOffset" | "input.goToPercent", what: string, go: (answer: string) => boolean) => {
+		const answer = await inputFor(id);
+		if (answer === null) return;
+		if (!go(answer)) void failed(what, new Error("not understood: " + answer));
+	};
+
+	/** menu is the viewer's ☰: the terminal UI's rows, uitable.ts's viewer menu. */
+	const menu = (pane: string) => {
+		const text = shown.get(pane)?.text;
+		if (!text) return;
+		const view = text.view;
+		const search = (backward: boolean) => async () => {
+			const answer = await viewerSearch(backward, answers);
+			if (!answer) return;
+			answers = answer;
+			await text.find({ ...answer, backward }, false);
+		};
+		const again = (reverse: boolean) => () => {
+			if (text.search) void text.find({ ...text.search, backward: text.search.backward !== reverse }, true);
+		};
+		const items = menuItems<"viewer", MenuItem>("viewer", {
+			search: { run: () => void search(false)() },
+			searchBackward: { run: () => void search(true)() },
+			next: { disabled: !text.search, run: again(false) },
+			previous: { disabled: !text.search, run: again(true) },
+			wrap: { lit: view.wrap, run: () => void text.setWrap(!view.wrap) },
+			hex: { lit: view.hex, run: () => void text.setHex(!view.hex) },
+			numbers: { lit: view.numbers, run: () => text.setNumbers(!view.numbers) },
+			line: {
+				run: () => void goTo("input.goToLine", "Go to line", (answer) => {
+					const line = parseLine(answer);
+					if (!(line >= 1)) return false;
+					void text.goToLine(line);
+					return true;
+				}),
+			},
+			offset: {
+				run: () => void goTo("input.goToOffset", "Go to offset", (answer) => {
+					const offset = parseOffset(answer);
+					if (Number.isNaN(offset)) return false;
+					void text.goToOffset(offset);
+					return true;
+				}),
+			},
+			percent: {
+				run: () => void goTo("input.goToPercent", "Go to percent", (answer) => {
+					const percent = parsePercent(answer);
+					if (Number.isNaN(percent)) return false;
+					void text.goToPercent(percent);
+					return true;
+				}),
+			},
+		}, separator);
+		showMenuBelow(menuButton(pane), items);
 	};
 
 	app.hooks.openViewer = (pane, place) => {
@@ -185,5 +649,10 @@ export function initViewer(app: App): void {
 
 	for (const pane of panes) {
 		document.getElementById(`qv-close-${pane}`)?.addEventListener("click", () => close(pane));
+		document.getElementById(`qv-menu-${pane}`)?.addEventListener("click", (event) => {
+			event.stopPropagation();
+			hideMenu();
+			menu(pane);
+		});
 	}
 }

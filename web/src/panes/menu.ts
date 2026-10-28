@@ -25,6 +25,8 @@ export interface MenuItem {
 	emoji?: string;
 	subtitle?: string;
 	disabled?: boolean;
+	/** lit is a toggle's state: true shows it checked (✓); undefined for an item that is no toggle. */
+	lit?: boolean;
 	separator?: boolean;
 	children?: MenuItem[];
 	right?: RightAction[];
@@ -81,15 +83,15 @@ function buildItem(item: MenuItem, anyIcon: boolean, anyKey: boolean, onLeaf: ()
 	const row = document.createElement("div");
 	const parent = !!item.children?.length;
 	const right = item.right ?? [];
-	row.className = "item" + (item.disabled ? " disabled" : "") + (parent ? " has-children" : "") + (right.length ? " has-right-action" : "");
+	row.className = "item" + (item.disabled ? " disabled" : "") + (item.lit ? " lit" : "") + (parent ? " has-children" : "") + (right.length ? " has-right-action" : "");
 	if (item.id) row.dataset.ui = item.id;
 	if (item.key) row.dataset.key = item.key.toUpperCase();
 	if (anyKey) row.appendChild(letterCell(item.key));
 	if (item.icon) row.appendChild(glyph(item.icon));
-	else if (item.emoji) {
+	else if (item.emoji || item.lit) {
 		const emoji = document.createElement("span");
 		emoji.className = "glyph-emoji";
-		emoji.textContent = item.emoji;
+		emoji.textContent = item.emoji ?? "✓";
 		row.appendChild(emoji);
 	} else if (anyIcon) {
 		const blank = document.createElement("span");
@@ -148,7 +150,7 @@ function buildItem(item: MenuItem, anyIcon: boolean, anyKey: boolean, onLeaf: ()
 }
 
 function hasIcon(items: MenuItem[]): boolean {
-	return items.some((item) => item.icon || item.emoji);
+	return items.some((item) => item.icon || item.emoji || item.lit !== undefined);
 }
 
 function hasKey(items: MenuItem[]): boolean {
