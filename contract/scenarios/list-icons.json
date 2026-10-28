@@ -1,0 +1,25 @@
+{
+	"about": "The list's rows show the web's icons (the contract's list.rowIcons): a folder's for a folder, a link to a folder and \"..\", a file's for any other entry; a link's target after its name behind the link's mark; in a folder and in an archive too",
+	"steps": [
+		{ "expectRowIcon": "docs", "icon": "folder" },
+		{ "expectRowIcon": "empty", "icon": "folder" },
+		{ "expectRowIcon": "hello.txt", "icon": "file" },
+		{ "expectRowIcon": "archive.zip", "icon": "file" },
+		{ "expectRowIcon": "link-to-docs", "icon": "folder", "target": "docs" },
+		{ "expectRowIcon": "..", "icon": "folder" },
+		{ "cursor": "docs" },
+		{ "press": "Enter" },
+		{ "expectPlace": "docs" },
+		{ "expectRowIcon": "notes", "icon": "folder" },
+		{ "expectRowIcon": "readme.md", "icon": "file" },
+		{ "expectRowIcon": "..", "icon": "folder" },
+		{ "press": "Backspace" },
+		{ "expectPlace": "" },
+		{ "cursor": "archive.zip" },
+		{ "press": "Enter" },
+		{ "expectPlace": "archive.zip!/" },
+		{ "expectRowIcon": "inside", "icon": "folder" },
+		{ "expectRowIcon": "b.txt", "icon": "file" },
+		{ "expectRowIcon": "nested.zip", "icon": "file" }
+	]
+}

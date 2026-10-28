@@ -54,6 +54,7 @@ dialog's, a menu's, a menu item's "menu.item" (a listed entry's
 | `{"expectRow": value}`, `{"expectNoRow": value}` | the pane's list has (has not) the row, scrolled or not |
 | `{"expectOrder": ["a", "b"]}` | the rows named are listed in this order (others may come between) |
 | `{"expectCursor": value}` | the pane's cursor is on the row |
+| `{"expectRowIcon": value, "icon": "folder", "target": "docs"}` | the pane's row named so shows the icon of the kind (the contract's `list.rowIcons`: folder, file) in the icon column; with `target`, its name is a link's, followed by the link's mark (`list.link.icon`) and the target; without, no mark (the web: the cells' sprite icons; the desktop: the icons the row paints; the terminal: the icon cell's glyph or text, as `terminal.icons` says) |
 | `{"expectSelection": ["file001.go", "file002.go"]}` | the pane's selected rows are these, no more, in any order (`[]`: none); the cursor's row is not selected by being the cursor's |
 | `{"expectDialog": "input"}`, `{"expectNoDialog": "input"}` | the dialog is open (is not; `"*"`: none is) |
 | `{"expectMenu": "allTabs"}`, `{"expectNoMenu": true}` | the menu shows (no menu does) |
@@ -79,6 +80,7 @@ dialog's, a menu's, a menu item's "menu.item" (a listed entry's
 | tab-drag | a tab dragged onto the other pane's strip (after its last tab, before its first), within its own strip; the source pane keeps its other tab |
 | paging-and-selection | PageDown / PageUp (ten rows), End / Home, in code/src's 41 rows; Insert on ".." (nothing selected, the cursor on), Shift+Down / Shift+PageDown / Shift+Up extending from where the cursor started, Shift from ".." (never selected), Ctrl+A (all but "..") |
 | letters-bookmarks, letters-go, letters-commands | Ctrl+B B/R; Ctrl+G H, C; Ctrl+Shift+F ., S N, N |
+| list-icons | the rows' icons by kind (folders, a link to one, "..", files, an archive's entries), a link's target after its mark |
 | quick-view, filter, search | Ctrl+Q and the viewer's close; Ctrl+F and Clear; Ctrl+S, Enter on a result |
 | themes | Settings' theme applied as picked, kept for the UI's kind (values per UI: each UI's own themes) |
 | terminal-tab | Ctrl+Shift+T, a command typed, its output |

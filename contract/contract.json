@@ -4179,6 +4179,66 @@
 			}
 		}
 	],
+	"list": {
+		"columns": [
+			{
+				"id": "icon",
+				"title": "",
+				"align": "center",
+				"sortable": false
+			},
+			{
+				"id": "name",
+				"title": "Name",
+				"align": "left",
+				"sortable": true
+			},
+			{
+				"id": "size",
+				"title": "Size",
+				"align": "right",
+				"sortable": true
+			},
+			{
+				"id": "mtime",
+				"title": "Modified",
+				"align": "right",
+				"sortable": true
+			}
+		],
+		"header": {
+			"case": "upper",
+			"sortMark": {
+				"ascending": " ▲",
+				"descending": " ▼"
+			}
+		},
+		"rowIcons": [
+			{
+				"kind": "folder",
+				"icon": "icon-folder",
+				"about": "a folder, a link to a folder, the \"..\" row"
+			},
+			{
+				"kind": "file",
+				"icon": "icon-file",
+				"about": "any other entry: a file, a link to a file, a special file"
+			}
+		],
+		"name": {
+			"text": "{name}",
+			"about": "the entry's name as it is, with no mark before it (a folder's mark is its icon); the \"..\" row's \"..\""
+		},
+		"found": {
+			"text": "{path}",
+			"about": "a search's result: its path from the folder searched"
+		},
+		"link": {
+			"text": "{name}  {icon}{target}",
+			"icon": "icon-target",
+			"about": "a link that has a target: its name, two spaces, the icon, the target dimmed and smaller"
+		}
+	},
 	"settings": [
 		{
 			"key": "launch.viewer",

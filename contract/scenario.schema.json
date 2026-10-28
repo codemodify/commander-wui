@@ -479,6 +479,46 @@
 					"type": "object",
 					"additionalProperties": false,
 					"required": [
+						"expectRowIcon",
+						"icon"
+					],
+					"properties": {
+						"expectRowIcon": {
+							"$ref": "#/$defs/value"
+						},
+						"icon": {
+							"description": "the kind of the row's icon: the contract's list.rowIcons[].kind",
+							"enum": [
+								"folder",
+								"file"
+							]
+						},
+						"target": {
+							"description": "the link's target its name shows after the link's mark",
+							"type": "string"
+						},
+						"pane": {
+							"enum": [
+								"left",
+								"right"
+							]
+						},
+						"uis": {
+							"$ref": "#/$defs/uis"
+						},
+						"timeout": {
+							"type": "integer",
+							"minimum": 0
+						},
+						"note": {
+							"type": "string"
+						}
+					}
+				},
+				{
+					"type": "object",
+					"additionalProperties": false,
+					"required": [
 						"expectSelection"
 					],
 					"properties": {

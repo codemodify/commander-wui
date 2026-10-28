@@ -91,3 +91,12 @@ test("contract: a dialog's words the code sets are its prompts' (uitable.ts)", (
 	assert.deepEqual(dialog("opConfirm").footer.map((item) => item.label), ["{Verb} Q", "Cancel", "{Verb}"]);
 	assert.deepEqual(dialog("syncJob").items.map((item) => ("label" in item ? item.label ?? "" : "")), ["Job name", "Source", "Destination", "Interval (min)", ""]);
 });
+
+test("contract: the file list is the page's: its columns, its rows' icons by kind, names with no mark", () => {
+	const { list } = generate();
+	assert.deepEqual(list.columns.map((column) => `${column.id}:${column.title}:${column.align}`), ["icon::center", "name:Name:left", "size:Size:right", "mtime:Modified:right"]);
+	assert.equal(list.header.case, "upper");
+	assert.deepEqual(list.rowIcons.map((one) => `${one.kind}:${one.icon}`), ["folder:icon-folder", "file:icon-file"]);
+	assert.equal(list.name.text, "{name}");
+	assert.equal(list.link.icon, "icon-target");
+});

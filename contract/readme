@@ -27,6 +27,7 @@ Where its truth lives:
 | `buttons`, `fields`, `dialogs` the page's markup holds | `web/index.html`'s attributes: `data-ui` (the ID), `data-action`, `data-kind` (mark, toggle, link; or a field's kind), `data-shows`, `data-dimmed`, `data-lit` (conditions), `data-menu` / `data-right-menu` (the menu a click / right click opens), `data-uis` (only these UIs), `data-title` (the words where the page sets them as it runs), `data-text` (the words the code puts in an element, a template: "{Verb} Q"), `data-about` (a field's meaning), `data-section` (a part of a dialog whose first child is its heading); `data-where` on a container names the part; the icon is the `<use href>`, the words the title or text |
 | a dialog's `layout` | its markup in `web/index.html` (header, `.dlg-body`, `.dlg-footer`) and the page's CSS for the footer (`order`, `margin-left: auto`: `.cancel` then `.primary` on the right); `uitable.ts`'s `lists` (a list's row: its parts, its buttons' places), `prompts` (the words the code says in a dialog) and `within` (a form's button the code makes) |
 | `buttons` the code makes (toolbar, footer, tab ×, stash chips, menu-row buttons, Ops Q and Sync Jobs rows), the toolbar's and footer's order, `menus`, `conditions` | `web/src/uitable.ts`: the page builds those buttons and menus from it (their icons, words, order); each build site gives every ID a handler (`menuItems`'s `Does` type makes tsc fail on one left out) |
+| `list`: the file list's columns (`id`, `title`, `align`, `sortable`, left to right), its header (`case`, the sorted column's `sortMark`), its rows' icons by kind (`rowIcons`: folder, file), its names' words (`name`, a search's `found`, a `link`'s target after its mark) | `web/src/panes/shared.ts`'s `DefaultColumns` (what `/columns.json` serves, commander's pkg/columns: `internal/server`'s test holds them the same), `uitable.ts`'s `fileList` (pane.ts paints the rows from it), the page's CSS for the header's case (`.col-hdr .cell`'s `text-transform`) |
 | `settings` (keys, kinds, defaults), `themes` | `features/settings.ts` (`programs`), `features/filetypes.ts`, `features/themes.ts` |
 | the fields only another UI has in the page's dialogs (a window's own setting: the desktop's Title bar) | `uitable.ts`'s `otherFields`: the field (`uis`, `about`, `setting` the workspace setting it keeps: key, values, default) and its row in the dialog's layout after the field it follows, with `shows` its condition (`desktopWindow`) |
 
@@ -96,15 +97,23 @@ Shape (version 1):
     ]
   }
   ```
+- `list`: the file list. `columns[]` left to right (`id`: icon, name,
+  size, mtime; `title`, the header's words, in the header's `case`;
+  `align` left, right, center; `sortable`); `header` (`case`: "upper";
+  `sortMark` {ascending, descending}: after the sorted column's title);
+  `rowIcons[]` (`kind` folder: a folder, a link to one, ".."; file: any
+  other entry; `icon` the sprite icon's ID, a pkg/icons name after
+  "icon-"); `name` (`text` "{name}": the name as it is, no mark before
+  it), `found` (a search's result: "{path}"), `link` (`text` "{name}
+  {icon}{target}", `icon` the mark before a link's target).
 - `settings[]`: `key`, `kind`, `about`, `values[]`, `default`.
 - `themes`: by kind of renderer, the web's (`names`, `default`); the
   desktop's and the terminal's are their toolkits'.
 - `conditions`: every name `shows`, `dimmed`, `lit` use, and its meaning.
 
-Not in it yet: the list's columns (the daemon's /columns.json), the
-exclude filters' and a source form's inner fields (made from the daemon's
-file-type groups and the plugins' forms), the help's table rows (they are
-`keys.help`).
+Not in it yet: the exclude filters' and a source form's inner fields
+(made from the daemon's file-type groups and the plugins' forms), the
+help's table rows (they are `keys.help`).
 
 ## scenarios, the fixture, a clean start
 

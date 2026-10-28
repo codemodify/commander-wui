@@ -30,6 +30,7 @@ interface Contract {
 	fields: { id: string; where: string }[];
 	dialogs: { id: string }[];
 	menus: { id: string; items: unknown[]; entries?: string }[];
+	list: { rowIcons: { kind: string; icon: string }[]; link: { icon: string } };
 }
 
 /** paneParts are the places of a pane's own buttons and fields: they are looked for in the pane (the quick viewer is not one: a pane's file shows in the other pane's). */
@@ -326,6 +327,28 @@ class Driver {
 			case "expectCursor": {
 				const name = valueOf(s.expectCursor as Value);
 				return this.until(`the cursor on ${name}`, async () => (await this.cursorName(pane)) === name, timeout, async () => `${await this.cursorName(pane)}`);
+			}
+			case "expectRowIcon": {
+				const name = valueOf(s.expectRowIcon as Value);
+				const { icon: kind, target } = s as { icon: string; target?: string };
+				const want = this.contract.list.rowIcons.find((one) => one.kind === kind)?.icon;
+				const link = this.contract.list.link.icon;
+				if (!want) throw new Error(`the contract's rows have no icon ${kind}`);
+				// the row's icon cell's sprite icon; its name cell's link mark and the words after it
+				const shown = async () => (await this.reveal(pane, name)) ? this.ev<{ icon: string; mark: string; target: string } | null>(`(() => {
+					const row = ${this.rowExpression(pane, name)};
+					if (!row) return null;
+					const cell = row.querySelector(".cell.name");
+					return {
+						icon: row.querySelector(".cell.icon use")?.getAttribute("href")?.slice(1) ?? "",
+						mark: cell?.querySelector("use")?.getAttribute("href")?.slice(1) ?? "",
+						target: cell?.querySelector("span")?.textContent ?? "",
+					};
+				})()`) : null;
+				return this.until(`the row ${name} with the icon ${want}${target !== undefined ? ` and the target ${target}` : ""}`, async () => {
+					const found = await shown();
+					return !!found && found.icon === want && (target === undefined ? found.mark === "" : found.mark === link && found.target === target);
+				}, timeout, async () => JSON.stringify(await shown()));
 			}
 			case "expectSelection": {
 				const want = [...(s.expectSelection as string[])].sort();

@@ -14,6 +14,7 @@ import { formatTime, humanSize } from "./format.ts";
 import { glyph } from "./menu.ts";
 import { clamp, follow, inOrder, prune, range, selectAll, toggle, TypeSearch, match } from "./selection.ts";
 import { gridTemplate, type Shared } from "./shared.ts";
+import { fileList, rowIcon } from "../uitable.ts";
 
 /** SearchLimit stops a search after that many found, as the old UI did (it asked for a thousand). */
 const SearchLimit = 5000;
@@ -611,7 +612,7 @@ export class PaneView {
 			cell.className = `cell ${column.id} align-${column.align}`;
 			switch (column.id) {
 				case "icon":
-					cell.appendChild(icon(item.folder ? "folder" : "file"));
+					cell.appendChild(icon(rowIcon(item.folder)));
 					break;
 				case "name":
 					nameCell(cell, item, searching);
@@ -649,7 +650,7 @@ export class PaneView {
 			...this.shared.columns.map((column) => {
 				const cell = document.createElement("div");
 				cell.className = `cell ${column.id} align-${column.align}` + (column.sortable ? " sortable" : "");
-				cell.textContent = column.title + (column.id === sort ? (tab.sort.descending ? " ▼" : " ▲") : "");
+				cell.textContent = column.title + (column.id === sort ? (tab.sort.descending ? fileList.sortMark.descending : fileList.sortMark.ascending) : "");
 				if (column.sortable) {
 					cell.title = `Sort by ${column.title}`;
 					cell.addEventListener("click", () => {
@@ -759,11 +760,11 @@ function spacer(height: number): HTMLElement {
 
 const icons = new Map<string, SVGSVGElement>();
 
-/** icon is a row's icon, cloned from one made once. */
+/** icon is a row's icon (a sprite icon's ID), cloned from one made once. */
 function icon(name: string): Node {
 	let made = icons.get(name);
 	if (!made) {
-		made = glyph("icon-" + name);
+		made = glyph(name);
 		icons.set(name, made);
 	}
 	return made.cloneNode(true);
@@ -779,7 +780,7 @@ function nameCell(cell: HTMLElement, item: Item, searching: boolean): void {
 	const entry = item.entry;
 	if (entry.kind === "link" && entry.target) {
 		cell.textContent = entry.name + "  ";
-		const target = icon("target") as SVGSVGElement;
+		const target = icon(fileList.link.icon) as SVGSVGElement;
 		target.style.cssText = "display:inline-block;width:11px;height:11px;vertical-align:-1px";
 		cell.appendChild(target);
 		const tail = document.createElement("span");

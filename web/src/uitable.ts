@@ -463,6 +463,33 @@ export function item<M extends MenuID>(menu: M, id: ItemID<M>): Shown {
 	return shown;
 }
 
+// --- the file list: its rows' icons and names, its header's sort mark ---------
+
+/** RowIconDef is the icon (a sprite icon's ID) the file list's rows of a kind show in its icon column: kind "folder" (an entry that opens as a folder: entries.ts's isFolder) or "file" (any other). */
+export interface RowIconDef {
+	readonly kind: "folder" | "file";
+	readonly icon: string;
+	readonly about: string;
+}
+
+/** fileList is the file list's rows and header as pane.ts paints them (the columns are /columns.json's, shared.ts's DefaultColumns until it is read): each row's icon by its kind, its name's words ("{name}" stands for what the code fills in), a link's target after its name behind the target's icon, the sorted column's mark after its title. */
+export const fileList = {
+	rowIcons: [
+		{ kind: "folder", icon: "icon-folder", about: "a folder, a link to a folder, the \"..\" row" },
+		{ kind: "file", icon: "icon-file", about: "any other entry: a file, a link to a file, a special file" },
+	] as readonly RowIconDef[],
+	name: { text: "{name}", about: "the entry's name as it is, with no mark before it (a folder's mark is its icon); the \"..\" row's \"..\"" },
+	found: { text: "{path}", about: "a search's result: its path from the folder searched" },
+	link: { text: "{name}  {icon}{target}", icon: "icon-target", about: "a link that has a target: its name, two spaces, the icon, the target dimmed and smaller" },
+	sortMark: { ascending: " ▲", descending: " ▼" },
+} as const;
+
+/** rowIcon is the icon of a row: a folder's, or a file's. */
+export function rowIcon(folder: boolean): string {
+	const kind = folder ? "folder" : "file";
+	return fileList.rowIcons.find((one) => one.kind === kind)!.icon;
+}
+
 // --- the dialogs' layout: what index.html's markup cannot say ----------------
 
 /** RowPart is a part of a list's row, left to right (a card's: its labelled lines top to bottom, then its buttons): an icon, words ("{name}" stands for what the code fills in), a labelled line, a field, or one place of buttons (the first whose shows holds; none, an empty place). */

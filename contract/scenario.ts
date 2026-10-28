@@ -53,6 +53,8 @@ export type Step = Common & (
 	/** expectOrder: the rows named are listed in this order (others may come between). */
 	| { expectOrder: string[] }
 	| { expectCursor: Value }
+	/** expectRowIcon: the row named so shows the icon of the kind (the contract's list.rowIcons); target, when given: its name is a link's, followed by the link's mark and this target. */
+	| { expectRowIcon: Value; icon: "folder" | "file"; target?: string }
 	/** expectSelection: the pane's selected rows are these, no more (any order; [] none). */
 	| { expectSelection: string[] }
 	/** expectDialog: a dialog the contract names is open; expectNoDialog: it is not ("*": none is). */
@@ -91,7 +93,7 @@ export interface Scenario {
 /** verbs are the steps' names: one of them, and only one, is each step's. */
 export const verbs = [
 	"go", "activate", "cursor", "press", "type", "fill", "click", "pick", "dragTab",
-	"expectPlace", "expectRow", "expectNoRow", "expectOrder", "expectCursor", "expectSelection", "expectDialog", "expectNoDialog", "expectMenu", "expectNoMenu",
+	"expectPlace", "expectRow", "expectNoRow", "expectOrder", "expectCursor", "expectRowIcon", "expectSelection", "expectDialog", "expectNoDialog", "expectMenu", "expectNoMenu",
 	"expectMenuItem", "expectButton", "expectTabs", "expectFile", "expectNoFile", "expectViewer", "expectSetting", "expectTheme", "expectTerminal",
 ] as const;
 
@@ -99,7 +101,7 @@ export type Verb = (typeof verbs)[number];
 
 /** extras are the keys a step may carry besides its verb's and the common ones. */
 const extras: Partial<Record<Verb, string[]>> = {
-	fill: ["text"], pick: ["label"], dragTab: ["onto", "at"], expectMenuItem: ["dimmed"], expectButton: ["shown", "dimmed", "lit"], expectTabs: ["active", "titles"],
+	fill: ["text"], pick: ["label"], dragTab: ["onto", "at"], expectRowIcon: ["icon", "target"], expectMenuItem: ["dimmed"], expectButton: ["shown", "dimmed", "lit"], expectTabs: ["active", "titles"],
 	expectFile: ["content"], expectViewer: ["text"], expectSetting: ["value"],
 };
 const common = ["pane", "uis", "timeout", "note"];
@@ -118,12 +120,15 @@ export interface IDs {
 	dialogs: Set<string>;
 	menus: Set<string>;
 	items: Set<string>;
+	/** rowIcons are the kinds of the list's rows' icons. */
+	rowIcons: Set<string>;
 }
 
 /** idsOf reads a contract's IDs: its buttons, fields, dialogs, menus and their items ("menu.item"; "menu.entry" for a menu listing entries). */
 export function idsOf(contract: {
 	buttons: { id: string }[]; fields: { id: string }[]; dialogs: { id: string }[];
 	menus: { id: string; items: unknown[]; entries?: string }[];
+	list?: { rowIcons: { kind: string }[] };
 }): IDs {
 	const items = new Set<string>();
 	const walk = (menu: string, list: unknown[]) => {
@@ -144,6 +149,7 @@ export function idsOf(contract: {
 		dialogs: new Set(contract.dialogs.map((dialog) => dialog.id)),
 		menus: new Set(contract.menus.map((menu) => menu.id)),
 		items,
+		rowIcons: new Set((contract.list?.rowIcons ?? []).map((one) => one.kind)),
 	};
 }
 
@@ -170,6 +176,10 @@ export function check(scenario: Scenario, ids: IDs): string[] {
 		if (verb === "expectDialog" || (verb === "expectNoDialog" && value !== "*")) known(ids.dialogs, "dialog");
 		if (verb === "expectMenu") known(ids.menus, "menu");
 		if (verb === "pick" || verb === "expectMenuItem") known(ids.items, "menu item");
+		if (verb === "expectRowIcon") {
+			const icon = (step as { icon?: unknown }).icon;
+			if (typeof icon !== "string" || !ids.rowIcons.has(icon)) problems.push(`step ${index}: the contract's rows have no icon ${JSON.stringify(icon)}`);
+		}
 	});
 	return problems;
 }

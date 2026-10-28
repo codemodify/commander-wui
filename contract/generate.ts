@@ -8,7 +8,10 @@
 // element), and each dialog's layout from its markup and the page's CSS
 // (the footer's order and sides);
 // the ones the code makes, the menus and the conditions from
-// web/src/uitable.ts; the settings from features/settings.ts, filetypes.ts
+// web/src/uitable.ts; the file list's columns from panes/shared.ts's
+// DefaultColumns (what /columns.json serves: commander's pkg/columns), its
+// rows' icons and names from uitable.ts's fileList, its header's case from
+// the page's CSS; the settings from features/settings.ts, filetypes.ts
 // and themes.ts. web/build.sh runs it; web/src/contract.test.ts fails when
 // the file is stale, and when index.html has a button with no ID.
 //
@@ -19,10 +22,11 @@ import { fileURLToPath } from "node:url";
 import { bindings, boundElsewhere, filesOnly, inTerminal, letterMenus, notInWeb, type LetterItem } from "../web/src/panes/keytable.ts";
 import { keymap } from "../web/src/features/header.ts";
 import {
-	buttons, conditions, dialogs as codeDialogs, lists, menus, otherFields, prompts,
+	buttons, conditions, dialogs as codeDialogs, fileList, lists, menus, otherFields, prompts,
 	type BarItem, type ButtonDef, type DialogDef, type LayoutItem, type ListDef, type MenuDef, type MenuItemDef, type OtherFieldDef, type PromptDef,
 } from "../web/src/uitable.ts";
 import { programs } from "../web/src/features/settings.ts";
+import { DefaultColumns } from "../web/src/panes/shared.ts";
 import { customGroupsKey, defaults as typeDefaults, doubleClickKey, groups, key as typeKey } from "../web/src/features/filetypes.ts";
 import { defaultTheme, themes, webRenderer } from "../web/src/features/themes.ts";
 
@@ -197,6 +201,16 @@ export interface Setting {
 	default?: string | string[];
 }
 
+/** FileList is the file list: its columns left to right, its header's words, its rows' icons by kind, its names' words. */
+export interface FileList {
+	columns: { id: string; title: string; align: string; sortable: boolean }[];
+	header: { case: "upper" | "as is"; sortMark: { ascending: string; descending: string } };
+	rowIcons: { kind: string; icon: string; about: string }[];
+	name: { text: string; about: string };
+	found: { text: string; about: string };
+	link: { text: string; icon: string; about: string };
+}
+
 export interface Contract {
 	about: string;
 	version: number;
@@ -211,6 +225,7 @@ export interface Contract {
 	fields: Field[];
 	menus: Menu[];
 	dialogs: Dialog[];
+	list: FileList;
 	settings: Setting[];
 	themes: Record<string, { names: string[]; default: string }>;
 	conditions: Record<string, string>;
@@ -586,10 +601,41 @@ function settings(): Setting[] {
 	return out;
 }
 
+/** headerCase is the case the page's CSS gives the list header's titles (".col-hdr .cell { text-transform: uppercase }"). */
+function headerCase(root: HtmlNode): "upper" | "as is" {
+	let found: "upper" | "as is" = "as is";
+	const styles = [...walk(root)].filter((node) => node.tag === "style").map((node) => text(node).replace(/\/\*[\s\S]*?\*\//g, ""));
+	for (const style of styles) {
+		for (const match of style.matchAll(/([^{}]+)\{([^{}]*)\}/g)) {
+			if (!match[1]!.split(",").some((selector) => /^\.col-hdr\s+\.cell$/.test(selector.trim()))) continue;
+			const transform = /(?:^|;)\s*text-transform\s*:\s*([\w-]+)/.exec(match[2]!);
+			if (transform) found = transform[1] === "uppercase" ? "upper" : "as is";
+		}
+	}
+	return found;
+}
+
+/** fileListOf is the file list as the page paints it (pane.ts): its columns, its header, its rows' icons and names. */
+function fileListOf(root: HtmlNode, problems: string[]): FileList {
+	const kinds = fileList.rowIcons.map((one) => one.kind);
+	if (kinds.join() !== "folder,file") problems.push(`fileList.rowIcons: the kinds are ${kinds.join()}, pane.ts paints folder and file`);
+	if (!DefaultColumns.some((column) => column.id === "icon")) problems.push("DefaultColumns: no icon column for the rows' icons");
+	return {
+		columns: DefaultColumns.map((column) => ({ id: column.id, title: column.title, align: column.align, sortable: column.sortable })),
+		header: { case: headerCase(root), sortMark: { ...fileList.sortMark } },
+		rowIcons: fileList.rowIcons.map((one) => ({ ...one })),
+		name: { ...fileList.name },
+		found: { ...fileList.found },
+		link: { ...fileList.link },
+	};
+}
+
 /** generate reads the web's code into the contract; problems found (an unnamed button, a condition nobody defines…) throw. */
 export function generate(): Contract {
 	const problems: string[] = [];
-	const html = fromHtml(readFileSync(indexFile, "utf8"), problems);
+	const page = readFileSync(indexFile, "utf8");
+	const html = fromHtml(page, problems);
+	const list = fileListOf(parseHtml(page), problems);
 	const all = new Map<string, Button>();
 	for (const button of html.buttons) all.set(button.id, button);
 	for (const [id, def] of Object.entries(buttons) as [string, ButtonDef][]) {
@@ -703,6 +749,7 @@ export function generate(): Contract {
 		fields,
 		menus: menuList,
 		dialogs,
+		list,
 		settings: settings(),
 		themes: {
 			[webRenderer]: { names: themes.map((theme) => theme.name), default: defaultTheme },
