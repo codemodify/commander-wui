@@ -15,9 +15,9 @@ import * as places from "../places.ts";
 import type { Actions } from "./actions.ts";
 import type { Chrome } from "./chrome.ts";
 import { bindings, chordOf, filesOnly, inTerminal, letterMenus, printable, type Action, type LetterItem, type MenuAction } from "./keytable.ts";
-import { hideMenu, menuHasLetters, menuLetter, menuOpen, showMenu, type MenuItem } from "./menu.ts";
+import { hideMenu, menuHasLetters, menuLetter, menuOpen, separator, showMenu, type MenuItem } from "./menu.ts";
 import { apply, type Shared } from "./shared.ts";
-import { letterItemID, rightAction } from "../uitable.ts";
+import { letterItemID, menuItems, rightAction } from "../uitable.ts";
 
 /** PageRows is how far PageUp and PageDown move the cursor. */
 const PageRows = 10;
@@ -268,9 +268,12 @@ export function wireKeys(shared: Shared, actions: Actions, chrome: (pane: PaneID
 		};
 	}
 
-	/** stashMenu lists the stash: an entry picked is shown in the pane (its folder, the cursor on it); × takes it out. */
+	/** stashMenu lists the stash: an entry picked is shown in the pane (its folder, the cursor on it); × takes it out; clear the stash empties it. */
 	function stashMenu(id: PaneID): void {
 		const stash = app.workspace.state?.stash ?? [];
+		const clear = menuItems<"stash", MenuItem>("stash", {
+			clear: { disabled: stash.length === 0, run: () => void apply(app, "Stash", { clearStash: true }) },
+		}, separator);
 		const items: MenuItem[] = stash.map((place) => ({
 			id: "stash.entry",
 			label: places.base(place),
@@ -288,6 +291,6 @@ export function wireKeys(shared: Shared, actions: Actions, chrome: (pane: PaneID
 		}));
 		if (items.length === 0) items.push({ label: "(the stash is empty)", disabled: true });
 		const at = spot(id);
-		showMenu(at.x, at.y, items);
+		showMenu(at.x, at.y, [...clear, separator, ...items]);
 	}
 }

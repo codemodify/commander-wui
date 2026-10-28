@@ -2805,7 +2805,17 @@
 			"id": "stash",
 			"title": "the stash",
 			"opens": "Ctrl+Shift+F then M then V",
-			"items": [],
+			"items": [
+				{
+					"id": "clear",
+					"label": "clear the stash",
+					"icon": "icon-trash",
+					"dimmed": [
+						"stashEmpty"
+					]
+				},
+				"-"
+			],
 			"entries": "the stashed places; one is shown in the pane (its folder, the cursor on it)",
 			"entryButtons": [
 				"stash.list.remove"
@@ -4426,6 +4436,7 @@
 		"oneTab": "the pane has one tab",
 		"notBookmarked": "the tab shows a folder that is not bookmarked",
 		"noFolder": "the pane shows no folder",
+		"stashEmpty": "the stash holds no places",
 		"nothingChosen": "no entry is chosen",
 		"notWritable": "the pane shows no folder, or one that takes no changes",
 		"notTerminal": "the pane does not show a terminal",

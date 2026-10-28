@@ -1,0 +1,31 @@
+{
+	"about": "Ctrl+Shift+F then M then S stashes the entry under the cursor; M then V lists the stash: an entry picked is shown (its folder, the cursor on it); clear the stash empties it",
+	"steps": [
+		{ "cursor": "hello.txt" },
+		{ "press": "Ctrl+Shift+F" },
+		{ "press": "M" },
+		{ "press": "S" },
+		{ "go": "docs" },
+		{ "press": "Ctrl+Shift+F" },
+		{ "press": "M" },
+		{ "press": "V" },
+		{ "expectMenu": "stash" },
+		{ "expectMenuItem": "stash.clear", "dimmed": false },
+		{ "expectMenuItem": "stash.entry" },
+		{ "pick": "stash.entry", "label": "hello.txt" },
+		{ "expectNoMenu": true },
+		{ "expectPlace": "" },
+		{ "expectCursor": "hello.txt" },
+		{ "press": "Ctrl+Shift+F" },
+		{ "press": "M" },
+		{ "press": "V" },
+		{ "pick": "stash.clear" },
+		{ "expectNoMenu": true },
+		{ "press": "Ctrl+Shift+F" },
+		{ "press": "M" },
+		{ "press": "V" },
+		{ "expectMenuItem": "stash.clear", "dimmed": true },
+		{ "press": "Escape" },
+		{ "expectNoMenu": true }
+	]
+}
