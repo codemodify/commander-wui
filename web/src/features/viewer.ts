@@ -66,6 +66,8 @@ class TextView {
 	private busy: { text: string; progress: number; control: AbortController } | null = null;
 	private message = "";
 	private frame: Frame | null = null;
+	/** revealMark has the next frame scroll the cut lines sideways to show the match, as reveal does. */
+	private revealMark = false;
 
 	readonly body: HTMLElement;
 	readonly prefs: Prefs;
@@ -218,6 +220,10 @@ class TextView {
 			this.lines.dataset.offset = String(view.top);
 		}
 		this.lines.replaceChildren(...rows);
+		if (this.revealMark) {
+			this.revealMark = false;
+			this.showMark();
+		}
 		// the bar: where the view is, how much of the file shows
 		const size = Math.max(view.size, 1);
 		const track = this.bar.clientHeight;
@@ -229,6 +235,21 @@ class TextView {
 		if (!view.hex && !view.index.done(view.size) && view.index.scanned < frame.bottom) {
 			view.count({ offset: frame.bottom }).catch(() => {});
 		}
+	}
+
+	/**
+	 * showMark scrolls the cut lines sideways to show the match's start
+	 * when it is out of sight, a third of the way in, as goframework's
+	 * Viewers' reveal moves their view's left column.
+	 */
+	private showMark(): void {
+		const mark = this.lines.querySelector<HTMLElement>(".qv-mark");
+		if (!mark || !this.lines.classList.contains("cut")) return;
+		const box = this.lines.getBoundingClientRect();
+		const at = mark.getBoundingClientRect().left - box.left + this.lines.scrollLeft;
+		const left = this.lines.scrollLeft;
+		const width = this.lines.clientWidth;
+		if (at < left || at >= left + width) this.lines.scrollLeft = Math.max(at - width / 3, 0);
 	}
 
 	/** status says where the view is, what runs, the last message, the mode. */
@@ -334,13 +355,19 @@ class TextView {
 		return busy;
 	}
 
-	/** find looks for a search: from the top, or from the match shown (next and previous). */
-	async find(search: Search, fromMatch: boolean): Promise<void> {
+	/**
+	 * find looks for a search, from where goframework's Viewers start one
+	 * (FileView.searchFrom: the view's top forward, its bottom backward;
+	 * next and previous from the match shown), and shows what it finds
+	 * where they show it (FileView.reveal: a third of the way down unless
+	 * it shows already). next keeps the search asked for last, as theirs
+	 * do: previous goes the other way without turning it.
+	 */
+	async find(search: Search, next: boolean): Promise<void> {
 		const view = this.view;
 		const busy = this.start(`searching "${search.text}"`);
-		this.search = search;
-		const match = fromMatch ? view.match : null;
-		const from = match ? (search.backward ? match[0] : match[0] + 1) : view.top;
+		if (!next) this.search = search;
+		const from = view.searchFrom(search.backward, next);
 		try {
 			const hit = await view.find(search, from, busy.control.signal, (done) => {
 				busy.progress = done;
@@ -355,7 +382,8 @@ class TextView {
 			}
 			await this.run(async () => {
 				view.match = hit;
-				await view.goToOffset(hit[0]);
+				await view.reveal(hit[0]);
+				this.revealMark = true;
 			});
 		} catch (error) {
 			if (this.busy === busy) this.busy = null;

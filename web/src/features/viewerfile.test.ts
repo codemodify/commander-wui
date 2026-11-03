@@ -230,6 +230,95 @@ test("find: text, regular expressions, ignoring case, backward, across chunks; h
 	assert.equal(byteOffset(encoder.encode("😀a"), 2, false), 4);
 });
 
+/** firstLine is the line the view's first row shows (big's lines are numbered). */
+async function firstLine(view: FileView): Promise<number> {
+	const frame = await view.frame();
+	assert.equal(frame.kind, "text");
+	return frame.kind === "text" ? Number(/^line (\d+):/.exec(rowText(frame.rows[0]!))![1]) : NaN;
+}
+
+/** reveals finds a search as the viewer does (from where goframework's Viewers start, next or not) and reveals the match. */
+async function reveals(view: FileView, text: string, backward: boolean, next = false): Promise<[number, number]> {
+	const hit = await view.find({ text, regexp: false, ignoreCase: false, backward }, view.searchFrom(backward, next));
+	assert.ok(hit, `${text} found`);
+	view.match = hit;
+	await view.reveal(hit[0]);
+	return hit;
+}
+
+test("reveal: a match off the screen a third of the way down, forward and backward; on the screen the view stays", async () => {
+	const bytes = big(1000);
+	const view = new FileView(reader(bytes), bytes.length, { pageSize: 4096, chunk: 8192 });
+	await view.setLayout(200, 12, 16); // 12 rows: 4 above the match
+	await view.goToLine(100);
+	assert.equal(await firstLine(view), 100);
+	// forward, off the screen: the match's row with a third of the page above it
+	await reveals(view, "line 500:", false);
+	assert.equal(await firstLine(view), 496);
+	// backward from the bottom, off the screen
+	await reveals(view, "line 200:", true);
+	assert.equal(await firstLine(view), 196);
+	// on the screen (rows 196 to 207): the view does not move, forward or backward, next or previous
+	await reveals(view, "line 205:", false);
+	assert.equal(await firstLine(view), 196);
+	await reveals(view, "line 20", true, true); // previous from the match shown: line 204's
+	assert.equal(new TextDecoder().decode(bytes.slice(view.match![0], view.match![0] + 9)), "line 204:");
+	assert.equal(await firstLine(view), 196);
+	await reveals(view, "line 197:", true, true);
+	assert.equal(await firstLine(view), 196);
+	await reveals(view, "line 207:", false, true); // the last row
+	assert.equal(await firstLine(view), 196);
+	// just off the screen, either side: moved, the match a third down
+	await reveals(view, "line 208:", false, true);
+	assert.equal(await firstLine(view), 204);
+	await reveals(view, "line 203:", true, true);
+	assert.equal(await firstLine(view), 199);
+	// a backward search starts from the bottom: what the screen shows is found first
+	await reveals(view, "line 2", true);
+	assert.match(new TextDecoder().decode(bytes.slice(view.match![0], view.match![1] + 2)), /^line 2\d\d/);
+	assert.equal(await firstLine(view), 199, "the match was on the screen");
+});
+
+test("reveal: near the start and the end of the file; wrapped rows; hex by rows", async () => {
+	const bytes = big(1000);
+	const view = new FileView(reader(bytes), bytes.length, { pageSize: 4096, chunk: 8192 });
+	await view.setLayout(200, 12, 16);
+	await view.goToLine(500);
+	await firstLine(view);
+	// near the start: fewer rows above it, the first line at the top
+	await reveals(view, "line 2:", true);
+	assert.equal(await firstLine(view), 1);
+	// near the end: the end at the bottom, the match further down than a third
+	await reveals(view, "line 998:", false);
+	assert.equal(await firstLine(view), 989);
+	assert.equal(view.top, await view.endTop());
+	// wrapped: a third of the rows above it, not of the lines (each line is 2 rows of 30)
+	await view.setLayout(30, 12, 16);
+	await view.goToLine(1);
+	await firstLine(view);
+	await reveals(view, "line 300:", false);
+	const frame = await view.frame();
+	assert.ok(frame.kind === "text" && frame.first === 298 && rowText(frame.rows[4]!).startsWith("line 300:"), "4 rows (2 lines) above it");
+	// hex: the match's row with a third of the rows above it, unless it shows
+	await view.setLayout(200, 12, 16);
+	await view.setHex(true);
+	await view.goToOffset(0);
+	await view.frame();
+	const at = (line: number) => new TextDecoder().decode(bytes).indexOf(`line ${line}:`);
+	await reveals(view, "6c 69 6e 65 20 34 30 30 3a", false); // "line 400:"
+	assert.equal(view.match![0], at(400));
+	assert.equal(view.top, Math.floor(at(400) / 16) * 16 - 4 * 16);
+	const top = view.top;
+	await view.frame();
+	await reveals(view, "6c 69 6e 65 20 34 30 31 3a", false, true); // line 401, on the screen
+	assert.equal(view.top, top);
+	await reveals(view, "6c 69 6e 65 20 31 3a", true); // line 1, near the start
+	assert.equal(view.top, 0);
+	await view.frame();
+	await reveals(view, "6c 69 6e 65 20 31 30 30 30 3a", false); // line 1000, near the end
+	assert.equal(view.top, await view.endTop());
+});
+
 test("find and count: progress, and a signal stops them", async () => {
 	const bytes = big(20000);
 	const view = new FileView(reader(bytes), bytes.length, { chunk: 4096 });

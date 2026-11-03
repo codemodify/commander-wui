@@ -510,6 +510,8 @@ export class FileView {
 	perRow = 16;
 	top = 0;
 	match: [number, number] | null = null;
+	/** shown is what the view showed when last drawn (frame): its top, and where its last row ends; null when the layout changed since. */
+	private shown: { top: number; bottom: number } | null = null;
 	/** onCount is told when the line count moved on. */
 	onCount: () => void = () => {};
 	private counting: Promise<void> | null = null;
@@ -636,6 +638,46 @@ export class FileView {
 	async goToOffset(offset: number): Promise<void> {
 		const top = await this.rowStart(Math.max(0, Math.min(offset, this.size)));
 		this.top = Math.min(top, await this.endTop());
+	}
+
+	/** shows tells whether offset is in the view as last drawn (frame), at the top it has now. */
+	shows(offset: number): boolean {
+		const shown = this.shown;
+		return !!shown && shown.top === this.top && offset >= shown.top && offset < shown.bottom;
+	}
+
+	/**
+	 * reveal moves the view to show offset a third of the way down, unless
+	 * the view shows it already (then it does not move), as goframework's
+	 * Viewers (terminal-ui-widgets' and desktop-ui-widgets' reveal) show a
+	 * search's match: the row holding offset with a third of the rows above
+	 * it (fewer at the start), or the end at the bottom when that near it;
+	 * in hex the same by rows of perRow bytes.
+	 */
+	async reveal(offset: number): Promise<void> {
+		if (this.shows(offset)) return;
+		const third = Math.floor(Math.max(this.rows, 1) / 3);
+		if (this.hex) {
+			const row = Math.floor(Math.max(offset, 0) / this.perRow) * this.perRow;
+			this.top = Math.min(Math.max(row - third * this.perRow, 0), await this.endTop());
+			return;
+		}
+		const row = await this.rowStart(offset);
+		const above = await this.rowsBefore(row, third);
+		this.top = Math.min(above[0]?.start ?? row, await this.endTop());
+	}
+
+	/**
+	 * searchFrom is where a search starts, as goframework's Viewers start
+	 * one: forward from the view's top, backward from its bottom (as last
+	 * drawn); the next or previous (next) from the match when the view
+	 * shows it, past its start forward.
+	 */
+	searchFrom(backward: boolean, next: boolean): number {
+		let from = this.top;
+		if (backward && this.shown && this.shown.top === this.top) from = this.shown.bottom;
+		if (next && this.match && this.shows(this.match[0])) from = backward ? this.match[0] : this.match[0] + 1;
+		return from;
 	}
 
 	/** goToPercent shows the row holding that share of the file. */
@@ -772,6 +814,7 @@ export class FileView {
 	/** setHex shows the bytes in hex, or text, keeping the place. */
 	async setHex(on: boolean): Promise<void> {
 		if (on === this.hex) return;
+		this.shown = null;
 		const at = this.top;
 		const back = this.textTop;
 		this.hex = on;
@@ -787,6 +830,7 @@ export class FileView {
 	/** setWrap wraps lines, or cuts them, keeping the place. */
 	async setWrap(on: boolean): Promise<void> {
 		this.wrap = on;
+		this.shown = null;
 		if (!this.hex) this.top = await this.rowStart(this.top);
 	}
 
@@ -796,6 +840,7 @@ export class FileView {
 		this.columns = Math.max(columns, 1);
 		this.rows = Math.max(rows, 1);
 		this.perRow = perRow;
+		this.shown = null;
 		if (changed) this.top = await this.rowStart(this.top);
 	}
 
@@ -852,25 +897,32 @@ export class FileView {
 
 	// --- what shows ---
 
-	/** frame is the rows the view shows now: text rows with their line numbers (null for a row that continues a line), or hex rows. */
+	/** frame is the rows the view shows now: text rows with their line numbers (null for a row that continues a line), or hex rows; what shows then (shows, searchFrom). */
 	async frame(): Promise<Frame> {
+		const frame = await this.layoutFrame();
+		this.shown = { top: frame.top, bottom: frame.bottom };
+		return frame;
+	}
+
+	private async layoutFrame(): Promise<Frame> {
+		const top = this.top;
 		if (this.hex) {
-			const bytes = await this.pages.slice(this.top, this.top + this.rows * this.perRow);
+			const bytes = await this.pages.slice(top, top + this.rows * this.perRow);
 			const digits = hexDigits(this.size);
 			const rows: HexRow[] = [];
 			for (let at = 0; at < bytes.length; at += this.perRow) {
-				rows.push({ start: this.top + at, ...hexRow(bytes.subarray(at, at + this.perRow), this.top + at, digits, this.perRow), bytes: bytes.subarray(at, at + this.perRow) });
+				rows.push({ start: top + at, ...hexRow(bytes.subarray(at, at + this.perRow), top + at, digits, this.perRow), bytes: bytes.subarray(at, at + this.perRow) });
 			}
-			return { kind: "hex", rows, bottom: this.top + bytes.length };
+			return { kind: "hex", top, rows, bottom: top + bytes.length };
 		}
-		const rows = await this.rowsFrom(this.top, this.rows);
-		const { line, exact } = await this.lineAt(rows[0]?.start ?? this.top);
+		const rows = await this.rowsFrom(top, this.rows);
+		const { line, exact } = await this.lineAt(rows[0]?.start ?? top);
 		let number = line;
 		const lines = rows.map((row, index) => {
 			if (index > 0 && row.lineStart) number++;
 			return row.lineStart ? number : null;
 		});
-		return { kind: "text", rows, lines, first: line, exact, bottom: rows[rows.length - 1]?.end ?? this.top };
+		return { kind: "text", top, rows, lines, first: line, exact, bottom: rows[rows.length - 1]?.end ?? top };
 	}
 }
 
@@ -885,8 +937,8 @@ export interface HexRow {
 
 /** Frame is what the view shows. */
 export type Frame =
-	| { kind: "text"; rows: Row[]; lines: (number | null)[]; first: number; exact: boolean; bottom: number }
-	| { kind: "hex"; rows: HexRow[]; bottom: number };
+	| { kind: "text"; top: number; rows: Row[]; lines: (number | null)[]; first: number; exact: boolean; bottom: number }
+	| { kind: "hex"; top: number; rows: HexRow[]; bottom: number };
 
 /** formatCount writes a count with thousands separators: 50,000. */
 export function formatCount(n: number): string {
