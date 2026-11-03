@@ -1,6 +1,6 @@
 {
-	"about": "The quick viewer's ☰ on a big text (docs/big.txt, 50 000 lines, 4.5 MB): read a page at a time, go to a line, an offset, a percent; search forward, backward, a regular expression, the next and previous match; hex, wrap, line numbers toggled. The desktop waits on goframework #112 (a viewer of its own)",
-	"uis": ["web", "terminal"],
+	"about": "The quick viewer's ☰ on a big text (docs/big.txt, 50 000 lines, 4.5 MB): read a page at a time, go to a line, an offset, a percent; search forward, backward, a regular expression, the next and previous match; hex, wrap, line numbers toggled.",
+	"uis": ["web", "desktop", "terminal"],
 	"steps": [
 		{ "go": "docs" },
 		{ "cursor": "big.txt" },

@@ -83,7 +83,7 @@ dialog's, a menu's, a menu item's "menu.item" (a listed entry's
 | list-icons | the rows' icons by kind (folders, a link to one, "..", files, an archive's entries), a link's target after its mark |
 | stash | Ctrl+Shift+F M S stashes the cursor's entry; M V lists the stash: an entry picked shows its place (its folder, the cursor on it), clear the stash empties it |
 | quick-view, filter, search | Ctrl+Q and the viewer's close; Ctrl+F and Clear; Ctrl+S, Enter on a result |
-| quick-view-big | the quick viewer's ☰ on docs/big.txt (50 000 lines): go to a line, an offset, a percent; search forward ignoring case, backward a regular expression, next and previous match; hex, line numbers, wrap (web and terminal; the desktop waits on goframework #112) |
+| quick-view-big | the quick viewer's ☰ on docs/big.txt (50 000 lines): go to a line, an offset, a percent; search forward ignoring case, backward a regular expression, next and previous match; hex, line numbers, wrap |
 | themes | Settings' theme applied as picked, kept for the UI's kind (values per UI: each UI's own themes) |
 | terminal-tab | Ctrl+Shift+T, a command typed, its output |
 | quit-f12 | F12's question (desktop and terminal; the web has no F12) |
