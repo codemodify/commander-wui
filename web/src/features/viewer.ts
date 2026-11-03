@@ -95,7 +95,7 @@ class TextView {
 		this.mode = make("span", { className: "qv-mode" });
 		body.append(
 			make("div", { className: "qv-view" }, this.lines, this.bar),
-			make("div", { className: "qv-status" }, this.where, this.busyText, this.stop, this.messageText, this.mode),
+			make("div", { className: "qv-status" }, this.where, this.busyText, this.messageText, this.stop, this.mode),
 		);
 		this.lines.addEventListener("wheel", (event) => this.wheel(event), { passive: false });
 		this.bar.addEventListener("pointerdown", (event) => this.barDown(event));

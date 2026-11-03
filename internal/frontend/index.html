@@ -690,8 +690,9 @@
     .qv-thumb { position: absolute; left: 1px; right: 1px; min-height: 16px; border-radius: 3px; background: var(--border); }
     .qv-status { flex: 0 0 auto; display: flex; align-items: center; gap: 10px; padding: 3px 10px; border-top: 1px solid var(--border-subtle); background: var(--header-bg); color: var(--fg-dim); font-size: 11px; white-space: nowrap; overflow: hidden; }
     .qv-status .qv-busy { color: var(--accent); }
-    .qv-status .qv-message { color: var(--warn, var(--accent)); overflow: hidden; text-overflow: ellipsis; }
-    .qv-status .qv-mode { margin-left: auto; }
+    .qv-status .qv-message { flex: 1 1 auto; min-width: 0; color: var(--warn, var(--accent)); overflow: hidden; text-overflow: ellipsis; }
+    /* Stop at the line's end before the mode, which keeps the room of its widest form ("100% wrap"), so neither moves as the share does: as goframework's Viewers */
+    .qv-status .qv-mode { margin-left: auto; min-width: 10ch; text-align: right; font-variant-numeric: tabular-nums; }
     .qv-status button { font-size: 11px; padding: 0 8px; height: 18px; }
     .qv-menu { flex: 0 0 auto; width: 22px; height: 22px; display: inline-flex; align-items: center; justify-content: center; border: 1px solid transparent; background: transparent; color: var(--fg-dim); border-radius: 3px; padding: 0; cursor: pointer; font-size: 14px; }
     .qv-menu:hover { background: var(--panel-active); color: var(--fg); }
