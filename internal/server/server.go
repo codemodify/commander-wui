@@ -4,8 +4,10 @@
 // page's pictures, PDFs and downloads, reading them from the daemon as a
 // client of its own.
 //
-// Security (tokens, host names, TLS) is pinned for later: anyone who reaches
-// the server reaches the daemon.
+// A page of another site cannot open the daemon's WebSocket through it: the
+// page's Origin goes on to the daemon, which takes only the origins it
+// lists. The rest of security (tokens, host names, TLS) is pinned for
+// later: anyone who reaches the server reaches the daemon.
 package server
 
 import (
@@ -127,8 +129,12 @@ func (thisRef *Server) Connect(ctx context.Context) {
 	}()
 }
 
-// proxy passes the page's WebSocket on to the daemon, as a client that is no
-// browser (no Origin): the daemon lists no origins to check it against.
+// proxy passes the page's WebSocket on to the daemon with the page's Origin
+// as the browser sent it, so the daemon's own check (its Origins,
+// app.ClientsConfig.Origins: this server's address by default) refuses a
+// page of any other site, 403, which comes back to the browser as it is. A
+// handshake with no Origin is a program's, not a page's (a browser always
+// sends one): it goes on as one, as it could reach the daemon directly (R25).
 func (thisRef *Server) proxy(target *url.URL) http.Handler {
 	upstream := *target
 	upstream.Scheme = map[string]string{"ws": "http", "wss": "https"}[target.Scheme]
@@ -137,7 +143,6 @@ func (thisRef *Server) proxy(target *url.URL) http.Handler {
 			request.Out.URL.Scheme, request.Out.URL.Host, request.Out.URL.Path = upstream.Scheme, upstream.Host, upstream.Path
 			request.Out.URL.RawPath = ""
 			request.Out.Host = upstream.Host
-			request.Out.Header.Del("Origin")
 		},
 		FlushInterval: -1,
 		ErrorHandler: func(w http.ResponseWriter, _ *http.Request, err error) {
