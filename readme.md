@@ -23,8 +23,12 @@ commander-gui, the terminal UI commander-tui.
   a sample home; `./contract/run`, which runs every UI's scenario driver
   against a fresh daemon and prints the matrix (`contract/readme`)
 - `main.go`: `commander-wui.json` in the user's config folder for
-  "commander" configures it (`listen`, `daemon`), `COMMANDER_WUI_*` in the
-  environment override it
+  "commander" configures it (`listen`, `daemon`, `hosts`), `COMMANDER_WUI_*`
+  in the environment override it. The server answers only requests whose
+  Host is one of its names: localhost, 127.0.0.1 and [::1] at `listen`'s
+  port, and the names in `hosts` (`"files.lan:50001"`); any other gets 421,
+  so a site whose name is pointed at this machine (DNS rebinding) cannot
+  read `/files`
 
 # building
 Until goframework v0.0.5 is published, against the workspace at

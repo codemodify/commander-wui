@@ -35,6 +35,10 @@ type Config struct {
 	Listen string `json:"listen,omitempty"`
 	// Daemon is commanderd's clients' WebSocket: "ws://127.0.0.1:50000/clients".
 	Daemon string `json:"daemon,omitempty"`
+	// Hosts are more names the page is reached by ("files.lan:50001"),
+	// beyond Listen's and, on the loopback interface, localhost's: any
+	// other is refused (421), as a site pointed at this machine would be.
+	Hosts []string `json:"hosts,omitempty"`
 }
 
 func main() {
@@ -70,6 +74,8 @@ func main() {
 				Daemon: settings.Daemon,
 				Page:   frontend.Files,
 				Log:    a.Log.Warningf,
+				Listen: settings.Listen,
+				Hosts:  settings.Hosts,
 			})
 			if err != nil {
 				return err

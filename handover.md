@@ -22,3 +22,16 @@ commander-tui and commander-wui, and its rows in goframework's ledger,
 
 ## the owner, 2026-11-11
 - The pin is lifted for the Host check only: adopt R12 Hosts (R38).
+  **Done 2026-11-11:** internal/server's mux runs
+  `httpserver.Hosts(append(LoopbackNames(listen), hosts...)...)`, as
+  office-calculator's wui does: a foreign Host gets 421 for every path
+  (`/files`, the page, `/clients`). New config `hosts` (commander-wui.json,
+  `COMMANDER_WUI_HOSTS`) for names beyond the loopback ones; a `listen` off
+  the loopback interface with no `hosts`, or a name that is not a Host
+  value, is an error at start. Nothing else changed: no Page, Origins or
+  SecurityHeaders (still pinned). Tests: `TestOnlyTheServersNamesAreAnswered`
+  (loopback names and a given host pass, evil.example, another port and a
+  name without its port get 421; fails with the middleware removed),
+  `TestNamesAreChecked`; `TestOnlyThePagesOriginReachesTheDaemon` still
+  passes. Checked: `go test -race ./...`, vet on linux, windows, darwin,
+  freebsd.

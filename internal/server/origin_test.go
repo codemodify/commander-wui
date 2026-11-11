@@ -37,6 +37,7 @@ func TestOnlyThePagesOriginReachesTheDaemon(t *testing.T) {
 		Daemon: "ws://" + daemon.Listener.Addr().String() + "/clients",
 		Page:   fstest.MapFS{"index.html": {Data: []byte("<!doctype html>")}},
 		Log:    func(string, ...any) {},
+		Listen: page.Listener.Addr().String(),
 	})
 	if err != nil {
 		t.Fatal(err)

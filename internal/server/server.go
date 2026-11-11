@@ -6,8 +6,11 @@
 //
 // A page of another site cannot open the daemon's WebSocket through it: the
 // page's Origin goes on to the daemon, which takes only the origins it
-// lists. The rest of security (tokens, host names, TLS) is pinned for
-// later: anyone who reaches the server reaches the daemon.
+// lists. A request is answered only when its Host is one of the server's
+// names (Listen's and Hosts), 421 otherwise, so a site whose name is
+// pointed at this machine (DNS rebinding) cannot read /files (R38). The rest
+// of security (tokens, TLS) is pinned for later: anyone who reaches the
+// server by its names reaches the daemon.
 package server
 
 import (
@@ -43,6 +46,13 @@ type Config struct {
 	Page fs.FS
 	// Log hears what goes wrong.
 	Log func(format string, v ...any)
+	// Listen is where the server is reached, "127.0.0.1:50001": on the
+	// loopback interface, its names are localhost, 127.0.0.1 and [::1] at
+	// that port (httpserver.LoopbackNames).
+	Listen string
+	// Hosts are more names it answers to ("files.example.lan:50001"), for
+	// a server reached through a proxy or by another name.
+	Hosts []string
 }
 
 // Server is the handler, and its connection to the daemon for files.
@@ -52,8 +62,11 @@ type Server struct {
 	daemon  atomic.Pointer[client.Connection]
 }
 
-// New returns the server; Connect makes its connection to the daemon.
-func New(config Config) (*Server, error) {
+// New returns the server; Connect makes its connection to the daemon. A
+// name in Hosts that is not a Host value (host[:port]) is an error, and so
+// is a server with no names: one listening off the loopback interface with
+// no Hosts.
+func New(config Config) (_ *Server, err error) {
 	target, err := url.Parse(config.Daemon)
 	if err != nil || (target.Scheme != "ws" && target.Scheme != "wss") {
 		return nil, fmt.Errorf("the daemon's address %q is not a ws:// or wss:// URL", config.Daemon)
@@ -64,7 +77,16 @@ func New(config Config) (*Server, error) {
 	}
 	thisRef := &Server{config: config}
 
-	mux := httpserver.NewMux(httpserver.Recover(nil))
+	defer func() { // Hosts panics on a name that is not a Host value
+		if problem := recover(); problem != nil {
+			err = fmt.Errorf("the server's names (listen %q, hosts %q): %v", config.Listen, config.Hosts, problem)
+		}
+	}()
+	names := append(httpserver.LoopbackNames(config.Listen), config.Hosts...)
+	if len(names) == 0 { // Hosts would refuse every request
+		return nil, fmt.Errorf("the server's address %q is not on the loopback interface: give the names it is reached by in hosts", config.Listen)
+	}
+	mux := httpserver.NewMux(httpserver.Hosts(names...), httpserver.Recover(nil))
 	mux.HandleFunc("GET /{$}", func(w http.ResponseWriter, r *http.Request) {
 		w.Header().Set("Content-Type", "text/html; charset=utf-8")
 		w.Header().Set("Cache-Control", "no-store")
