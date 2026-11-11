@@ -118,7 +118,7 @@ help's table rows (they are `keys.help`).
 
 ## scenarios, the fixture, a clean start
 
-`fixture.ts` makes the sample home (folders docs, docs/notes, photos,
+`fixture_test.go` (makeHome) makes the sample home (folders docs, docs/notes, photos,
 code/src with 40 files, empty, "with space"; hello.txt, docs/big.txt
 (50 000 lines, 4.5 MB, for the quick viewer), a .hidden-file,
 archive.zip holding inside/a.txt, b.txt and nested.zip, the link
@@ -134,18 +134,29 @@ and the scenarios still run one after the other in one UI process.
 
 ## the runner, a UI's driver
 
-`./run` (`node run.ts`) builds commanderd and the zip plugin from
-../commander, starts the daemon on the sample home (loopback; ports from
-`--port`, 50341 by default: the daemon's, then eight for the UIs), runs
-each UI's driver that exists, one after the other, and prints the matrix
-scenario × UI (pass, fail @step, skip, missing, no driver) and each UI's
-coverage; it exits 1 on any failure or missing result, and on a contract
+`./run` (`go test -run TestContract` in this folder; runner_test.go)
+builds commanderd and commander-plugins from ../commander (linked in the
+plugins folder as the zip source), starts the daemon on the sample home,
+runs each UI's driver that exists, one after the other, and prints the
+matrix scenario × UI (pass, fail @step, skip, missing, no driver) and each
+UI's coverage; it fails on any failure or missing result, and on a contract
 ID a UI's coverage misses unless its repository lists it as waiting on a
 goframework gap (beside NotApplicable / NotHere in its contract.go, with
-the gap's number). Options: `--ui
-web,desktop,terminal`, `--only name,name`, `--work dir` (kept), `--keep`.
-`./run start` starts a session and leaves the daemon running (`./run stop
-<session.json>` stops it), for a driver run by hand.
+the gap's number). Options: `-ui web,desktop,terminal`, `-only
+name,name`, `-port N` (the daemon's port, the UIs' the eight after it; 0,
+the default, takes free loopback ports), `-work dir` (the run's folder,
+kept: the session file, results, daemon.log; by default a folder removed
+after). `./run -hold` starts a session, prints its file and holds it until
+Ctrl+C, for a driver run by hand.
+
+It is goframework's apptest (R27): the folders are `NewPlaces`'s (HOME,
+XDG_*, a short runtime folder, a dead bus address, no display, no SSH
+agent), the programs `Build`'s, and each start of the daemon is `Start`,
+which returns once commanderd said READY=1, so nothing dials in a loop or
+reads its log. The session's `reset` is the test's own program
+(`contract-reset <socket>`, TestMain): it asks the running test over a
+Unix socket and waits; the test stops the daemon, puts back the home and
+the state and starts it again, then answers. The run binds 127.0.0.1 only.
 
 The daemon's environment has no DISPLAY, WAYLAND_DISPLAY or D-Bus: a
 program it launches has no desktop to open on.
@@ -188,6 +199,6 @@ keys and mouse over the DevTools protocol; it finds the page's buttons,
 fields, dialogs and menu rows by their `data-ui`, and reads a tab's place,
 the settings and the themes from the daemon as a client of its own.
 `CONTRACT_DEBUG=1` prints each step's time. It runs alone, against a
-session `./run start` made: `CONTRACT_SESSION=<work>/session.json
+session `./run -hold` made: `CONTRACT_SESSION=<work>/session.json
 CONTRACT_RESULTS=out.json node contract/drivers/web.ts [name…]`.
 

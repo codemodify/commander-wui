@@ -2,10 +2,11 @@
 // against the session's daemon, starts a headless chromium, and plays each
 // scenario on the page (keys and mouse as the browser's input, over the
 // DevTools protocol), after the session's reset. It writes the results
-// file the runner reads (run.ts's Results). The workspace's state (a tab's
+// file the runner reads (session.ts's Results). The workspace's state (a tab's
 // place, settings, themes) is read from the daemon, as a client of its own.
 //
-// The runner calls it (run.ts); alone, with a session the runner started:
+// The runner calls it (runner_test.go's TestContract, ./run); alone, with a
+// session ./run -hold started:
 //   CONTRACT_SESSION=<work>/session.json CONTRACT_RESULTS=out.json node contract/drivers/web.ts [name…]
 
 import { spawn, spawnSync, type ChildProcess } from "node:child_process";
@@ -17,7 +18,7 @@ import { archivePath } from "../../web/src/places.ts";
 import { Workspace } from "../../web/src/workspace.ts";
 import { CDP, chromium, sleep } from "./cdp.ts";
 import { check, idsOf, verbOf, type Scenario, type Step, type UI, type Value } from "../scenario.ts";
-import type { Result, Results, Session } from "../run.ts";
+import type { Result, Results, Session } from "../session.ts";
 
 const here = dirname(fileURLToPath(import.meta.url));
 const repo = resolve(here, "..", "..");
@@ -550,7 +551,7 @@ function normalPlace(text: string): string {
 async function main(): Promise<void> {
 	const sessionFile = process.env.CONTRACT_SESSION;
 	const resultsFile = process.env.CONTRACT_RESULTS ?? "results-web.json";
-	if (!sessionFile) throw new Error("CONTRACT_SESSION is not set (node contract/run.ts starts a session)");
+	if (!sessionFile) throw new Error("CONTRACT_SESSION is not set (contract/run -hold starts a session)");
 	const session = JSON.parse(readFileSync(sessionFile, "utf8")) as Session;
 	const scenarios = process.env.CONTRACT_SCENARIOS ?? join(repo, "contract", "scenarios");
 	const contract = JSON.parse(readFileSync(process.env.CONTRACT_FILE ?? join(repo, "contract", "contract.json"), "utf8")) as Contract;

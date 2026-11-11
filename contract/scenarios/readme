@@ -1,6 +1,6 @@
 # scenarios
 
-Each file is a behaviour every UI plays on the sample home (../fixture.ts)
+Each file is a behaviour every UI plays on the sample home (../fixture_test.go)
 from a fresh start: the daemon just started, the home just copied, an
 empty workspace (two panes, each one tab at the home, the left one
 active). A file is `{"about": "…", "uis": […]?, "steps": [ … ]}`;

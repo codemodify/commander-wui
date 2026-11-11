@@ -1,3 +1,6 @@
 #!/bin/sh
-# The contract's runner: see run.ts and readme.
-exec node "$(dirname "$0")/run.ts" "$@"
+# The contract's runner, TestContract in runner_test.go (goframework's
+# apptest): ./run [-ui web,desktop,terminal] [-only name,name] [-port N]
+# [-work dir], or ./run -hold for a session a driver is run against by hand.
+cd "$(dirname "$0")" || exit 1
+exec env GOPROXY=off go test -count=1 -timeout 0 -run '^TestContract$' -args "$@"
