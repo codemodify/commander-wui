@@ -29,7 +29,7 @@
 // three-UI shape, until goframework has one (app-requests.md).
 
 import { spawn, spawnSync, type ChildProcess } from "node:child_process";
-import { cpSync, existsSync, mkdirSync, mkdtempSync, openSync, readFileSync, readdirSync, rmSync, writeFileSync } from "node:fs";
+import { cpSync, existsSync, linkSync, mkdirSync, mkdtempSync, openSync, readFileSync, readdirSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
 import { connect } from "node:net";
 import { tmpdir } from "node:os";
 import { dirname, join, resolve } from "node:path";
@@ -110,7 +110,16 @@ function build(work: string, plugins: string[]): Record<string, string> {
 	};
 	console.log(`building commanderd and the plugins (${plugins.join(", ")}) from ${commander}`);
 	run(["build", "-o", bin.commanderd!, "./daemon"]);
-	for (const plugin of plugins) run(["build", "-o", join(work, "plugins", `commander-plugin-fs-${plugin}`), `./plugins/commander-plugin-fs-${plugin}`]);
+	// commander's sources are one program, linked once a source in the
+	// plugins folder (goframework R29): a hard link, or a symbolic one
+	const sources = join(work, "bin", "commander-plugins");
+	run(["build", "-o", sources, "./plugins/commander-plugins"]);
+	mkdirSync(join(work, "plugins"), { recursive: true });
+	for (const plugin of plugins) {
+		const link = join(work, "plugins", `commander-plugin-fs-${plugin}`);
+		rmSync(link, { force: true });
+		try { linkSync(sources, link); } catch { symlinkSync(sources, link); }
+	}
 	return bin;
 }
 
