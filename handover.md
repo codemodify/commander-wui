@@ -19,3 +19,6 @@ commander-tui and commander-wui, and its rows in goframework's ledger,
   Test: internal/server's TestOnlyThePagesOriginReachesTheDaemon. Still
   open: there is no Host check (R12), so a DNS-rebound page can still read
   `/files`.
+
+## the owner, 2026-11-11
+- The pin is lifted for the Host check only: adopt R12 Hosts (R38).
