@@ -35,3 +35,23 @@ commander-tui and commander-wui, and its rows in goframework's ledger,
   `TestNamesAreChecked`; `TestOnlyThePagesOriginReachesTheDaemon` still
   passes. Checked: `go test -race ./...`, vet on linux, windows, darwin,
   freebsd.
+
+## the owner, 2026-11-12: R38's rest, R24, R27
+- R38 (e995b34): the security pin is lifted for the rest of R38. `GET /clients`
+  is behind `httpserver.Origins(OriginsOf(listen, hosts...))`: a page of another
+  origin gets 403 from this server before commanderd hears of it (commanderd still
+  checks its own origins too). The page is `httpserver.Page` (ETags, 304), and every
+  answer carries `SecurityHeaders(server.Policy)`: PagePolicy with `object-src 'self'`
+  (the quick viewer's PDF `<embed>` of /files; /files keeps its own `sandbox`). The
+  route is `GET /clients` because `/clients` beside `GET /` panics. Tests:
+  internal/server/security_test.go. The page itself was checked against the policy
+  statically (no inline scripts or handlers, own-origin loads, no eval); not opened in a
+  browser here.
+- R24 (e0769a6): Enter on an archive inside an archive opens it; unpack takes one; the
+  archives scenario goes into nested.zip and back. Bundle rebuilt (web/build.sh).
+- R27 (28eb591): the contract runner is a Go test, contract/runner_test.go's
+  TestContract on goframework's apptest; `./run` runs it, `./run -hold` holds a session
+  for a driver run by hand; run.ts and fixture.ts are gone (session.ts keeps the shapes
+  web.ts imports). On the host run only `-ui desktop,terminal` (the web's driver starts
+  chromium). Last run 2026-11-12: desktop and terminal, all 24 scenarios pass.
+- Checked: `go test -race ./...`, vet on linux, windows, darwin, freebsd, `node --test src/`.
