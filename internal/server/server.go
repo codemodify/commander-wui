@@ -4,13 +4,19 @@
 // page's pictures, PDFs and downloads, reading them from the daemon as a
 // client of its own.
 //
-// A page of another site cannot open the daemon's WebSocket through it: the
-// page's Origin goes on to the daemon, which takes only the origins it
-// lists. A request is answered only when its Host is one of the server's
-// names (Listen's and Hosts), 421 otherwise, so a site whose name is
-// pointed at this machine (DNS rebinding) cannot read /files (R38). The rest
-// of security (tokens, TLS) is pinned for later: anyone who reaches the
-// server by its names reaches the daemon.
+// It answers only to its own names (Config.Listen's and Config.Hosts): a
+// page of another site whose name was pointed at this machine (DNS
+// rebinding) is refused, 421 (httpserver.Hosts), and cannot read /files. It
+// passes on only its own page's WebSocket: one opened by a page of any
+// other origin is refused, 403 (httpserver.Origins, given
+// httpserver.OriginsOf of the same names); the page's Origin goes on to the
+// daemon, which checks it again against the origins it lists (R25). The
+// page is served by httpserver.Page (ETags, 304s), and every answer carries
+// httpserver.SecurityHeaders: the page loads, runs and connects to its own
+// origin only (Policy), no other site may frame it or take its answers in
+// (R38, the owner lifted the pin, 2026-11-12). The rest of security
+// (tokens, TLS) is pinned for later: anyone who reaches the server by its
+// names reaches the daemon.
 package server
 
 import (
@@ -37,6 +43,11 @@ import (
 	_ "goframework.io/app-spec/protocol/transport/websocket" // Daemon is a ws:// address
 	httpserver "goframework.io/networking-http-server"
 )
+
+// Policy is the page's Content-Security-Policy: httpserver.PagePolicy with
+// object-src 'self' in place of 'none', since the quick viewer shows a PDF
+// in an <embed> of /files (whose answer is itself sandboxed).
+var Policy = strings.Replace(httpserver.PagePolicy, "object-src 'none'", "object-src 'self'", 1)
 
 // Config is what the server needs.
 type Config struct {
@@ -71,13 +82,16 @@ func New(config Config) (_ *Server, err error) {
 	if err != nil || (target.Scheme != "ws" && target.Scheme != "wss") {
 		return nil, fmt.Errorf("the daemon's address %q is not a ws:// or wss:// URL", config.Daemon)
 	}
-	index, err := fs.ReadFile(config.Page, "index.html")
+	if _, err := fs.Stat(config.Page, "index.html"); err != nil {
+		return nil, err
+	}
+	page, err := httpserver.Page(config.Page, httpserver.PageSettings{}) // app.js keeps its name: none is hashed
 	if err != nil {
 		return nil, err
 	}
 	thisRef := &Server{config: config}
 
-	defer func() { // Hosts panics on a name that is not a Host value
+	defer func() { // Hosts and OriginsOf panic on a name that is not a Host value
 		if problem := recover(); problem != nil {
 			err = fmt.Errorf("the server's names (listen %q, hosts %q): %v", config.Listen, config.Hosts, problem)
 		}
@@ -86,16 +100,8 @@ func New(config Config) (_ *Server, err error) {
 	if len(names) == 0 { // Hosts would refuse every request
 		return nil, fmt.Errorf("the server's address %q is not on the loopback interface: give the names it is reached by in hosts", config.Listen)
 	}
-	mux := httpserver.NewMux(httpserver.Hosts(names...), httpserver.Recover(nil))
-	mux.HandleFunc("GET /{$}", func(w http.ResponseWriter, r *http.Request) {
-		w.Header().Set("Content-Type", "text/html; charset=utf-8")
-		w.Header().Set("Cache-Control", "no-store")
-		w.Write(index)
-	})
-	files := http.FileServerFS(config.Page)
-	for _, pattern := range []string{"GET /app.js", "GET /app.js.map", "GET /vendor/", "GET /fonts/"} {
-		mux.Handle(pattern, files)
-	}
+	mux := httpserver.NewMux(httpserver.Hosts(names...), httpserver.SecurityHeaders(Policy), httpserver.Recover(nil))
+	mux.Handle("GET /", page) // index.html, app.js, vendor/, fonts/
 	sprite := []byte(icons.Sprite())
 	mux.HandleFunc("GET /icons.sprite.svg", func(w http.ResponseWriter, _ *http.Request) {
 		w.Header().Set("Content-Type", "image/svg+xml")
@@ -112,7 +118,9 @@ func New(config Config) (_ *Server, err error) {
 		w.Header().Set("Content-Type", "application/json")
 		json.NewEncoder(w).Encode(columns.Default)
 	})
-	mux.Handle("/clients", thisRef.proxy(target))
+	// "GET /clients", not "/clients": beside "GET /" the latter panics (the
+	// two patterns overlap without one being more specific)
+	mux.Handle("GET /clients", httpserver.Origins(httpserver.OriginsOf(config.Listen, config.Hosts...)...)(thisRef.proxy(target)))
 	mux.HandleFunc("GET /files", thisRef.serveFile)
 	thisRef.handler = mux
 	return thisRef, nil
@@ -153,8 +161,9 @@ func (thisRef *Server) Connect(ctx context.Context) {
 
 // proxy passes the page's WebSocket on to the daemon with the page's Origin
 // as the browser sent it, so the daemon's own check (its Origins,
-// app.ClientsConfig.Origins: this server's address by default) refuses a
-// page of any other site, 403, which comes back to the browser as it is. A
+// app.ClientsConfig.Origins: this server's address by default) refuses what
+// Origins let through by mistake, 403, which comes back to the browser as it
+// is. A
 // handshake with no Origin is a program's, not a page's (a browser always
 // sends one): it goes on as one, as it could reach the daemon directly (R25).
 func (thisRef *Server) proxy(target *url.URL) http.Handler {
