@@ -24,6 +24,9 @@
 // CONTRACT_FILE (contract.json), CONTRACT_UI, CONTRACT_ONLY (names, comma
 // separated, or empty for all), CONTRACT_DAEMON (the daemon's WebSocket URL),
 // CONTRACT_HOME (the sample home). readme names the files' shapes.
+//
+// R27: this runner is commander's own harness for the daemon + contract +
+// three-UI shape, until goframework has one (app-requests.md).
 
 import { spawn, spawnSync, type ChildProcess } from "node:child_process";
 import { cpSync, existsSync, mkdirSync, mkdtempSync, openSync, readFileSync, readdirSync, rmSync, writeFileSync } from "node:fs";
