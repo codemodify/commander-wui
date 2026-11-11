@@ -82,12 +82,9 @@ export class Actions {
 			}
 			return;
 		}
-		// an archive opens as a folder on the disk or on a connection; one
-		// inside an archive does nothing (one archive level for now)
-		if (isArchive(item.entry.name, await this.shared.archives())) {
-			if (!place.archive) return this.navigate(id, places.archiveRoot(place));
-			return;
-		}
+		// an archive opens as a folder wherever it lies: on the disk, on a
+		// connection, inside another archive (the daemon bounds how deep, R24)
+		if (isArchive(item.entry.name, await this.shared.archives())) return this.navigate(id, places.archiveRoot(place));
 		this.openFile(id, place);
 	}
 
@@ -511,9 +508,9 @@ export class Actions {
 		}, separator));
 	}
 
-	/** unpackable tells whether an entry is an archive the unpack takes: a file, not inside an archive (one archive level for now). */
+	/** unpackable tells whether an entry is an archive the unpack takes: a file, wherever it lies (inside an archive too). */
 	unpackable(id: PaneID, item: Item | undefined): boolean {
-		if (!item || item.parent || item.folder || this.pane(id).placeOf(item).archive) return false;
+		if (!item || item.parent || item.folder) return false;
 		return this.archiveNow(item.entry.name);
 	}
 
