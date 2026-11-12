@@ -12,7 +12,7 @@ import (
 	"time"
 )
 
-// R114: with Config.Ensure, the server makes sure commanderd runs before
+// R115: with Config.Ensure, the server makes sure commanderd runs before
 // its first connection, the page told meanwhile at GET /daemon.json (behind
 // the session, as every path): "Starting commanderd…", why it could not be
 // started, nothing once it runs; it tries again after a failure. No daemon

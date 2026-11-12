@@ -1,6 +1,6 @@
 // daemon.js: what the page says of commanderd while it is not reached.
 // The web server starts commanderd when it is not running (goframework
-// R114) and tells, at GET /daemon.json, that it is starting it, or why it
+// R115) and tells, at GET /daemon.json, that it is starting it, or why it
 // could not; this shows it in the bar under the header (#daemon-bar) and
 // in the status dot's title, until the page is connected. Plain JavaScript,
 // copied as it is by build.sh: it needs no bundling.

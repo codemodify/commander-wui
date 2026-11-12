@@ -80,7 +80,7 @@ type Config struct {
 	// and each page's passed on.
 	Token func() (string, error)
 	// Ensure, when given, makes sure the daemon runs before the first
-	// connection (goframework R114's ensure.Daemon: started when it is
+	// connection (goframework R115's ensure.Daemon: started when it is
 	// not), calling starting when it starts it; its error is what the page
 	// says (GET /daemon.json, daemon.js), and it is tried again, after 5 s,
 	// then up to a minute apart. Once connected, the server only dials: a

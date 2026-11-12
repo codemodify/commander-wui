@@ -92,7 +92,7 @@ func main() {
 		settings.Listen = "127.0.0.1:50001"
 	}
 	// commanderd's own address (its default): started when it is not
-	// running (goframework R114); an address configured is dialled as it is
+	// running (goframework R115); an address configured is dialled as it is
 	startsDaemon := settings.Daemon == ""
 	if settings.Daemon == "" {
 		settings.Daemon = "ws://127.0.0.1:50000/clients"
@@ -175,7 +175,7 @@ func main() {
 }
 
 // ensureDaemon makes sure commanderd runs before the server's first
-// connection (goframework R114): the user's service, else the commanderd
+// connection (goframework R115): the user's service, else the commanderd
 // next to this program or on PATH, its output in commander's log folder.
 // The lock is the one commander-gui and commander-tui take (beside
 // commanderd's socket), so that the three starting together start one.
