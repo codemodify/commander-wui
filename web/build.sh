@@ -14,6 +14,6 @@ tsc -p tsconfig.json
 node ../contract/generate.ts
 esbuild src/main.ts --bundle --format=esm --target=es2022 \
 	--alias:app-client-typescript="$client" \
-	--sourcemap --minify \
+	--minify \
 	--outfile=../internal/frontend/app.js
 cp index.html ../internal/frontend/index.html

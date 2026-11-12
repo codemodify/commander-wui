@@ -12,7 +12,7 @@ import { initFeatures } from "./features/features.ts";
 import { webRenderer, webTheme } from "./features/themes.ts";
 
 /** Version is the web renderer's. */
-const Version = "0.1.0-dev";
+const Version = "0.0.1";
 
 async function main(): Promise<void> {
 	await loadIconSprite();

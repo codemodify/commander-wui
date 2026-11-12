@@ -31,8 +31,10 @@ commander-gui, the terminal UI commander-tui.
   read `/files`
 
 # building
-Until goframework v0.0.5 is published, against the workspace at
-`~/go/src/goframework.io`, with commander beside this repository:
+During development, against the local goframework workspace at
+`~/go/src/goframework.io` (go.work), with commander beside this
+repository; a release builds against the published goframework
+(`GOWORK=off`):
 
 ```sh
 python3 ~/go/src/goframework.io/tools/app-workspace.py .   # writes go.work (ignored by git)
@@ -46,5 +48,15 @@ go work use ../commander
 GOPROXY=off go build -o bin/ .
 ```
 
-Security (tokens, host names, TLS) is pinned for later: whoever reaches the
-server reaches the daemon.
+The server answers only its own host names (421 otherwise), lets only its
+own page's origin through to the daemon, and sends a Content-Security-Policy
+with every answer. Tokens and TLS are pinned for later: a program on this
+machine that reaches the server reaches the daemon.
+
+# credits
+Third-party files shipped in the page, each with its licence beside it:
+- [xterm.js](https://github.com/xtermjs/xterm.js) and its fit, unicode11,
+  web-links and webgl addons: MIT,
+  `internal/frontend/vendor/xterm/LICENSE`
+- the [mononoki](https://github.com/madmalik/mononoki) font by Matthias
+  Tellen: SIL Open Font License 1.1, `internal/frontend/fonts/OFL.txt`

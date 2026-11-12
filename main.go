@@ -26,8 +26,9 @@ import (
 	disk "goframework.io/vfs-source-disk"
 )
 
-// Version is commander-wui's version.
-const Version = "0.1.0-dev"
+// Version is commander-wui's version; a release may set it with
+// -ldflags "-X main.Version=...".
+var Version = "0.0.1"
 
 // Config is commander-wui.json.
 type Config struct {
@@ -42,6 +43,10 @@ type Config struct {
 }
 
 func main() {
+	if len(os.Args) == 2 && (os.Args[1] == "--version" || os.Args[1] == "-version") {
+		fmt.Println("commander-wui", Version)
+		return
+	}
 	places, err := disk.UserPlaces("commander")
 	if err != nil {
 		fail(err)
@@ -71,11 +76,12 @@ func main() {
 		Start: func(ctx context.Context, a *app.Context[Config]) error {
 			settings := a.Config()
 			web, err := server.New(server.Config{
-				Daemon: settings.Daemon,
-				Page:   frontend.Files,
-				Log:    a.Log.Warningf,
-				Listen: settings.Listen,
-				Hosts:  settings.Hosts,
+				Daemon:  settings.Daemon,
+				Page:    frontend.Files,
+				Log:     a.Log.Warningf,
+				Listen:  settings.Listen,
+				Hosts:   settings.Hosts,
+				Version: Version,
 			})
 			if err != nil {
 				return err

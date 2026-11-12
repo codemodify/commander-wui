@@ -6,5 +6,5 @@ import "embed"
 
 // Files are the page's files.
 //
-//go:embed index.html app.js app.js.map vendor fonts
+//go:embed index.html app.js vendor fonts
 var Files embed.FS

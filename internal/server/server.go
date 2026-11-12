@@ -64,6 +64,8 @@ type Config struct {
 	// Hosts are more names it answers to ("files.example.lan:50001"), for
 	// a server reached through a proxy or by another name.
 	Hosts []string
+	// Version is the server's own, given to the daemon at its handshake.
+	Version string
 }
 
 // Server is the handler, and its connection to the daemon for files.
@@ -137,7 +139,7 @@ func (thisRef *Server) Connect(ctx context.Context) {
 	go func() {
 		for ctx.Err() == nil {
 			// no token: commanderd lets everyone in (security is pinned)
-			connection, err := client.Connect(ctx, client.Options{Address: thisRef.config.Daemon, Name: "web-server", Version: "0.1.0-dev"})
+			connection, err := client.Connect(ctx, client.Options{Address: thisRef.config.Daemon, Name: "web-server", Version: thisRef.config.Version})
 			{
 				if err == nil {
 					thisRef.daemon.Store(connection)
