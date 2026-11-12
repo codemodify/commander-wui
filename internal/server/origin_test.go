@@ -45,6 +45,7 @@ func TestOnlyThePagesOriginReachesTheDaemon(t *testing.T) {
 	page.Config.Handler = web
 	page.Start()
 	defer page.Close()
+	session := signIn(t, web, page.Listener.Addr().String())
 
 	for _, c := range []struct {
 		name, origin string
@@ -58,7 +59,7 @@ func TestOnlyThePagesOriginReachesTheDaemon(t *testing.T) {
 		{"a sandboxed page", "null", http.StatusForbidden},
 		{"a program, no Origin", "", http.StatusSwitchingProtocols},
 	} {
-		header := http.Header{}
+		header := http.Header{"Cookie": {session.Name + "=" + session.Value}}
 		if c.origin != "" {
 			header.Set("Origin", c.origin)
 		}

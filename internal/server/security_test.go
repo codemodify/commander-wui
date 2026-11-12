@@ -18,9 +18,10 @@ import (
 )
 
 // upgrade asks web for its WebSocket at /clients as a browser would, by
-// host, with origin ("" none), and returns the status: 101 when it reached
-// the daemon and the daemon took it.
-func upgrade(t *testing.T, address, host, origin string) int {
+// host, with origin ("" none) and the session cookie (nil none), and
+// returns the status: 101 when it reached the daemon and the daemon took
+// it.
+func upgrade(t *testing.T, address, host, origin string, session *http.Cookie) int {
 	t.Helper()
 	request, err := http.NewRequest(http.MethodGet, "http://"+address+"/clients", nil)
 	if err != nil {
@@ -34,6 +35,9 @@ func upgrade(t *testing.T, address, host, origin string) int {
 	request.Header.Set("Sec-WebSocket-Protocol", plugin.Subprotocol)
 	if origin != "" {
 		request.Header.Set("Origin", origin)
+	}
+	if session != nil {
+		request.AddCookie(session)
 	}
 	response, err := http.DefaultClient.Do(request)
 	if err != nil {
@@ -77,6 +81,7 @@ func TestCrossOriginWebSocketsAreRefused(t *testing.T) {
 	page.Config.Handler = web
 	page.Start()
 	defer page.Close()
+	session := signIn(t, web, address)
 
 	for _, c := range []struct {
 		name, host, origin string
@@ -96,7 +101,7 @@ func TestCrossOriginWebSocketsAreRefused(t *testing.T) {
 		{"a sandboxed page", address, "null", http.StatusForbidden},
 	} {
 		before := reached.Load()
-		got := upgrade(t, address, c.host, c.origin)
+		got := upgrade(t, address, c.host, c.origin, session)
 		if got != c.want {
 			t.Errorf("%s: %d, want %d", c.name, got, c.want)
 		}
@@ -119,6 +124,7 @@ func TestThePagesHeaders(t *testing.T) {
 	page.Config.Handler = web
 	page.Start()
 	defer page.Close()
+	session := signIn(t, web, address)
 
 	if !strings.Contains(Policy, "object-src 'self'") || strings.Contains(Policy, "object-src 'none'") ||
 		Policy != strings.Replace(httpserver.PagePolicy, "object-src 'none'", "object-src 'self'", 1) {
@@ -130,6 +136,7 @@ func TestThePagesHeaders(t *testing.T) {
 		for name, values := range header {
 			request.Header[name] = values
 		}
+		request.AddCookie(session)
 		response, err := http.DefaultClient.Do(request)
 		if err != nil {
 			t.Fatal(err)

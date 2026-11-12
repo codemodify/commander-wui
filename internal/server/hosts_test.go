@@ -32,6 +32,7 @@ func TestOnlyTheServersNamesAreAnswered(t *testing.T) {
 	page.Config.Handler = web
 	page.Start()
 	defer page.Close()
+	session := signIn(t, web, address)
 
 	for _, c := range []struct {
 		host, path string
@@ -56,6 +57,7 @@ func TestOnlyTheServersNamesAreAnswered(t *testing.T) {
 			t.Fatal(err)
 		}
 		request.Host = c.host
+		request.AddCookie(session)
 		response, err := http.DefaultClient.Do(request)
 		if err != nil {
 			t.Fatalf("Host %q, %s: %v", c.host, c.path, err)

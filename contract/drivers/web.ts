@@ -171,7 +171,8 @@ class Driver {
 	// --- the workspace, from the daemon ---
 
 	async attachWorkspace(): Promise<void> {
-		const connection = await connect({ url: this.session.daemon, name: "contract-web-driver", version: "0", reconnect: false });
+		const token = readFileSync(this.session.token, "utf8").trim(); // the daemon's WebSocket admits its user's programs by it
+		const connection = await connect({ url: this.session.daemon, name: "contract-web-driver", version: "0", reconnect: false, token });
 		const workspace = new Workspace(newWorkspace(connection));
 		workspace.attach();
 		this.workspace = workspace;
@@ -583,6 +584,23 @@ async function main(): Promise<void> {
 
 	const driver = new Driver(session, contract, `http://127.0.0.1:${pagePort}/`);
 	driver.cdp = await CDP.attach(devtoolsPort);
+	// sign the browser in once: a launch link from commander-wui link, which
+	// the page exchanges for its session cookie (kept in the profile); made
+	// once the server answers, since a link made before it started is refused
+	for (let tries = 0; ; tries++) {
+		try {
+			await fetch(`http://127.0.0.1:${pagePort}/`);
+			break;
+		} catch (error) {
+			if (tries > 100) throw error;
+			await new Promise((done) => setTimeout(done, 100));
+		}
+	}
+	const linked = spawnSync(bin, ["link"], {
+		env: { ...session.env, COMMANDER_WUI_LISTEN: `127.0.0.1:${pagePort}`, COMMANDER_WUI_DAEMON: session.daemon }, encoding: "utf8",
+	});
+	if (linked.status !== 0) throw new Error(`commander-wui link failed: ${linked.stderr}`);
+	await driver.cdp.navigate(linked.stdout.trim());
 	const results: Result[] = [];
 	try {
 		for (const file of readdirSync(scenarios).filter((name) => name.endsWith(".json") && !name.startsWith("_")).sort()) {

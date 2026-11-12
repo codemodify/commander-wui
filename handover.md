@@ -55,3 +55,6 @@ commander-tui and commander-wui, and its rows in goframework's ledger,
   web.ts imports). On the host run only `-ui desktop,terminal` (the web's driver starts
   chromium). Last run 2026-11-12: desktop and terminal, all 24 scenarios pass.
 - Checked: `go test -race ./...`, vet on linux, windows, darwin, freebsd, `node --test src/`.
+
+## 2026-11-13: launch link and session (R112, F2)
+- See ../commander/handover.md, "R112 (F2) adopted". Every request needs a session (httpserver.Launch); `commander-wui link` / `open`; the daemon's token from commanderd.token in the proxy's Authorization. Tests: internal/server/session_test.go, main_test.go; the older server tests sign in first. Web contract driver updated, not run (chromium).

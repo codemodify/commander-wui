@@ -8,6 +8,8 @@ export interface Session {
 	/** daemon is commanderd's WebSocket URL; socket its unix socket. */
 	daemon: string;
 	socket: string;
+	/** token is the file holding the token commanderd admits ws:// clients by (commanderd.token). */
+	token: string;
 	/** home is the sample home the daemon runs in; env the daemon's environment (HOME, XDG_*). */
 	home: string;
 	env: Record<string, string>;

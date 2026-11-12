@@ -14,9 +14,13 @@
 // page is served by httpserver.Page (ETags, 304s), and every answer carries
 // httpserver.SecurityHeaders: the page loads, runs and connects to its own
 // origin only (Policy), no other site may frame it or take its answers in
-// (R38, the owner lifted the pin, 2026-11-12). The rest of security
-// (tokens, TLS) is pinned for later: anyone who reaches the server by its
-// names reaches the daemon.
+// (R38, the owner lifted the pin, 2026-11-12). Every request needs a
+// session (httpserver.Launch): the person opens a link carrying a launch
+// token (Link), good once, which the browser exchanges for a session cookie
+// (HttpOnly, SameSite=Strict); POST /logout ends it, and the page's
+// WebSocket with it. The page's WebSocket goes on to the daemon with the
+// token the daemon admits WebSocket clients by (Config.Token), never the
+// session cookie.
 package server
 
 import (
@@ -27,6 +31,7 @@ import (
 	"io"
 	"io/fs"
 	"mime"
+	"net"
 	"net/http"
 	"net/http/httputil"
 	"net/url"
@@ -66,12 +71,21 @@ type Config struct {
 	Hosts []string
 	// Version is the server's own, given to the daemon at its handshake.
 	Version string
+	// Key signs the launch links (32 bytes or more), so that another
+	// program holding it (commander-wui link) makes them too; empty: a key
+	// of the server's own.
+	Key []byte
+	// Token is the token the daemon admits WebSocket clients by
+	// (commanderd.token), read at each connection made: the server's own,
+	// and each page's passed on.
+	Token func() (string, error)
 }
 
 // Server is the handler, and its connection to the daemon for files.
 type Server struct {
 	config  Config
 	handler http.Handler
+	launch  *httpserver.Launch
 	daemon  atomic.Pointer[client.Connection]
 }
 
@@ -91,6 +105,9 @@ func New(config Config) (_ *Server, err error) {
 	if err != nil {
 		return nil, err
 	}
+	if config.Token == nil {
+		config.Token = func() (string, error) { return "", nil }
+	}
 	thisRef := &Server{config: config}
 
 	defer func() { // Hosts and OriginsOf panic on a name that is not a Host value
@@ -102,7 +119,15 @@ func New(config Config) (_ *Server, err error) {
 	if len(names) == 0 { // Hosts would refuse every request
 		return nil, fmt.Errorf("the server's address %q is not on the loopback interface: give the names it is reached by in hosts", config.Listen)
 	}
-	mux := httpserver.NewMux(httpserver.Hosts(names...), httpserver.SecurityHeaders(Policy), httpserver.Recover(nil))
+	// the cookie named after the port: cookies are not kept to a port, so
+	// two commander-wui (two users') on one machine keep apart
+	_, port, _ := net.SplitHostPort(config.Listen)
+	thisRef.launch, err = httpserver.NewLaunch(httpserver.LaunchSettings{Cookie: "commander-wui-" + port, Key: config.Key})
+	if err != nil {
+		return nil, err
+	}
+	origins := httpserver.Origins(httpserver.OriginsOf(config.Listen, config.Hosts...)...)
+	mux := httpserver.NewMux(httpserver.Hosts(names...), httpserver.SecurityHeaders(Policy), httpserver.Recover(nil), thisRef.launch.Require)
 	mux.Handle("GET /", page) // index.html, app.js, vendor/, fonts/
 	sprite := []byte(icons.Sprite())
 	mux.HandleFunc("GET /icons.sprite.svg", func(w http.ResponseWriter, _ *http.Request) {
@@ -122,11 +147,16 @@ func New(config Config) (_ *Server, err error) {
 	})
 	// "GET /clients", not "/clients": beside "GET /" the latter panics (the
 	// two patterns overlap without one being more specific)
-	mux.Handle("GET /clients", httpserver.Origins(httpserver.OriginsOf(config.Listen, config.Hosts...)...)(thisRef.proxy(target)))
+	mux.Handle("GET /clients", origins(thisRef.proxy(target)))
+	mux.Handle("POST /logout", origins(thisRef.launch.Logout()))
 	mux.HandleFunc("GET /files", thisRef.serveFile)
 	thisRef.handler = mux
 	return thisRef, nil
 }
+
+// Link returns the page's address base ("http://127.0.0.1:50001/") with a
+// new launch token, good once, for ten minutes.
+func (thisRef *Server) Link(base string) (string, error) { return thisRef.launch.Link(base) }
 
 // ServeHTTP serves a request.
 func (thisRef *Server) ServeHTTP(w http.ResponseWriter, r *http.Request) {
@@ -138,8 +168,11 @@ func (thisRef *Server) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 func (thisRef *Server) Connect(ctx context.Context) {
 	go func() {
 		for ctx.Err() == nil {
-			// no token: commanderd lets everyone in (security is pinned)
-			connection, err := client.Connect(ctx, client.Options{Address: thisRef.config.Daemon, Name: "web-server", Version: thisRef.config.Version})
+			token, err := thisRef.config.Token()
+			var connection *client.Connection
+			if err == nil {
+				connection, err = client.Connect(ctx, client.Options{Address: thisRef.config.Daemon, Name: "web-server", Version: thisRef.config.Version, Token: token})
+			}
 			{
 				if err == nil {
 					thisRef.daemon.Store(connection)
@@ -168,6 +201,8 @@ func (thisRef *Server) Connect(ctx context.Context) {
 // is. A
 // handshake with no Origin is a program's, not a page's (a browser always
 // sends one): it goes on as one, as it could reach the daemon directly (R25).
+// It presents the daemon's token (Config.Token) in place of any the request
+// carried, and the session cookie stays here.
 func (thisRef *Server) proxy(target *url.URL) http.Handler {
 	upstream := *target
 	upstream.Scheme = map[string]string{"ws": "http", "wss": "https"}[target.Scheme]
@@ -176,6 +211,13 @@ func (thisRef *Server) proxy(target *url.URL) http.Handler {
 			request.Out.URL.Scheme, request.Out.URL.Host, request.Out.URL.Path = upstream.Scheme, upstream.Host, upstream.Path
 			request.Out.URL.RawPath = ""
 			request.Out.Host = upstream.Host
+			request.Out.Header.Del("Cookie")
+			request.Out.Header.Del("Authorization")
+			if token, err := thisRef.config.Token(); err != nil {
+				thisRef.config.Log("the daemon's token: %v", err)
+			} else if token != "" {
+				request.Out.Header.Set("Authorization", "Bearer "+token)
+			}
 		},
 		FlushInterval: -1,
 		ErrorHandler: func(w http.ResponseWriter, _ *http.Request, err error) {

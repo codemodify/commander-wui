@@ -50,8 +50,19 @@ GOPROXY=off go build -o bin/ .
 
 The server answers only its own host names (421 otherwise), lets only its
 own page's origin through to the daemon, and sends a Content-Security-Policy
-with every answer. Tokens and TLS are pinned for later: a program on this
-machine that reaches the server reaches the daemon.
+with every answer. Every page and file needs a session: commander-wui
+prints a launch link when started on a terminal, and while it runs
+`commander-wui link` prints a new one and `commander-wui open` opens one in
+the default browser (through a page in the runtime folder, so the link is
+on no command line). A link is good once, for ten minutes; the browser
+exchanges it for a session cookie (HttpOnly, SameSite=Strict, named
+`commander-wui-<port>`), which ends after 12 hours unused, 7 days at
+most, or at `POST /logout` (goframework's networking-http-server Launch).
+The links are signed with `commander-wui.key` in the user's runtime
+folder. The server reaches commanderd's WebSocket with the token in
+`commanderd.token` beside it (or `token` in commander-wui.json), never
+with the session cookie. TLS is not offered: put a proxy in front for
+another machine.
 
 # credits
 Third-party files shipped in the page, each with its licence beside it:

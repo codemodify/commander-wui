@@ -107,6 +107,7 @@ func askReset(socket string) int {
 type session struct {
 	Daemon string            `json:"daemon"`
 	Socket string            `json:"socket"`
+	Token  string            `json:"token"` // commanderd.token: what a ws:// client presents
 	Home   string            `json:"home"`
 	Env    map[string]string `json:"env"`
 	Ports  []int             `json:"ports"`
@@ -278,6 +279,7 @@ func newRun(t *testing.T) *run {
 	this := &run{t: t, places: places, daemon: bin["commanderd"], fixture: fixture, log: log, resets: resets,
 		session: session{
 			Daemon: fmt.Sprintf("ws://127.0.0.1:%d/clients", daemonPort), Socket: socket, Home: places.Home,
+			Token: filepath.Join(filepath.Dir(socket), "commanderd.token"),
 			Env: environment(places), Ports: ports, Work: work, Bin: bin,
 			Reset: []string{program, resetCommand, resetSocket},
 		}}
