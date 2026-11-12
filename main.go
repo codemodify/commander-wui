@@ -33,6 +33,8 @@ import (
 	"github.com/codemodify/commander-wui/internal/frontend"
 	"github.com/codemodify/commander-wui/internal/server"
 	app "goframework.io/app-as-service"
+	"goframework.io/app-plugin/client/ensure"
+	"goframework.io/app-plugin/client/ensure/userservice"
 	"goframework.io/app-spec/protocol/transport"
 	config "goframework.io/config-json"
 	source "goframework.io/config-source-file"
@@ -89,6 +91,9 @@ func main() {
 	if settings.Listen == "" {
 		settings.Listen = "127.0.0.1:50001"
 	}
+	// commanderd's own address (its default): started when it is not
+	// running (goframework R114); an address configured is dialled as it is
+	startsDaemon := settings.Daemon == ""
 	if settings.Daemon == "" {
 		settings.Daemon = "ws://127.0.0.1:50000/clients"
 	}
@@ -117,7 +122,7 @@ func main() {
 			if err != nil {
 				return err
 			}
-			web, err := server.New(server.Config{
+			serving := server.Config{
 				Daemon:  settings.Daemon,
 				Page:    frontend.Files,
 				Log:     a.Log.Warningf,
@@ -126,7 +131,11 @@ func main() {
 				Version: Version,
 				Key:     key,
 				Token:   token,
-			})
+			}
+			if startsDaemon {
+				serving.Ensure = ensureDaemon(places, settings.Daemon)
+			}
+			web, err := server.New(serving)
 			if err != nil {
 				return err
 			}
@@ -163,6 +172,23 @@ func main() {
 			return httpServer.Shutdown(ctx)
 		},
 	})
+}
+
+// ensureDaemon makes sure commanderd runs before the server's first
+// connection (goframework R114): the user's service, else the commanderd
+// next to this program or on PATH, its output in commander's log folder.
+// The lock is the one commander-gui and commander-tui take (beside
+// commanderd's socket), so that the three starting together start one.
+func ensureDaemon(places disk.Places, address string) func(ctx context.Context, starting func()) error {
+	return func(ctx context.Context, starting func()) error {
+		_, err := ensure.Daemon(ctx, ensure.Options{
+			Name: "commanderd", Address: address, Logs: places.Logs,
+			Lock:     filepath.Join(places.Runtime, "commanderd.sock.start.lock"),
+			Service:  userservice.Starter("commanderd"),
+			Starting: func(ensure.How) { starting() },
+		})
+		return err
+	}
 }
 
 // launchKey is the key the links are signed with: commander-wui.key's, made

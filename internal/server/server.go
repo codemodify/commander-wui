@@ -79,6 +79,21 @@ type Config struct {
 	// (commanderd.token), read at each connection made: the server's own,
 	// and each page's passed on.
 	Token func() (string, error)
+	// Ensure, when given, makes sure the daemon runs before the first
+	// connection (goframework R114's ensure.Daemon: started when it is
+	// not), calling starting when it starts it; its error is what the page
+	// says (GET /daemon.json, daemon.js), and it is tried again, after 5 s,
+	// then up to a minute apart. Once connected, the server only dials: a
+	// daemon stopped on purpose is not started again.
+	Ensure func(ctx context.Context, starting func()) error
+}
+
+// DaemonNote is what GET /daemon.json says of commanderd while it is not
+// reached for a reason other than dialling: "Starting commanderd…", or why
+// it could not be started (Problem); Note "" when there is nothing to say.
+type DaemonNote struct {
+	Note    string `json:"note"`
+	Problem bool   `json:"problem"`
 }
 
 // Server is the handler, and its connection to the daemon for files.
@@ -87,6 +102,7 @@ type Server struct {
 	handler http.Handler
 	launch  *httpserver.Launch
 	daemon  atomic.Pointer[client.Connection]
+	note    atomic.Pointer[DaemonNote]
 }
 
 // New returns the server; Connect makes its connection to the daemon. A
@@ -150,6 +166,11 @@ func New(config Config) (_ *Server, err error) {
 	mux.Handle("GET /clients", origins(thisRef.proxy(target)))
 	mux.Handle("POST /logout", origins(thisRef.launch.Logout()))
 	mux.HandleFunc("GET /files", thisRef.serveFile)
+	mux.HandleFunc("GET /daemon.json", func(w http.ResponseWriter, _ *http.Request) {
+		w.Header().Set("Content-Type", "application/json")
+		w.Header().Set("Cache-Control", "no-store")
+		json.NewEncoder(w).Encode(thisRef.Note())
+	})
 	thisRef.handler = mux
 	return thisRef, nil
 }
@@ -163,10 +184,45 @@ func (thisRef *Server) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	thisRef.handler.ServeHTTP(w, r)
 }
 
+// Note is what the page is told of commanderd (GET /daemon.json).
+func (thisRef *Server) Note() DaemonNote {
+	if note := thisRef.note.Load(); note != nil {
+		return *note
+	}
+	return DaemonNote{}
+}
+
+// ensure runs Config.Ensure until the daemon runs or ctx ends, telling the
+// page meanwhile.
+func (thisRef *Server) ensure(ctx context.Context) {
+	wait := 5 * time.Second
+	for ctx.Err() == nil {
+		err := thisRef.config.Ensure(ctx, func() { thisRef.note.Store(&DaemonNote{Note: "Starting commanderd…"}) })
+		if err == nil {
+			thisRef.note.Store(nil)
+			return
+		}
+		if ctx.Err() != nil {
+			return
+		}
+		thisRef.note.Store(&DaemonNote{Note: err.Error(), Problem: true})
+		thisRef.config.Log("starting commanderd: %v", err)
+		select {
+		case <-ctx.Done():
+		case <-time.After(wait):
+		}
+		wait = min(2*wait, time.Minute)
+	}
+}
+
 // Connect connects to the daemon as a client, again whenever the connection
-// ends, until ctx ends; it does not wait for the first connection.
+// ends, until ctx ends; it does not wait for the first connection. With
+// Config.Ensure, the daemon is started first when it does not run.
 func (thisRef *Server) Connect(ctx context.Context) {
 	go func() {
+		if thisRef.config.Ensure != nil {
+			thisRef.ensure(ctx)
+		}
 		for ctx.Err() == nil {
 			token, err := thisRef.config.Token()
 			var connection *client.Connection

@@ -143,6 +143,9 @@
     #status-dot { flex: 0 0 auto; width: 12px; height: 12px; border-radius: 50%; background: var(--fg-dim); border: 1px solid var(--border); transition: background 0.15s; }
     #status-dot[data-state="connected"]    { background: #31c048; }
     #status-dot[data-state="disconnected"] { background: #d13838; }
+    /* commanderd starting, or why it could not be started (daemon.js, goframework R114) */
+    #daemon-bar { padding: 6px 10px; border-bottom: 1px solid var(--border); color: var(--fg); background: var(--panel); white-space: pre-wrap; }
+    #daemon-bar[data-problem="true"] { color: #d13838; }
     .footer-spacer { flex: 1 1 auto; }
     .ops-progress { color: var(--fg-dim); font-size: 11px; flex: 0 0 auto; white-space: nowrap; padding: 0 6px; display: inline-flex; align-items: center; gap: 4px; }
     .ops-progress svg.glyph { width: 12px; height: 12px; flex: 0 0 auto; }
@@ -770,6 +773,7 @@
     <button type="button" id="request-feature-btn" data-ui="header.requestFeature" data-action="requestFeature" class="header-btn" title="Request Feature"><svg class="glyph"><use href="#icon-megaphone"/></svg></button>
     <button type="button" id="settings-btn" data-ui="header.settings" data-action="settings" class="header-btn" title="Settings"><svg class="glyph"><use href="#icon-gear"/></svg></button>
   </header>
+  <div id="daemon-bar" role="status" aria-live="polite" hidden></div>
   <main>
     <section class="pane active" data-pane="left">
       <div class="tab-row" data-where="tabRow">
@@ -1329,5 +1333,6 @@
        <use href="#icon-..."/> references resolve. -->
   <div id="icon-sprite" hidden></div>
   <script src="app.js" type="module"></script>
+  <script src="daemon.js" type="module"></script>
 </body>
 </html>

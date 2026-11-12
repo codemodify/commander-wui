@@ -17,3 +17,4 @@ esbuild src/main.ts --bundle --format=esm --target=es2022 \
 	--minify \
 	--outfile=../internal/frontend/app.js
 cp index.html ../internal/frontend/index.html
+cp daemon.js ../internal/frontend/daemon.js
