@@ -58,3 +58,22 @@ commander-tui and commander-wui, and its rows in goframework's ledger,
 
 ## 2026-11-13: launch link and session (R112, F2)
 - See ../commander/handover.md, "R112 (F2) adopted". Every request needs a session (httpserver.Launch); `commander-wui link` / `open`; the daemon's token from commanderd.token in the proxy's Authorization. Tests: internal/server/session_test.go, main_test.go; the older server tests sign in first. Web contract driver updated, not run (chromium).
+
+## the first browser round, 2026-11-12 (desk VM)
+- The web contract matrix ran for the first time in a browser: headless Chromium
+  156 in the desk VM (Debian 13), Node 24, `contract/run -ui web` (TestContract
+  on apptest) in a copy of commander and commander-wui at HEAD with the
+  goframework modules they need (the round's scripts: the coordinating session's
+  scratchpad, wuib/). 23 scenarios pass, quit-f12 skipped (desktop and terminal
+  only). The page's console: only Chromium's "ResizeObserver loop completed with
+  undelivered notifications" (info, while scenarios resize), no error, no CSP
+  violation.
+- Then the session alone (the same build): no session 401, the launch link good
+  once and gone from the address bar, the cookie HttpOnly and SameSite=Strict,
+  a reload keeps the session, POST /logout, the page refused. The page has no
+  logout control: whether it should is the owner's.
+- Before goframework app-spec 5ed414d (R132) the page's WebSocket opened and its
+  plugin.connect (no token: the proxy presents it at the handshake) was refused.
+- Needed in the VM: node 22.6+ (web.ts is TypeScript, run by Node's type
+  stripping; Debian 13's node 20 cannot), and golang.org/x/crypto for
+  networking-ssh from a local file proxy (nothing fetched).
