@@ -43,10 +43,8 @@ type Config struct {
 }
 
 func main() {
-	if len(os.Args) == 2 && (os.Args[1] == "--version" || os.Args[1] == "-version") {
-		fmt.Println("commander-wui", Version)
-		return
-	}
+	// --version answers before the configuration is read (goframework R105).
+	app.AnswerVersion("commander-wui", Version)
 	places, err := disk.UserPlaces("commander")
 	if err != nil {
 		fail(err)
