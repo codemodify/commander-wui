@@ -57,7 +57,11 @@ the default browser (through a page in the runtime folder, so the link is
 on no command line). A link is good once, for ten minutes; the browser
 exchanges it for a session cookie (HttpOnly, SameSite=Strict, named
 `commander-wui-<port>`), which ends after 12 hours unused, 7 days at
-most, or at `POST /logout` (goframework's networking-http-server Launch).
+most, or at `POST /logout` (goframework's networking-http-server Launch):
+the header's **Sign out**. Once the session has ended (signed out here or
+in another tab, the server restarted, the session expired) the page stops
+reconnecting and says so: "Session ended", run `commander-wui open` for a
+new one.
 The links are signed with `commander-wui.key` in the user's runtime
 folder. The server reaches commanderd's WebSocket with the token in
 `commanderd.token` beside it (or `token` in commander-wui.json), never

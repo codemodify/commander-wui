@@ -5,11 +5,13 @@ import (
 	"net"
 	"net/http"
 	"net/http/httptest"
+	"regexp"
 	"strings"
 	"sync/atomic"
 	"testing"
 	"testing/fstest"
 
+	"github.com/codemodify/commander-wui/internal/frontend"
 	plugin "goframework.io/app-spec/protocol/transport/websocket"
 )
 
@@ -137,5 +139,78 @@ func TestTheSession(t *testing.T) {
 	}
 	if got := upgrade(t, address, address, "http://"+address, session); got != http.StatusUnauthorized {
 		t.Errorf("the WebSocket after logout: %d", got)
+	}
+	// the page's probe once its WebSocket closed (features/session.ts):
+	// 401 says the session ended, not that the server is away
+	probe, _ := http.NewRequest(http.MethodGet, "http://"+address+"/daemon.json", nil)
+	probe.AddCookie(session)
+	if response, err := noFollow.Do(probe); err != nil || response.StatusCode != http.StatusUnauthorized {
+		t.Errorf("the page's probe after logout: %v %v", response.StatusCode, err)
+	}
+}
+
+// The page signs out and says when its session has ended: the header's
+// Sign out (id sign-out, its words its name, no key), the notice
+// (id session-ended, role alert, hidden until then) naming the command
+// that opens a new session, "commander-wui open" (main.go's giveLink);
+// app.js posts /logout and shows the notice, daemon.js tells it of a
+// refused poll. The session's probe of /daemon.json answers 200 while the
+// session lasts.
+func TestThePageSignsOut(t *testing.T) {
+	page := httptest.NewUnstartedServer(nil)
+	address := page.Listener.Addr().String()
+	web, err := New(Config{Daemon: "ws://127.0.0.1:1/clients", Page: frontend.Files, Log: func(string, ...any) {}, Listen: address})
+	if err != nil {
+		t.Fatal(err)
+	}
+	page.Config.Handler = web
+	page.Start()
+	defer page.Close()
+	session := signIn(t, web, address)
+	get := func(path string) (int, string) {
+		t.Helper()
+		request, _ := http.NewRequest(http.MethodGet, "http://"+address+path, nil)
+		request.AddCookie(session)
+		response, err := http.DefaultClient.Do(request)
+		if err != nil {
+			t.Fatal(err)
+		}
+		defer response.Body.Close()
+		body, _ := io.ReadAll(response.Body)
+		return response.StatusCode, string(body)
+	}
+
+	status, index := get("/")
+	if status != http.StatusOK {
+		t.Fatalf("the page: %d", status)
+	}
+	signOut := regexp.MustCompile(`<button type="button" id="sign-out"[^>]*>Sign out</button>`).FindString(index)
+	if signOut == "" || strings.Contains(signOut, "aria-label") || strings.Contains(signOut, " hidden") || !strings.Contains(signOut, `data-uis="web"`) {
+		t.Errorf("the page's Sign out: %q", signOut)
+	}
+	notice := regexp.MustCompile(`(?s)<div id="session-ended"[^>]*>.*?</div>\s*</div>`).FindString(index)
+	for _, want := range []string{
+		`role="alert"`, ` hidden`, `<h2>Session ended</h2>`,
+		`<p>This page's session has ended. To open a new one, run <code>commander-wui open</code> in a terminal.</p>`,
+	} {
+		if !strings.Contains(notice, want) {
+			t.Errorf("the ended notice has no %s: %q", want, notice)
+		}
+	}
+	if !strings.Contains(index, `body[data-session="ended"] > :not(#session-ended)`) {
+		t.Error("the page's CSS does not leave the notice alone once the session ended")
+	}
+	_, app := get("/app.js")
+	for _, want := range []string{`"/logout"`, `"session-ended"`, `"sign-out"`, `"commander:session-ended"`, `"/daemon.json"`} {
+		if !strings.Contains(app, want) {
+			t.Errorf("app.js has no %s", want)
+		}
+	}
+	_, daemon := get("/daemon.js")
+	if !strings.Contains(daemon, `"commander:session-ended"`) || !strings.Contains(daemon, "401") {
+		t.Error("daemon.js does not tell the page of a refused poll")
+	}
+	if status, _ := get("/daemon.json"); status != http.StatusOK {
+		t.Errorf("the page's probe with a session: %d", status)
 	}
 }

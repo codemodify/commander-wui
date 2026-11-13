@@ -11,6 +11,7 @@ import { base } from "../places.ts";
 import { failed } from "../dialogs.ts";
 import { shellQuote } from "./argv.ts";
 import { byId, make, messageOf } from "./dom.ts";
+import { sessionEnded } from "./session.ts";
 import { showMenu, type MenuItem } from "./menu.ts";
 import { menuItems, say } from "../uitable.ts";
 
@@ -458,6 +459,7 @@ function estimateSize(host: HTMLElement | null): { columns: number; rows: number
 function waitConnected(app: App, entry: { ended: boolean }): Promise<void> {
 	return new Promise((resolve) => {
 		const check = () => {
+			if (sessionEnded()) return; // the session is over: no connection comes back, the polling stops
 			if (entry.ended || app.connection.connected) resolve();
 			else setTimeout(check, 500);
 		};

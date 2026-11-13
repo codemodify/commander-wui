@@ -146,6 +146,16 @@
     /* commanderd starting, or why it could not be started (daemon.js, goframework R115) */
     #daemon-bar { padding: 6px 10px; border-bottom: 1px solid var(--border); color: var(--fg); background: var(--panel); white-space: pre-wrap; }
     #daemon-bar[data-problem="true"] { color: #d13838; }
+    header .header-btn.sign-out-btn { width: auto; padding: 3px 8px; font: inherit; font-size: 12px; white-space: nowrap; }
+    /* The page's session has ended (features/session.ts): the notice
+       alone, in place of the app. */
+    body[data-session="ended"] > :not(#session-ended):not(script) { display: none !important; }
+    #session-ended { position: fixed; inset: 0; display: flex; align-items: center; justify-content: center; padding: 16px; background: var(--bg); color: var(--fg); z-index: 10000; }
+    #session-ended[hidden] { display: none; }
+    #session-ended .session-ended-box { max-width: 32em; padding: 20px 24px; border: 1px solid var(--border); border-radius: 6px; background: var(--panel); }
+    #session-ended h2 { margin: 0 0 10px; font-size: 18px; }
+    #session-ended p { margin: 0; line-height: 1.5; }
+    #session-ended code { font-family: "Mononoki", monospace; padding: 1px 4px; border-radius: 3px; background: var(--panel-active); }
     .footer-spacer { flex: 1 1 auto; }
     .ops-progress { color: var(--fg-dim); font-size: 11px; flex: 0 0 auto; white-space: nowrap; padding: 0 6px; display: inline-flex; align-items: center; gap: 4px; }
     .ops-progress svg.glyph { width: 12px; height: 12px; flex: 0 0 auto; }
@@ -772,6 +782,7 @@
     <button type="button" id="help-btn" data-ui="header.help" data-action="help" class="header-btn" title="Help"><svg class="glyph"><use href="#icon-help"/></svg></button>
     <button type="button" id="request-feature-btn" data-ui="header.requestFeature" data-action="requestFeature" class="header-btn" title="Request Feature"><svg class="glyph"><use href="#icon-megaphone"/></svg></button>
     <button type="button" id="settings-btn" data-ui="header.settings" data-action="settings" class="header-btn" title="Settings"><svg class="glyph"><use href="#icon-gear"/></svg></button>
+    <button type="button" id="sign-out" data-ui="header.signOut" data-action="signOut" data-uis="web" class="header-btn sign-out-btn" title="Sign out">Sign out</button>
   </header>
   <div id="daemon-bar" role="status" aria-live="polite" hidden></div>
   <main>
@@ -1334,5 +1345,11 @@
   <div id="icon-sprite" hidden></div>
   <script src="app.js" type="module"></script>
   <script src="daemon.js" type="module"></script>
+  <div id="session-ended" role="alert" hidden>
+    <div class="session-ended-box">
+      <h2>Session ended</h2>
+      <p>This page's session has ended. To open a new one, run <code>commander-wui open</code> in a terminal.</p>
+    </div>
+  </div>
 </body>
 </html>

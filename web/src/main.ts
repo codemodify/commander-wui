@@ -10,6 +10,7 @@ import { wireCloseButtons } from "./dialogs.ts";
 import { initPanes } from "./panes/panes.ts";
 import { initFeatures } from "./features/features.ts";
 import { webRenderer, webTheme } from "./features/themes.ts";
+import { initSession, sessionEnded } from "./features/session.ts";
 
 /** Version is the web renderer's. */
 const Version = "0.0.1";
@@ -27,20 +28,38 @@ async function main(): Promise<void> {
 	};
 	setStatus("disconnected", "Connecting…");
 
+	// the session ended: no more dialling (before the first connection too), the connection closed
+	const dialling = new AbortController();
+	let connection: Awaited<ReturnType<typeof connect>> | null = null;
+	const session = initSession(() => {
+		dialling.abort();
+		void connection?.close();
+	});
+
 	let workspace: Workspace | null = null;
-	const connection = await connect({
+	connection = await connect({
 		url,
 		name: "web",
 		version: Version,
 		reconnect: true,
+		signal: dialling.signal,
 		events: jobsEvents({ [ProgressEvent]: (payload) => progress.update(payload) }),
 		onConnected: () => {
 			setStatus("connected", "Connected to commanderd");
 			workspace?.attach();
 		},
-		onDisconnected: (error) => setStatus("disconnected", `Disconnected: ${error.message}; connecting again…`),
+		onDisconnected: (error) => {
+			if (sessionEnded()) return;
+			setStatus("disconnected", `Disconnected: ${error.message}; connecting again…`);
+			void session.check();
+		},
+		// a dial refused (the WebSocket's 401 once the session is gone) or failed: is the session over, or the server away?
+		onStatus: (status) => {
+			if (status.phase === "waiting") void session.check();
+		},
 		report: (problem) => console.warn("commanderd:", problem),
 	});
+	if (sessionEnded()) return;
 	workspace = new Workspace(newWorkspace(connection));
 	setStatus("connected", "Connected to commanderd");
 
@@ -98,6 +117,7 @@ async function loadIconSprite(): Promise<void> {
 }
 
 main().catch((error) => {
+	if (sessionEnded()) return; // the dialling stopped as the session ended: the notice says it
 	console.error(error);
 	const status = document.getElementById("status-dot");
 	if (status) {
