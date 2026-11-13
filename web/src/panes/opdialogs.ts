@@ -20,10 +20,10 @@ export class ExcludeFilter {
 
 	constructor(container: HTMLElement, private settings: () => Readonly<Record<string, string>>) {
 		const fieldset = this.fieldset;
-		fieldset.style.cssText = "margin:12px 0 0 0;padding:6px 10px 8px 10px;border:1px solid var(--border-subtle);border-radius:4px;font-size:11px;color:var(--fg-dim)";
+		fieldset.style.cssText = "margin:12px 0 0 0;padding:6px 10px 8px 10px;border:1px solid var(--border-subtle);border-radius:4px;font-size:calc(11px * var(--text-scale));color:var(--fg-dim)";
 		const legend = document.createElement("legend");
 		legend.textContent = "Exclude";
-		legend.style.cssText = "padding:0 6px;font-size:11px;color:var(--fg-dim)";
+		legend.style.cssText = "padding:0 6px;font-size:calc(11px * var(--text-scale));color:var(--fg-dim)";
 		fieldset.appendChild(legend);
 		const groups = document.createElement("div");
 		groups.style.cssText = "display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center";
@@ -43,7 +43,7 @@ export class ExcludeFilter {
 		const input = this.customInput;
 		input.type = "text";
 		input.placeholder = "*.iso, *.tmp, build";
-		input.style.cssText = "flex:1 1 0;min-width:0;width:auto;background:var(--input-bg);color:var(--fg);border:1px solid var(--border-subtle);border-radius:3px;padding:3px 6px;font:inherit;font-size:11px;outline:none";
+		input.style.cssText = "flex:1 1 0;min-width:0;width:auto;background:var(--input-bg);color:var(--fg);border:1px solid var(--border-subtle);border-radius:3px;padding:3px 6px;font:inherit;font-size:calc(11px * var(--text-scale));outline:none";
 		customRow.append(customLabel, input);
 		fieldset.appendChild(customRow);
 		container.replaceChildren(fieldset);

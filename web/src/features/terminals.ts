@@ -14,6 +14,9 @@ import { byId, make, messageOf } from "./dom.ts";
 import { sessionEnded } from "./session.ts";
 import { showMenu, type MenuItem } from "./menu.ts";
 import { menuItems, say } from "../uitable.ts";
+import { chordOf, inTerminal } from "../panes/keytable.ts";
+import { webRenderer } from "./themes.ts";
+import { terminalBase, terminalTextSizeKey, textSizeOf } from "./textsize.ts";
 
 // The parts of xterm.js used here: it comes without types, as globals.
 interface XTerm {
@@ -21,6 +24,7 @@ interface XTerm {
 	rows: number;
 	element?: HTMLElement;
 	unicode?: { activeVersion: string };
+	options: Record<string, unknown>;
 	loadAddon(addon: unknown): void;
 	open(parent: HTMLElement): void;
 	write(data: string | Uint8Array): void;
@@ -199,6 +203,10 @@ export function initTerminals(app: App): void {
 		}
 	};
 
+	/** fontSize is the terminals' text size, px: the web's terminal text size setting of xterm's 13. */
+	const fontSize = () => Math.round((terminalBase * textSizeOf(app.workspace.state?.settings?.[terminalTextSizeKey(webRenderer)])) / 100);
+	let sized = 0;
+
 	const create = (tab: Tab, terminal: string): Entry | null => {
 		const Terminal = globals.Terminal;
 		if (!Terminal) {
@@ -213,7 +221,7 @@ export function initTerminals(app: App): void {
 		wrap.append(canvas, bannerElement);
 		const term = new Terminal({
 			fontFamily: '"GoFramework Code", ui-monospace, monospace',
-			fontSize: 13,
+			fontSize: fontSize(),
 			theme: { background: "#000000" },
 			cursorBlink: true,
 			scrollback: 2000,
@@ -259,8 +267,8 @@ export function initTerminals(app: App): void {
 				void paste(entry);
 				return false;
 			}
-			// commander's from inside a terminal: its commands' menu (the page's dispatcher opens it)
-			if (ctrlShift && key === "f") return false;
+			// commander's from inside a terminal: its commands' menu, the terminal text size (the page's dispatcher takes them)
+			if (inTerminal.has(chordOf(event))) return false;
 			return true;
 		});
 		term.onData((data) => write(entry, data));
@@ -440,6 +448,17 @@ export function initTerminals(app: App): void {
 				const tab = app.workspace.tab(entry.tab);
 				if (!tab || tab.kind !== "terminal" || tab.terminal?.id !== entry.terminal) dispose(entry);
 				else showExited(entry, tab);
+			}
+		}
+		// the terminal text size (Settings, Ctrl+Shift+= / - / 0): every terminal at once, fitted again
+		if (changed.whole || changed.settings) {
+			const size = fontSize();
+			if (size !== sized) {
+				sized = size;
+				for (const entry of entries.values()) {
+					entry.term.options.fontSize = size;
+					if (entry.wrap.classList.contains("active")) fit(entry, false);
+				}
 			}
 		}
 	});

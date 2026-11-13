@@ -53,12 +53,17 @@ export async function apply(app: App, what: string, ...commands: Command[]): Pro
 	}
 }
 
-/** charWidth is the pixel width of a character of the list's font, measured once. */
+/** charWidth is the pixel width of a character of the list's font, measured once (again after forgetCharWidth). */
 let measured = 0;
+
+/** forgetCharWidth has charWidth measure again: the interface's text size changed. */
+export function forgetCharWidth(): void {
+	measured = 0;
+}
 export function charWidth(): number {
 	if (measured > 0) return measured;
 	const probe = document.createElement("span");
-	probe.style.cssText = "position:absolute;visibility:hidden;font-family:'GoFramework Code',ui-monospace,'SF Mono',Menlo,monospace;font-size:13px;white-space:pre";
+	probe.style.cssText = "position:absolute;visibility:hidden;font-family:'GoFramework Code',ui-monospace,'SF Mono',Menlo,monospace;font-size:calc(13px * var(--text-scale, 1));white-space:pre";
 	probe.textContent = "0".repeat(20);
 	document.body.appendChild(probe);
 	const width = probe.getBoundingClientRect().width / 20;

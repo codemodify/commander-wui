@@ -267,6 +267,10 @@ export const keymap: [string, [string, string][]][] = [
 		["Ctrl+Shift+F10", "the tab's menu"],
 		["F12", "quit, with a confirmation (the desktop and terminal UIs)"],
 	]],
+	["Text size", [
+		["Ctrl+= / Ctrl+- / Ctrl+0", "interface text larger / smaller / default size (the web and desktop UIs)"],
+		["Ctrl+Shift+= / Ctrl+Shift+- / Ctrl+Shift+0", "terminal text larger / smaller / default size, from a terminal too (the web and desktop UIs)"],
+	]],
 	["Bookmarks & connections", [
 		["Ctrl+B", "bookmarks"],
 		["Ctrl+B then B", "bookmark the folder"],

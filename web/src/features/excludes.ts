@@ -14,8 +14,8 @@ export interface ExcludeFilter {
 
 /** excludeFilter fills container with the filter, the groups' lists read from settings(). */
 export function excludeFilter(container: HTMLElement, settings: () => Readonly<Record<string, string>>): ExcludeFilter {
-	const fieldset = make("fieldset", { style: "margin:12px 0 0 0;padding:6px 10px 8px 10px;border:1px solid var(--border-subtle);border-radius:4px;font-size:11px;color:var(--fg-dim)" });
-	fieldset.appendChild(make("legend", { text: "Exclude", style: "padding:0 6px;font-size:11px;color:var(--fg-dim)" }));
+	const fieldset = make("fieldset", { style: "margin:12px 0 0 0;padding:6px 10px 8px 10px;border:1px solid var(--border-subtle);border-radius:4px;font-size:calc(11px * var(--text-scale));color:var(--fg-dim)" });
+	fieldset.appendChild(make("legend", { text: "Exclude", style: "padding:0 6px;font-size:calc(11px * var(--text-scale));color:var(--fg-dim)" }));
 	const row = make("div", { style: "display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center" });
 	const boxes: { group: string; box: HTMLInputElement }[] = [];
 	const checkbox = (group: string): HTMLLabelElement => {
@@ -28,7 +28,7 @@ export function excludeFilter(container: HTMLElement, settings: () => Readonly<R
 	const customSlot = make("span", { style: "display:contents" });
 	row.appendChild(customSlot);
 	const custom = make("input", {
-		style: "flex:1 1 0;min-width:0;width:auto;background:var(--input-bg);color:var(--fg);border:1px solid var(--border-subtle);border-radius:3px;padding:3px 6px;font:inherit;font-size:11px;outline:none",
+		style: "flex:1 1 0;min-width:0;width:auto;background:var(--input-bg);color:var(--fg);border:1px solid var(--border-subtle);border-radius:3px;padding:3px 6px;font:inherit;font-size:calc(11px * var(--text-scale));outline:none",
 	});
 	custom.type = "text";
 	custom.placeholder = "*.iso, *.tmp, build";

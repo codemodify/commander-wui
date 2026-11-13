@@ -113,6 +113,8 @@ export interface Hooks {
 	openTerminal?: (pane: string, folder: Place | null, host?: string) => void;
 	/** refreshPane lists a pane's folder again. */
 	refreshPane?: (pane: string) => void;
+	/** repaintPanes paints the panes' lists again, measured anew (the interface's text size changed). */
+	repaintPanes?: () => void;
 	/** sources are the source plugins' descriptions (Connections.Sources), loaded once, for archives' extensions,
 	 * read-only sources and the connections manager. */
 	sources?: () => Promise<import("./commanderapi.ts").SourceDescription[]>;

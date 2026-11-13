@@ -10,6 +10,8 @@ import { wireCloseButtons } from "./dialogs.ts";
 import { initPanes } from "./panes/panes.ts";
 import { initFeatures } from "./features/features.ts";
 import { webRenderer, webTheme } from "./features/themes.ts";
+import { textSizeKey, textSizeOf } from "./features/textsize.ts";
+import { forgetCharWidth } from "./panes/shared.ts";
 import { initSession, sessionEnded } from "./features/session.ts";
 
 /** Version is the web renderer's. */
@@ -95,8 +97,21 @@ async function main(): Promise<void> {
 		});
 	}
 
+	// the interface's text size (Settings, Ctrl+= / Ctrl+- / Ctrl+0): index.html's
+	// sizes are calc(… * var(--text-scale)); the lists measure their rows and
+	// columns again
+	let interfaceSize = 0;
 	workspace.listen((changed) => {
 		if (changed.whole || changed.themes.has(webRenderer)) document.body.dataset.theme = webTheme(workspace!.state?.themes);
+		if (changed.whole || changed.settings) {
+			const size = textSizeOf(workspace!.state?.settings?.[textSizeKey(webRenderer)]);
+			if (size !== interfaceSize) {
+				interfaceSize = size;
+				document.documentElement.style.setProperty("--text-scale", String(size / 100));
+				forgetCharWidth();
+				app.hooks.repaintPanes?.();
+			}
+		}
 		if (changed.whole || changed.tabs.size > 0) app.views.keep(workspace!.state?.tabs.map((tab) => tab.id) ?? []);
 	});
 	initPanes(app);

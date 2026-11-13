@@ -21,7 +21,7 @@ Where its truth lives:
 
 | part | from |
 |---|---|
-| `keys.bindings` (chord → action, `filesOnly`, `inTerminal`), `keys.elsewhere`, `keys.notInWeb` | `web/src/panes/keytable.ts` (`bindings`…), the table the page's key dispatcher runs on |
+| `keys.bindings` (chord → action, `filesOnly`, `inTerminal`, `uis`: only these UIs, `bindingUIs`), `keys.elsewhere`, `keys.notInWeb` | `web/src/panes/keytable.ts` (`bindings`…), the table the page's key dispatcher runs on |
 | `keys.help` (section, keys, what they do) | `web/src/features/header.ts`'s `keymap`, the help the page shows |
 | the letter menus' items (`menus` bookmarks, go, commands: `key`, `path` like "Ctrl+Shift+F C L", `action`, `icon`) | `keytable.ts`'s `letterMenus`, which the page builds the menus from |
 | `buttons`, `fields`, `dialogs` the page's markup holds | `web/index.html`'s attributes: `data-ui` (the ID), `data-action`, `data-kind` (mark, toggle, link; or a field's kind), `data-shows`, `data-dimmed`, `data-lit` (conditions), `data-menu` / `data-right-menu` (the menu a click / right click opens), `data-uis` (only these UIs), `data-title` (the words where the page sets them as it runs), `data-text` (the words the code puts in an element, a template: "{Verb} Q"), `data-about` (a field's meaning), `data-section` (a part of a dialog whose first child is its heading); `data-where` on a container names the part; the icon is the `<use href>`, the words the title or text |
@@ -29,6 +29,7 @@ Where its truth lives:
 | `buttons` the code makes (toolbar, footer, tab ×, stash chips, menu-row buttons, Ops Q and Sync Jobs rows), the toolbar's and footer's order, `menus`, `conditions` | `web/src/uitable.ts`: the page builds those buttons and menus from it (their icons, words, order); each build site gives every ID a handler (`menuItems`'s `Does` type makes tsc fail on one left out) |
 | `list`: the file list's columns (`id`, `title`, `align`, `sortable`, left to right), its header (`case`, the sorted column's `sortMark`), its rows' icons by kind (`rowIcons`: folder, file), its names' words (`name`, a search's `found`, a `link`'s target after its mark) | `web/src/panes/shared.ts`'s `DefaultColumns` (what `/columns.json` serves, commander's pkg/columns: `internal/server`'s test holds them the same), `uitable.ts`'s `fileList` (pane.ts paints the rows from it), the page's CSS for the header's case (`.col-hdr .cell`'s `text-transform`) |
 | `settings` (keys, kinds, defaults), `themes` | `features/settings.ts` (`programs`), `features/filetypes.ts`, `features/themes.ts` |
+| a field's `setting` where the page keeps one per kind of renderer (Settings' Text size and Terminal text size: `{renderer}.textSize`, `{renderer}.terminalTextSize`, the UI's kind for "{renderer}"); a field's `uis` from its `data-uis` | `uitable.ts`'s `fieldSettings`, `features/textsize.ts` |
 | the fields only another UI has in the page's dialogs (a window's own setting: the desktop's Title bar) | `uitable.ts`'s `otherFields`: the field (`uis`, `about`, `setting` the workspace setting it keeps: key, values, default) and its row in the dialog's layout after the field it follows, with `shows` its condition (`desktopWindow`) |
 
 Shape (version 1):

@@ -132,3 +132,8 @@ commander-tui and commander-wui, and its rows in goframework's ledger,
 - Checked: vet on linux, windows, darwin, freebsd; `go test -race` per package (all
   pass); `node --test src/` 76 pass. No font-only failures. screen.png not re-recorded
   (the owner's rule of 2026-11-13).
+
+## 2026-11-13: the text sizes (the owner)
+- Settings has Text size and Terminal text size (`web.textSize`, `web.terminalTextSize`; selects from 70% to 200%, each with a Reset button). The keys are Ctrl+= / Ctrl+- / Ctrl+0, and Ctrl+Shift+= / - / 0 (from a terminal too). index.html's sizes are `calc(Npx * var(--text-scale))`, which main.ts sets; xterm's `fontSize` is set live. The contract gains `keys.bindings[].uis`, the fields' `uis` and `setting` ("{renderer}" keys, uitable.ts `fieldSettings`), the condition `ownText` and the scenario text-size.json. The cdp driver presses "=".
+- Bundle: before the change, web/build.sh rebuilt the committed app.js and index.html byte for byte (app-client-typescript 9f36d67), and contract.json was current. All three were then rebuilt.
+- Checks: `node --test src/` 82 pass; internal/server and contract pass under -race; vet on four systems; the matrix: desktop 27 pass (464/464), terminal 26 pass and text-size skipped (330/330). The web driver was not run (chromium). Details: ../commander/handover.md, "the text sizes".

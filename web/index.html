@@ -107,7 +107,9 @@
       --on-hot: #000;
     }
     * { box-sizing: border-box; }
-    html, body { margin: 0; padding: 0; height: 100%; width: 100%; font-family: "GoFramework Code", ui-monospace, "SF Mono", Menlo, monospace; font-size: 13px; color: var(--fg); background: var(--bg); }
+    /* the interface's text size (Settings, Ctrl+= / Ctrl+- / Ctrl+0): main.ts sets it, 1 = 100% */
+    :root { --text-scale: 1; }
+    html, body { margin: 0; padding: 0; height: 100%; width: 100%; font-family: "GoFramework Code", ui-monospace, "SF Mono", Menlo, monospace; font-size: calc(13px * var(--text-scale)); color: var(--fg); background: var(--bg); }
     body { display: flex; flex-direction: column; }
     header, footer { padding: 4px 10px; background: var(--header-bg); border-bottom: 1px solid var(--border); }
     footer { border-bottom: none; border-top: 1px solid var(--border); color: var(--fg-dim); }
@@ -118,18 +120,18 @@
     /* commanderd starting, or why it could not be started (daemon.js, goframework R115) */
     #daemon-bar { padding: 6px 10px; border-bottom: 1px solid var(--border); color: var(--fg); background: var(--panel); white-space: pre-wrap; }
     #daemon-bar[data-problem="true"] { color: #d13838; }
-    header .header-btn.sign-out-btn { width: auto; padding: 3px 8px; font: inherit; font-size: 12px; white-space: nowrap; }
+    header .header-btn.sign-out-btn { width: auto; padding: 3px 8px; font: inherit; font-size: calc(12px * var(--text-scale)); white-space: nowrap; }
     /* The page's session has ended (features/session.ts): the notice
        alone, in place of the app. */
     body[data-session="ended"] > :not(#session-ended):not(script) { display: none !important; }
     #session-ended { position: fixed; inset: 0; display: flex; align-items: center; justify-content: center; padding: 16px; background: var(--bg); color: var(--fg); z-index: 10000; }
     #session-ended[hidden] { display: none; }
     #session-ended .session-ended-box { max-width: 32em; padding: 20px 24px; border: 1px solid var(--border); border-radius: 6px; background: var(--panel); }
-    #session-ended h2 { margin: 0 0 10px; font-size: 18px; }
+    #session-ended h2 { margin: 0 0 10px; font-size: calc(18px * var(--text-scale)); }
     #session-ended p { margin: 0; line-height: 1.5; }
     #session-ended code { font-family: "GoFramework Code", monospace; padding: 1px 4px; border-radius: 3px; background: var(--panel-active); }
     .footer-spacer { flex: 1 1 auto; }
-    .ops-progress { color: var(--fg-dim); font-size: 11px; flex: 0 0 auto; white-space: nowrap; padding: 0 6px; display: inline-flex; align-items: center; gap: 4px; }
+    .ops-progress { color: var(--fg-dim); font-size: calc(11px * var(--text-scale)); flex: 0 0 auto; white-space: nowrap; padding: 0 6px; display: inline-flex; align-items: center; gap: 4px; }
     .ops-progress svg.glyph { width: 12px; height: 12px; flex: 0 0 auto; }
     /* Activity dot embedded inside a status-bar button (currently F9
        Ops Q + F10 Sync Jobs). Gray by default, glowing green when
@@ -221,9 +223,9 @@
          leave room for the close button floating in the top-right. */
       padding: 3px 14px 3px 8px;
       box-sizing: border-box;
-      height: 22px;
+      height: calc(22px * var(--text-scale));
       color: var(--fg);
-      font-size: 12px;
+      font-size: calc(12px * var(--text-scale));
       cursor: default;
       user-select: none;
       position: relative;
@@ -285,7 +287,7 @@
        interactive — toggling is done via the context menu. Emoji keeps
        its system color so the pushpin reads as yellow/red instead of
        the theme foreground. */
-    .tab .pin-ind { display: inline-flex; align-items: center; justify-content: center; line-height: 1; font-size: 12px; flex: 0 0 auto; pointer-events: none; }
+    .tab .pin-ind { display: inline-flex; align-items: center; justify-content: center; line-height: 1; font-size: calc(12px * var(--text-scale)); flex: 0 0 auto; pointer-events: none; }
     /* Activity dot: lit on inactive terminal tabs when the background
        shell produced output the user hasn't read yet. */
     .tab .tab-unread { width: 6px; height: 6px; border-radius: 50%; background: var(--hot); flex: 0 0 auto; margin-left: 2px; pointer-events: none; }
@@ -295,13 +297,13 @@
     .new-tab-btn[hidden], .bookmarks-btn[hidden] { display: none !important; }
     .new-tab-btn:hover, .bookmarks-btn:hover { background: var(--panel-active); border-color: var(--border-subtle); color: var(--fg); }
     #ctx-menu { position: fixed; z-index: 100; background: var(--panel); border: 1px solid var(--border); border-radius: 4px; box-shadow: 0 4px 12px var(--shadow); padding: 4px 0; min-width: 160px; display: none; color: var(--fg); }
-    #ctx-menu .item { display: flex; align-items: center; gap: 8px; padding: 4px 12px; font-size: 12px; color: var(--fg); user-select: none; white-space: nowrap; }
+    #ctx-menu .item { display: flex; align-items: center; gap: 8px; padding: 4px 12px; font-size: calc(12px * var(--text-scale)); color: var(--fg); user-select: none; white-space: nowrap; }
     #ctx-menu .item svg.glyph { width: 14px; height: 14px; flex: 0 0 auto; color: currentColor; }
     #ctx-menu .item .glyph-placeholder { width: 14px; height: 14px; flex: 0 0 auto; }
     /* an item's letter (it picks the item from the keyboard), before its icon */
     #ctx-menu .item .ctx-key, #ctx-submenu .item .ctx-key { flex: 0 0 auto; width: 1.2em; margin-right: 2px; text-align: center; font-family: "GoFramework Code", ui-monospace, monospace; font-weight: bold; color: var(--accent); }
     #ctx-menu .item:hover .ctx-key, #ctx-submenu .item:hover .ctx-key { color: var(--on-accent); }
-    #ctx-menu .item .glyph-emoji { display: inline-flex; align-items: center; justify-content: center; width: 14px; height: 14px; font-size: 12px; line-height: 1; flex: 0 0 auto; }
+    #ctx-menu .item .glyph-emoji { display: inline-flex; align-items: center; justify-content: center; width: 14px; height: 14px; font-size: calc(12px * var(--text-scale)); line-height: 1; flex: 0 0 auto; }
     #ctx-menu .item:hover { background: var(--accent); color: var(--on-accent); }
     #ctx-menu .item.disabled { opacity: 0.4; cursor: default; }
     #ctx-menu .item.disabled:hover { background: transparent; color: var(--fg); }
@@ -340,13 +342,13 @@
        compact right-action buttons so the two edit affordances don't
        dominate the row. */
     #ctx-menu .item.header,
-    #ctx-submenu .item.header { padding: 2px 8px !important; font-size: 10px !important; gap: 4px !important; line-height: 1.4 !important; }
+    #ctx-submenu .item.header { padding: 2px 8px !important; font-size: calc(10px * var(--text-scale)) !important; gap: 4px !important; line-height: 1.4 !important; }
     /* Right-side action buttons in headers: bigger glyphs but compact
        button chrome. Don't override the base .ctx-right-action's
        margin-left:auto — that's what right-aligns the first button.
        The extra class handles the small gap between the two. */
     #ctx-menu .item.header .ctx-right-action,
-    #ctx-submenu .item.header .ctx-right-action { min-width: 18px !important; height: 18px !important; padding: 0 3px !important; gap: 2px !important; }
+    #ctx-submenu .item.header .ctx-right-action { min-width: 18px !important; height: calc(18px * var(--text-scale)) !important; padding: 0 3px !important; gap: 2px !important; }
     #ctx-menu .item.header .ctx-right-action-extra,
     #ctx-submenu .item.header .ctx-right-action-extra { margin-left: 2px !important; }
     #ctx-menu .item.header .ctx-right-action svg,
@@ -356,22 +358,22 @@
        detail (user@host, port, etc.) stacks to the right edge so
        the primary label on the left stays the visual anchor. */
     #ctx-menu .item .ctx-subtitle,
-    #ctx-submenu .item .ctx-subtitle { margin-left: auto; padding-left: 18px; color: var(--fg-dim); font-size: 11px; font-style: italic; }
+    #ctx-submenu .item .ctx-subtitle { margin-left: auto; padding-left: 18px; color: var(--fg-dim); font-size: calc(11px * var(--text-scale)); font-style: italic; }
     #ctx-menu .item:hover .ctx-subtitle,
     #ctx-submenu .item:hover .ctx-subtitle { color: var(--on-accent); opacity: 0.85; }
     #ctx-menu .item.has-children .submenu-caret { margin-left: auto; display: inline-flex; width: 12px; height: 12px; opacity: 0.8; }
     #ctx-menu .item.has-children .submenu-caret svg { width: 12px; height: 12px; }
     #ctx-menu .item.has-children { padding-right: 8px; }
-    #ctx-menu .ctx-right-action { margin-left: auto; display: inline-flex; align-items: center; justify-content: center; gap: 4px; min-width: 18px; height: 18px; padding: 0 5px; border-radius: 2px; opacity: 0.85; }
+    #ctx-menu .ctx-right-action { margin-left: auto; display: inline-flex; align-items: center; justify-content: center; gap: 4px; min-width: 18px; height: calc(18px * var(--text-scale)); padding: 0 5px; border-radius: 2px; opacity: 0.85; }
     #ctx-menu .ctx-right-action-extra { margin-left: 4px; }
-    #ctx-menu .ctx-right-action .ctx-ra-label { font-size: 11px; font-weight: 600; letter-spacing: 0.3px; }
+    #ctx-menu .ctx-right-action .ctx-ra-label { font-size: calc(11px * var(--text-scale)); font-weight: 600; letter-spacing: 0.3px; }
     #ctx-menu .ctx-right-action-green { color: #2ea043; opacity: 1; }
     #ctx-menu .ctx-right-action-green:hover { background: #2ea043; color: #fff; }
     #ctx-menu .item.has-right-action { padding-right: 6px; }
     #ctx-menu .ctx-right-action svg { width: 12px; height: 12px; }
     #ctx-menu .ctx-right-action:hover { background: var(--hot); color: var(--on-hot); opacity: 1; }
     #ctx-submenu { position: fixed; z-index: 101; background: var(--panel); border: 1px solid var(--border); border-radius: 4px; box-shadow: 0 4px 12px var(--shadow); padding: 4px 0; min-width: 160px; display: none; color: var(--fg); }
-    #ctx-submenu .item { display: flex; align-items: center; gap: 8px; padding: 4px 12px; font-size: 12px; color: var(--fg); user-select: none; white-space: nowrap; }
+    #ctx-submenu .item { display: flex; align-items: center; gap: 8px; padding: 4px 12px; font-size: calc(12px * var(--text-scale)); color: var(--fg); user-select: none; white-space: nowrap; }
     #ctx-submenu .item:hover { background: var(--accent); color: var(--on-accent); }
     #ctx-submenu .item.disabled { opacity: 0.4; }
     /* Submenu-scoped clones of the main-menu affordances: .inert rows
@@ -382,9 +384,9 @@
     #ctx-submenu .item.inert { cursor: default; }
     #ctx-submenu .item.inert:hover { background: transparent; color: var(--fg); }
     #ctx-submenu .item.has-right-action { padding-right: 6px; }
-    #ctx-submenu .ctx-right-action { margin-left: auto; display: inline-flex; align-items: center; justify-content: center; gap: 4px; min-width: 18px; height: 18px; padding: 0 5px; border-radius: 2px; opacity: 0.85; }
+    #ctx-submenu .ctx-right-action { margin-left: auto; display: inline-flex; align-items: center; justify-content: center; gap: 4px; min-width: 18px; height: calc(18px * var(--text-scale)); padding: 0 5px; border-radius: 2px; opacity: 0.85; }
     #ctx-submenu .ctx-right-action-extra { margin-left: 4px; }
-    #ctx-submenu .ctx-right-action .ctx-ra-label { font-size: 11px; font-weight: 600; letter-spacing: 0.3px; }
+    #ctx-submenu .ctx-right-action .ctx-ra-label { font-size: calc(11px * var(--text-scale)); font-weight: 600; letter-spacing: 0.3px; }
     #ctx-submenu .ctx-right-action svg { width: 12px; height: 12px; }
     #ctx-submenu .ctx-right-action:hover { background: var(--hot); color: var(--on-hot); opacity: 1; }
     /* Green-tinted right action (e.g. SSH "internal"/"external" run
@@ -399,23 +401,23 @@
     /* Right-side shortcut slot (F9 Ops Q). Sits after ops-progress so
        it's the absolute rightmost thing on the footer. */
     #shortcut-bar-right { display: flex; gap: 4px; flex: 0 0 auto; }
-    #stash-label { display: inline-flex; align-items: center; gap: 6px; font-size: 11px; color: var(--fg-dim); letter-spacing: 0.5px; flex: 0 0 auto; font-weight: 600; }
+    #stash-label { display: inline-flex; align-items: center; gap: 6px; font-size: calc(11px * var(--text-scale)); color: var(--fg-dim); letter-spacing: 0.5px; flex: 0 0 auto; font-weight: 600; }
     #stash-label svg.glyph { width: 20px; height: 20px; }
     #stash-chips { display: flex; flex: 1 1 auto; gap: 4px; min-width: 220px; min-height: 28px; max-width: 70vw; align-items: center; border: 1px dashed var(--border-subtle); border-radius: 3px; padding: 2px 4px; overflow-x: auto; scrollbar-width: thin; }
     #stash-chips::-webkit-scrollbar { height: 4px; }
     #stash-chips::-webkit-scrollbar-thumb { background: var(--panel-active); border-radius: 2px; }
     #stash-chips.drop-hover { border-color: var(--accent); background: var(--panel-active); }
-    #stash-chips .chip { display: inline-flex; align-items: center; gap: 4px; padding: 2px 4px 2px 6px; background: var(--panel-active); border: 1px solid var(--border-subtle); border-radius: 3px; font-size: 11px; color: var(--fg); user-select: none; flex: 0 0 auto; line-height: 18px; }
+    #stash-chips .chip { display: inline-flex; align-items: center; gap: 4px; padding: 2px 4px 2px 6px; background: var(--panel-active); border: 1px solid var(--border-subtle); border-radius: 3px; font-size: calc(11px * var(--text-scale)); color: var(--fg); user-select: none; flex: 0 0 auto; line-height: calc(18px * var(--text-scale)); }
     #stash-chips .chip svg.glyph { width: 12px; height: 12px; flex: 0 0 auto; }
     #stash-chips .chip.dir svg.glyph { color: var(--accent); }
-    #stash-chips .chip .x { font-size: 13px; opacity: 0.7; padding: 0 2px; }
+    #stash-chips .chip .x { font-size: calc(13px * var(--text-scale)); opacity: 0.7; padding: 0 2px; }
     #stash-chips .chip .x:hover { opacity: 1; color: var(--hot); }
     #stash-chips .chip[draggable="true"] { cursor: default; }
-    #stash-chips .empty { color: var(--fg-dim); font-size: 11px; opacity: 0.7; padding: 0 4px; }
+    #stash-chips .empty { color: var(--fg-dim); font-size: calc(11px * var(--text-scale)); opacity: 0.7; padding: 0 4px; }
     .list.drop-hover { outline: 2px dashed var(--accent); outline-offset: -2px; }
-    footer button { background: var(--panel-active); color: var(--fg); border: 1px solid var(--border); border-radius: 2px; padding: 3px 8px; font: inherit; font-size: 12px; display: inline-flex; gap: 6px; align-items: baseline; }
+    footer button { background: var(--panel-active); color: var(--fg); border: 1px solid var(--border); border-radius: 2px; padding: 3px 8px; font: inherit; font-size: calc(12px * var(--text-scale)); display: inline-flex; gap: 6px; align-items: baseline; }
     footer button:hover { background: var(--accent); color: var(--on-accent); }
-    footer button b { font-weight: 600; color: var(--accent); font-size: 11px; }
+    footer button b { font-weight: 600; color: var(--accent); font-size: calc(11px * var(--text-scale)); }
     footer button:hover b { color: var(--on-accent); }
     .list { flex: 1; overflow-y: scroll; overflow-x: hidden; background: var(--bg); scrollbar-width: thin; scrollbar-gutter: stable; }
     .list::-webkit-scrollbar { width: 10px; }
@@ -446,14 +448,14 @@
        body's 13 px; the col-hdr was overriding to 11 px, so the same
        "8ch" turned into ~62 px in rows but only ~52 px in the
        header — columns drifted and the SIZE column looked unevenly
-       padded. Pin font-size:13px on the container (so the grid
+       padded. Pin font-size:calc(13px * var(--text-scale)) on the container (so the grid
        resolves identically), then shrink only the inner cell text. */
     /* Header padding-right = row padding-right (10px) + .list scrollbar
        gutter (10px). The list reserves 10px on its inline-end via
        scrollbar-gutter:stable, so row tracks are 10px narrower than the
        pane. Matching that here keeps header columns aligned with rows. */
-    .col-hdr { display: grid; gap: 4px; padding: 4px 20px 4px 8px; background: var(--tab-bar-bg); border-bottom: 1px solid var(--border-subtle); font-weight: 600; color: var(--fg-dim); font-size: 13px; user-select: none; }
-    .col-hdr .cell { font-size: 11px; text-transform: uppercase; letter-spacing: 0.5px; }
+    .col-hdr { display: grid; gap: 4px; padding: 4px 20px 4px 8px; background: var(--tab-bar-bg); border-bottom: 1px solid var(--border-subtle); font-weight: 600; color: var(--fg-dim); font-size: calc(13px * var(--text-scale)); user-select: none; }
+    .col-hdr .cell { font-size: calc(11px * var(--text-scale)); text-transform: uppercase; letter-spacing: 0.5px; }
     .col-hdr .cell.sortable { }
     .col-hdr .cell.sortable:hover { color: var(--fg); }
     .row { display: grid; gap: 4px; padding: 2px 10px 2px 8px; align-items: center; white-space: nowrap; user-select: none; color: var(--fg); }
@@ -490,7 +492,7 @@
        progress without parsing its stderr) + file list preview. */
     .upload-spinner { width: 20px; height: 20px; border: 2px solid var(--border-subtle); border-top-color: var(--accent); border-radius: 50%; animation: upload-spin 0.8s linear infinite; flex: 0 0 auto; }
     @keyframes upload-spin { to { transform: rotate(360deg); } }
-    .upload-files { list-style: none; padding: 0; margin: 10px 0 0 0; font-family: "GoFramework Code", ui-monospace, monospace; font-size: 11px; color: var(--fg-dim); max-height: 160px; overflow: auto; }
+    .upload-files { list-style: none; padding: 0; margin: 10px 0 0 0; font-family: "GoFramework Code", ui-monospace, monospace; font-size: calc(11px * var(--text-scale)); color: var(--fg-dim); max-height: 160px; overflow: auto; }
     .upload-files li { padding: 2px 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
     dialog input, dialog select { background: var(--input-bg); color: var(--fg); border: 1px solid var(--border); padding: 4px 6px; font: inherit; }
     dialog input { width: 300px; }
@@ -502,7 +504,7 @@
        the far right via margin-left: auto). Dialogs that opt into the
        new chrome wrap their contents in .dlg-header / .dlg-body /
        .dlg-footer blocks. */
-    dialog .dlg-header { display: flex; align-items: center; justify-content: space-between; padding: 8px 12px; border-bottom: 1px solid var(--border-subtle); background: var(--header-bg); font-size: 13px; font-weight: 600; color: var(--fg); border-radius: 4px 4px 0 0; }
+    dialog .dlg-header { display: flex; align-items: center; justify-content: space-between; padding: 8px 12px; border-bottom: 1px solid var(--border-subtle); background: var(--header-bg); font-size: calc(13px * var(--text-scale)); font-weight: 600; color: var(--fg); border-radius: 4px 4px 0 0; }
     dialog .dlg-header .dlg-x { width: 22px; height: 22px; border: 1px solid transparent; background: transparent; color: var(--fg-dim); border-radius: 3px; padding: 0; display: inline-flex; align-items: center; justify-content: center; margin: 0; }
     dialog .dlg-header .dlg-x:hover { background: var(--hot); color: var(--on-hot); border-color: var(--hot); }
     dialog .dlg-header .dlg-x svg.glyph { width: 12px; height: 12px; }
@@ -512,27 +514,27 @@
        form for the selected entry. */
     #plugin-config-dialog .pcd-body { min-width: 640px; max-width: 820px; }
     #plugin-config-dialog .pcd-path-row { display: flex; align-items: baseline; gap: 12px; margin-bottom: 6px; }
-    #plugin-config-dialog .pcd-path { flex: 1 1 auto; font-size: 11px; color: var(--fg-dim); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-    #plugin-config-dialog .pcd-link { background: transparent; border: 0; padding: 0; color: var(--accent); font: inherit; font-size: 11px; cursor: pointer; text-decoration: underline; }
+    #plugin-config-dialog .pcd-path { flex: 1 1 auto; font-size: calc(11px * var(--text-scale)); color: var(--fg-dim); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    #plugin-config-dialog .pcd-link { background: transparent; border: 0; padding: 0; color: var(--accent); font: inherit; font-size: calc(11px * var(--text-scale)); cursor: pointer; text-decoration: underline; }
     #plugin-config-dialog .pcd-link:hover { color: var(--fg); }
-    #plugin-config-dialog .pcd-error { color: #c0382b; font-size: 12px; margin: 0 0 8px 0; min-height: 14px; }
+    #plugin-config-dialog .pcd-error { color: #c0382b; font-size: calc(12px * var(--text-scale)); margin: 0 0 8px 0; min-height: 14px; }
     #plugin-config-dialog .pcd-grid { display: grid; grid-template-columns: 180px 1fr; gap: 12px; }
     #plugin-config-dialog .pcd-list { display: flex; flex-direction: column; gap: 2px; border: 1px solid var(--border-subtle); border-radius: 3px; padding: 4px; min-height: 240px; background: var(--input-bg); }
-    #plugin-config-dialog .pcd-list .pcd-item { font-size: 12px; padding: 4px 8px; border-radius: 2px; cursor: pointer; user-select: none; color: var(--fg); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    #plugin-config-dialog .pcd-list .pcd-item { font-size: calc(12px * var(--text-scale)); padding: 4px 8px; border-radius: 2px; cursor: pointer; user-select: none; color: var(--fg); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
     #plugin-config-dialog .pcd-list .pcd-item:hover { background: var(--panel-active); }
     #plugin-config-dialog .pcd-list .pcd-item.selected { background: var(--accent); color: var(--on-accent); }
     #plugin-config-dialog .pcd-list .pcd-item.dirty::after { content: " •"; color: #d2902a; }
-    #plugin-config-dialog .pcd-add { margin-top: auto; background: transparent; border: 1px dashed var(--border); color: var(--fg-dim); border-radius: 3px; padding: 4px 8px; font: inherit; font-size: 12px; cursor: pointer; }
+    #plugin-config-dialog .pcd-add { margin-top: auto; background: transparent; border: 1px dashed var(--border); color: var(--fg-dim); border-radius: 3px; padding: 4px 8px; font: inherit; font-size: calc(12px * var(--text-scale)); cursor: pointer; }
     #plugin-config-dialog .pcd-add:hover { color: var(--fg); border-color: var(--fg-dim); }
     #plugin-config-dialog .pcd-form { display: flex; flex-direction: column; gap: 6px; min-height: 240px; }
-    #plugin-config-dialog .pcd-form-empty { color: var(--fg-dim); font-size: 12px; padding: 12px; }
+    #plugin-config-dialog .pcd-form-empty { color: var(--fg-dim); font-size: calc(12px * var(--text-scale)); padding: 12px; }
     #plugin-config-dialog .pcd-field { display: grid; grid-template-columns: 110px 1fr; gap: 8px; align-items: center; }
-    #plugin-config-dialog .pcd-field label { color: var(--fg-dim); font-size: 11px; user-select: none; }
+    #plugin-config-dialog .pcd-field label { color: var(--fg-dim); font-size: calc(11px * var(--text-scale)); user-select: none; }
     #plugin-config-dialog .pcd-field label .pcd-req { color: #c0382b; margin-left: 2px; }
-    #plugin-config-dialog .pcd-field input { background: var(--input-bg); color: var(--fg); border: 1px solid var(--border-subtle); border-radius: 3px; padding: 4px 6px; font: inherit; font-size: 12px; outline: none; }
+    #plugin-config-dialog .pcd-field input { background: var(--input-bg); color: var(--fg); border: 1px solid var(--border-subtle); border-radius: 3px; padding: 4px 6px; font: inherit; font-size: calc(12px * var(--text-scale)); outline: none; }
     #plugin-config-dialog .pcd-field input:focus { border-color: var(--accent); }
-    #plugin-config-dialog .pcd-field-help { grid-column: 2; font-size: 11px; color: var(--fg-dim); }
-    #plugin-config-dialog .pcd-delete { margin-top: 8px; align-self: flex-start; background: transparent; border: 1px solid var(--border-subtle); color: #c0382b; border-radius: 3px; padding: 4px 10px; font: inherit; font-size: 12px; cursor: pointer; }
+    #plugin-config-dialog .pcd-field-help { grid-column: 2; font-size: calc(11px * var(--text-scale)); color: var(--fg-dim); }
+    #plugin-config-dialog .pcd-delete { margin-top: 8px; align-self: flex-start; background: transparent; border: 1px solid var(--border-subtle); color: #c0382b; border-radius: 3px; padding: 4px 10px; font: inherit; font-size: calc(12px * var(--text-scale)); cursor: pointer; }
     #plugin-config-dialog .pcd-delete:hover { border-color: #c0382b; background: rgba(192,56,43,0.08); }
     /* Settings dialog can grow tall — cap it and scroll the body, but
        hide the platform scrollbar in favour of soft top/bottom mask
@@ -565,9 +567,9 @@
     dialog button { display: inline-flex; align-items: center; justify-content: center; gap: 4px; }
     dialog button svg.glyph { width: 12px; height: 12px; flex: 0 0 auto; }
     header { display: flex; align-items: center; gap: 12px; }
-    header label { color: var(--fg-dim); user-select: none; font-size: 12px; }
+    header label { color: var(--fg-dim); user-select: none; font-size: calc(12px * var(--text-scale)); }
     header label input { margin-right: 4px; vertical-align: middle; }
-    header select { background: var(--input-bg); color: var(--fg); border: 1px solid var(--border); font: inherit; font-size: 12px; padding: 2px 4px; border-radius: 2px; }
+    header select { background: var(--input-bg); color: var(--fg); border: 1px solid var(--border); font: inherit; font-size: calc(12px * var(--text-scale)); padding: 2px 4px; border-radius: 2px; }
     header .header-spacer { flex: 1 1 auto; }
     header .header-btn { background: transparent; color: var(--fg); border: 1px solid transparent; border-radius: 3px; padding: 3px; display: inline-flex; align-items: center; justify-content: center; width: 26px; height: 26px; }
     header .header-btn:hover { background: var(--panel-active); border-color: var(--border-subtle); }
@@ -585,9 +587,9 @@
     .pane-toolbar .spacer { flex: 1 1 auto; }
     .filter-row { display: flex; align-items: center; background: var(--input-bg); border-bottom: 1px solid var(--border-subtle); padding-right: 2px; }
     .filter-row[hidden] { display: none; }
-    .filter-row > input { flex: 1 1 auto; background: transparent; border: none; padding: 4px 10px; color: var(--fg); font: inherit; font-size: 12px; outline: none; }
+    .filter-row > input { flex: 1 1 auto; background: transparent; border: none; padding: 4px 10px; color: var(--fg); font: inherit; font-size: calc(12px * var(--text-scale)); outline: none; }
     .filter-row > input:focus { background: var(--input-bg-focus); }
-    .filter-row .tool { flex: 0 0 auto; background: transparent; color: var(--fg); border: 1px solid transparent; border-radius: 3px; padding: 0 6px; margin: 2px; display: inline-flex; align-items: center; justify-content: center; min-width: 26px; height: 22px; font: inherit; cursor: pointer; user-select: none; }
+    .filter-row .tool { flex: 0 0 auto; background: transparent; color: var(--fg); border: 1px solid transparent; border-radius: 3px; padding: 0 6px; margin: 2px; display: inline-flex; align-items: center; justify-content: center; min-width: 26px; height: calc(22px * var(--text-scale)); font: inherit; cursor: pointer; user-select: none; }
     .filter-row .tool:hover { background: var(--panel-active); border-color: var(--border-subtle); }
     .filter-row .tool svg { width: 14px; height: 14px; display: block; }
     /* Search row: input flex-grows; the Aa toggle + Go button sit on the
@@ -596,9 +598,9 @@
        as the Filter/Hidden toolbar toggles above. */
     .search-row { display: flex; align-items: center; background: var(--input-bg); border-bottom: 1px solid var(--border-subtle); padding-right: 2px; }
     .search-row[hidden] { display: none; }
-    .search-row > input { flex: 1 1 auto; background: transparent; border: none; padding: 4px 10px; color: var(--fg); font: inherit; font-size: 12px; outline: none; }
+    .search-row > input { flex: 1 1 auto; background: transparent; border: none; padding: 4px 10px; color: var(--fg); font: inherit; font-size: calc(12px * var(--text-scale)); outline: none; }
     .search-row > input:focus { background: var(--input-bg-focus); }
-    .search-row .tool { flex: 0 0 auto; background: transparent; color: var(--fg); border: 1px solid transparent; border-radius: 3px; padding: 0 6px; margin: 2px; display: inline-flex; align-items: center; justify-content: center; min-width: 26px; height: 22px; font: inherit; font-size: 11px; font-weight: 700; letter-spacing: 0.5px; cursor: pointer; user-select: none; }
+    .search-row .tool { flex: 0 0 auto; background: transparent; color: var(--fg); border: 1px solid transparent; border-radius: 3px; padding: 0 6px; margin: 2px; display: inline-flex; align-items: center; justify-content: center; min-width: 26px; height: calc(22px * var(--text-scale)); font: inherit; font-size: calc(11px * var(--text-scale)); font-weight: 700; letter-spacing: 0.5px; cursor: pointer; user-select: none; }
     .search-row .tool:hover { background: var(--panel-active); border-color: var(--border-subtle); }
     .search-row .tool.active { background: var(--accent); color: var(--on-accent); border-color: var(--accent); }
     .search-row .tool svg { width: 14px; height: 14px; display: block; }
@@ -637,9 +639,9 @@
        Higher z-index than .pane-overlay so it wins when both are open. */
     .quick-viewer { position: absolute; inset: 0; z-index: 8; display: flex; flex-direction: column; background: var(--bg); color: var(--fg); }
     .quick-viewer[hidden] { display: none; }
-    .qv-header { display: flex; align-items: center; gap: 8px; padding: 6px 8px; border-bottom: 1px solid var(--border-subtle); background: var(--header-bg); font-size: 12px; flex: 0 0 auto; }
+    .qv-header { display: flex; align-items: center; gap: 8px; padding: 6px 8px; border-bottom: 1px solid var(--border-subtle); background: var(--header-bg); font-size: calc(12px * var(--text-scale)); flex: 0 0 auto; }
     .qv-title { font-weight: 600; flex: 1 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-    .qv-meta  { color: var(--fg-dim); font-size: 11px; flex: 0 0 auto; }
+    .qv-meta  { color: var(--fg-dim); font-size: calc(11px * var(--text-scale)); flex: 0 0 auto; }
     .qv-close { width: 22px; height: 22px; display: inline-flex; align-items: center; justify-content: center; border: 1px solid transparent; background: transparent; color: var(--fg-dim); border-radius: 3px; padding: 0; cursor: pointer; }
     .qv-close:hover { background: var(--hot); color: var(--on-hot); border-color: var(--hot); }
     /* Generic container — block layout by default so the text-mode <pre>
@@ -665,9 +667,9 @@
        bar on the right is the place in the file (a click or a drag goes
        there), the status line under it says where, what runs, the mode. */
     .qv-body.qv-text { display: flex; flex-direction: column; overflow: hidden; }
-    .qv-info-head { flex: 0 0 auto; padding: 8px 12px; border-bottom: 1px solid var(--border-subtle); background: var(--panel); font-size: 12px; }
-    .qv-info-head .qv-info-summary { margin-bottom: 4px; font-size: 12px; }
-    .qv-info-head .qv-info-details { font-size: 11px; line-height: 1.4; max-height: 6em; overflow: auto; }
+    .qv-info-head { flex: 0 0 auto; padding: 8px 12px; border-bottom: 1px solid var(--border-subtle); background: var(--panel); font-size: calc(12px * var(--text-scale)); }
+    .qv-info-head .qv-info-summary { margin-bottom: 4px; font-size: calc(12px * var(--text-scale)); }
+    .qv-info-head .qv-info-details { font-size: calc(11px * var(--text-scale)); line-height: 1.4; max-height: 6em; overflow: auto; }
     .qv-view { flex: 1 1 auto; display: flex; min-height: 0; min-width: 0; }
     .qv-lines { flex: 1 1 auto; min-width: 0; overflow-x: hidden; overflow-y: hidden; padding: 4px 0; font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 12px; line-height: 17px; white-space: pre; cursor: text; }
     .qv-lines.cut { overflow-x: auto; }
@@ -679,13 +681,13 @@
     .qv-hex-bar { color: var(--fg-dim); }
     .qv-bar { flex: 0 0 10px; position: relative; background: var(--panel); border-left: 1px solid var(--border-subtle); cursor: pointer; }
     .qv-thumb { position: absolute; left: 1px; right: 1px; min-height: 16px; border-radius: 3px; background: var(--border); }
-    .qv-status { flex: 0 0 auto; display: flex; align-items: center; gap: 10px; padding: 3px 10px; border-top: 1px solid var(--border-subtle); background: var(--header-bg); color: var(--fg-dim); font-size: 11px; white-space: nowrap; overflow: hidden; }
+    .qv-status { flex: 0 0 auto; display: flex; align-items: center; gap: 10px; padding: 3px 10px; border-top: 1px solid var(--border-subtle); background: var(--header-bg); color: var(--fg-dim); font-size: calc(11px * var(--text-scale)); white-space: nowrap; overflow: hidden; }
     .qv-status .qv-busy { color: var(--accent); }
     .qv-status .qv-message { flex: 1 1 auto; min-width: 0; color: var(--warn, var(--accent)); overflow: hidden; text-overflow: ellipsis; }
     /* Stop at the line's end before the mode, which keeps the room of its widest form ("100% wrap"), so neither moves as the share does: as goframework's Viewers */
     .qv-status .qv-mode { margin-left: auto; min-width: 10ch; text-align: right; font-variant-numeric: tabular-nums; }
-    .qv-status button { font-size: 11px; padding: 0 8px; height: 18px; }
-    .qv-menu { flex: 0 0 auto; width: 22px; height: 22px; display: inline-flex; align-items: center; justify-content: center; border: 1px solid transparent; background: transparent; color: var(--fg-dim); border-radius: 3px; padding: 0; cursor: pointer; font-size: 14px; }
+    .qv-status button { font-size: calc(11px * var(--text-scale)); padding: 0 8px; height: calc(18px * var(--text-scale)); }
+    .qv-menu { flex: 0 0 auto; width: 22px; height: 22px; display: inline-flex; align-items: center; justify-content: center; border: 1px solid transparent; background: transparent; color: var(--fg-dim); border-radius: 3px; padding: 0; cursor: pointer; font-size: calc(14px * var(--text-scale)); }
     .qv-menu:hover { background: var(--panel-active); color: var(--fg); }
     .qv-menu[hidden] { display: none; }
     #ctx-menu .item.lit .glyph-emoji, #ctx-submenu .item.lit .glyph-emoji { color: var(--accent); }
@@ -698,7 +700,7 @@
     /* Markdown branch: typography for rendered HTML. Keep things compact;
        this is a quick viewer, not a documentation site. */
     .qv-body.qv-md { padding: 0; }
-    .qv-md-inner { padding: 12px 18px; max-width: 80ch; line-height: 1.5; font-size: 13px; }
+    .qv-md-inner { padding: 12px 18px; max-width: 80ch; line-height: 1.5; font-size: calc(13px * var(--text-scale)); }
     .qv-md-inner h1, .qv-md-inner h2, .qv-md-inner h3, .qv-md-inner h4 { margin: 1em 0 0.4em; line-height: 1.2; }
     .qv-md-inner h1 { font-size: 1.6em; border-bottom: 1px solid var(--border-subtle); padding-bottom: 0.2em; }
     .qv-md-inner h2 { font-size: 1.3em; border-bottom: 1px solid var(--border-subtle); padding-bottom: 0.15em; }
@@ -717,8 +719,8 @@
     /* A binary file: what the daemon's Inspect says of it (a summary,
        details: ELF arch, PE subsystem, image dimensions…), in .qv-info-head
        above its bytes in hex. */
-    .qv-info-summary { font-size: 14px; font-weight: 600; color: var(--fg); margin-bottom: 14px; line-height: 1.4; }
-    .qv-info-details { margin: 0; font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 12px; line-height: 1.6; color: var(--fg-dim); white-space: pre; }
+    .qv-info-summary { font-size: calc(14px * var(--text-scale)); font-weight: 600; color: var(--fg); margin-bottom: 14px; line-height: 1.4; }
+    .qv-info-details { margin: 0; font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: calc(12px * var(--text-scale)); line-height: 1.6; color: var(--fg-dim); white-space: pre; }
     /* Per-session wrapper: one xterm instance lives inside each. All
        wrappers stack at the same spot; only the one whose tab is
        active carries the `active` class and shows. visibility:hidden
@@ -871,14 +873,14 @@
   <div id="ctx-submenu"></div>
   <dialog id="info-dialog" data-ui="info">
     <div class="dlg-header"><span>Info</span><button type="button" class="dlg-x" data-ui="info.x" data-action="close" aria-label="Close"><svg class="glyph"><use href="#icon-close"/></svg></button></div>
-    <div class="dlg-body"><pre id="info-body" data-text="{text}" style="margin:0;font:inherit;font-size:12px;max-width:560px;white-space:pre-wrap;word-break:break-all"></pre></div>
+    <div class="dlg-body"><pre id="info-body" data-text="{text}" style="margin:0;font:inherit;font-size:calc(12px * var(--text-scale));max-width:560px;white-space:pre-wrap;word-break:break-all"></pre></div>
     <div class="dlg-footer">
       <button type="button" id="info-close" data-ui="info.ok" data-action="ok" class="primary">OK</button>
     </div>
   </dialog>
   <dialog id="confirm-dialog" data-ui="confirm">
     <div class="dlg-header"><span>Confirm</span><button type="button" class="dlg-x" data-ui="confirm.x" data-action="close" aria-label="Close"><svg class="glyph"><use href="#icon-close"/></svg></button></div>
-    <div class="dlg-body"><pre id="confirm-body" data-text="{text}" style="margin:0;font:inherit;font-size:12px;max-width:560px;white-space:pre-wrap;word-break:break-all"></pre></div>
+    <div class="dlg-body"><pre id="confirm-body" data-text="{text}" style="margin:0;font:inherit;font-size:calc(12px * var(--text-scale));max-width:560px;white-space:pre-wrap;word-break:break-all"></pre></div>
     <div class="dlg-footer">
       <button type="button" id="confirm-ok" data-ui="confirm.ok" data-action="ok" class="primary">OK</button>
       <button type="button" id="confirm-cancel" data-ui="confirm.cancel" data-action="cancel" class="cancel">Cancel</button>
@@ -888,7 +890,7 @@
     <div class="dlg-header"><span id="input-title" data-text="{title}">Input</span><button type="button" class="dlg-x" data-ui="input.x" data-action="close" aria-label="Close"><svg class="glyph"><use href="#icon-close"/></svg></button></div>
     <form id="input-form">
       <div class="dlg-body" style="min-width:320px">
-        <div id="input-message" data-text="{text}" data-shows="hasMessage" hidden style="margin: 0 0 8px 0; font-size: 12px; opacity: 0.85; white-space: pre-wrap; word-break: break-word;"></div>
+        <div id="input-message" data-text="{text}" data-shows="hasMessage" hidden style="margin: 0 0 8px 0; font-size: calc(12px * var(--text-scale)); opacity: 0.85; white-space: pre-wrap; word-break: break-word;"></div>
         <input type="text" id="input-field" data-ui="input.text" autocomplete="off" style="width:100%">
       </div>
       <div class="dlg-footer">
@@ -901,15 +903,15 @@
     <div class="dlg-header"><span id="viewer-search-title" data-text="{title}">Search</span><button type="button" class="dlg-x" data-ui="viewerSearch.x" data-action="close" aria-label="Close"><svg class="glyph"><use href="#icon-close"/></svg></button></div>
     <form id="viewer-search-form">
       <div class="dlg-body" style="min-width:320px;display:flex;flex-direction:column;gap:8px">
-        <label for="viewer-search-text" style="font-size:12px;color:var(--fg-dim)">Find</label>
+        <label for="viewer-search-text" style="font-size:calc(12px * var(--text-scale));color:var(--fg-dim)">Find</label>
         <input type="text" id="viewer-search-text" data-ui="viewerSearch.text" autocomplete="off" style="width:100%">
         <div style="display:flex;align-items:center;gap:6px">
           <input type="checkbox" id="viewer-search-regexp" data-ui="viewerSearch.regexp" style="margin:0;width:13px;height:13px">
-          <label for="viewer-search-regexp" style="font-size:12px;cursor:pointer">regular expression</label>
+          <label for="viewer-search-regexp" style="font-size:calc(12px * var(--text-scale));cursor:pointer">regular expression</label>
         </div>
         <div style="display:flex;align-items:center;gap:6px">
           <input type="checkbox" id="viewer-search-case" data-ui="viewerSearch.ignoreCase" style="margin:0;width:13px;height:13px">
-          <label for="viewer-search-case" style="font-size:12px;cursor:pointer">ignore case</label>
+          <label for="viewer-search-case" style="font-size:calc(12px * var(--text-scale));cursor:pointer">ignore case</label>
         </div>
       </div>
       <div class="dlg-footer">
@@ -923,13 +925,13 @@
     <style>
       #download-dialog .dl-group { border:1px solid var(--border-subtle); border-radius:4px; padding:8px 10px; margin-bottom:8px; }
       #download-dialog .dl-group.disabled { opacity:0.55; }
-      #download-dialog .dl-group h4 { margin:0 0 6px 0; font-size:12px; font-weight:700; color:var(--fg); display:flex; align-items:center; gap:6px; }
+      #download-dialog .dl-group h4 { margin:0 0 6px 0; font-size:calc(12px * var(--text-scale)); font-weight:700; color:var(--fg); display:flex; align-items:center; gap:6px; }
       #download-dialog .dl-group .row { display:flex; justify-content:flex-start; gap:6px; align-items:center; margin:4px 0 0 0; padding:0; }
-      #download-dialog .dl-group input[type="text"] { flex:1 1 0; min-width:0; width:auto; box-sizing:border-box; margin:0; font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace; font-size:12px; background:var(--input-bg); color:var(--fg); border:1px solid var(--border); border-radius:4px; padding:5px 7px; text-align:left; }
-      #download-dialog .dl-group .mirror-row { display:flex; justify-content:flex-start; align-items:center; gap:6px; margin:6px 0 0 0; padding:0; font-size:11px; color:var(--fg-dim); }
+      #download-dialog .dl-group input[type="text"] { flex:1 1 0; min-width:0; width:auto; box-sizing:border-box; margin:0; font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace; font-size:calc(12px * var(--text-scale)); background:var(--input-bg); color:var(--fg); border:1px solid var(--border); border-radius:4px; padding:5px 7px; text-align:left; }
+      #download-dialog .dl-group .mirror-row { display:flex; justify-content:flex-start; align-items:center; gap:6px; margin:6px 0 0 0; padding:0; font-size:calc(11px * var(--text-scale)); color:var(--fg-dim); }
       #download-dialog .dl-group .mirror-row input[type="checkbox"] { margin:0; padding:0; flex:0 0 auto; width:13px; height:13px; }
       #download-dialog .dl-group .mirror-row label { margin:0; padding:0; cursor:pointer; }
-      #download-dialog .dl-group .excludes-row { display:none; flex-direction:column; gap:4px; margin-top:6px; font-size:11px; color:var(--fg-dim); }
+      #download-dialog .dl-group .excludes-row { display:none; flex-direction:column; gap:4px; margin-top:6px; font-size:calc(11px * var(--text-scale)); color:var(--fg-dim); }
       #download-dialog .dl-group .excludes-row.on { display:flex; }
       #download-dialog .dl-group .excludes-row label { white-space:nowrap; }
       #download-dialog .dl-group .dl-ex-checks { display:flex; flex-wrap:wrap; gap:6px 12px; align-items:center; }
@@ -940,7 +942,7 @@
       #download-dialog .dl-group .go-btn svg.glyph { width:16px; height:16px; }
     </style>
     <div class="dlg-body" style="min-width:560px">
-      <div style="font-size:12px;color:var(--fg-dim);margin-bottom:8px;word-break:break-all">To: <b id="download-target" data-text="{folder}" style="color:var(--fg);font-weight:700"></b></div>
+      <div style="font-size:calc(12px * var(--text-scale));color:var(--fg-dim);margin-bottom:8px;word-break:break-all">To: <b id="download-target" data-text="{folder}" style="color:var(--fg);font-weight:700"></b></div>
 
       <div class="dl-group" data-scheme="ftp">
         <h4>FTP</h4>
@@ -968,14 +970,14 @@
         <div class="excludes-row"></div>
       </div>
 
-      <div id="download-status" data-text="{error}" style="margin-top:6px;font-size:11px;color:var(--err,#c33);min-height:14px"></div>
+      <div id="download-status" data-text="{error}" style="margin-top:6px;font-size:calc(11px * var(--text-scale));color:var(--err,#c33);min-height:14px"></div>
     </div>
   </dialog>
   <dialog id="notes-dialog" data-ui="notes">
     <div class="dlg-header"><span>Notes</span><button type="button" class="dlg-x" data-ui="notes.x" data-action="close" aria-label="Close"><svg class="glyph"><use href="#icon-close"/></svg></button></div>
     <div class="dlg-body" style="min-width:560px">
-      <textarea id="notes-text" data-ui="notes.text" spellcheck="false" placeholder="Paste / type notes here. Saved to the workspace state file." style="width:100%;height:60vh;min-height:240px;box-sizing:border-box;font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:12px;resize:vertical;background:var(--input-bg);color:var(--fg);border:1px solid var(--border);border-radius:4px;padding:8px"></textarea>
-      <div id="notes-status" data-text="{status}" style="margin-top:6px;font-size:11px;opacity:0.7;min-height:14px"></div>
+      <textarea id="notes-text" data-ui="notes.text" spellcheck="false" placeholder="Paste / type notes here. Saved to the workspace state file." style="width:100%;height:60vh;min-height:240px;box-sizing:border-box;font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:calc(12px * var(--text-scale));resize:vertical;background:var(--input-bg);color:var(--fg);border:1px solid var(--border);border-radius:4px;padding:8px"></textarea>
+      <div id="notes-status" data-text="{status}" style="margin-top:6px;font-size:calc(11px * var(--text-scale));opacity:0.7;min-height:14px"></div>
     </div>
     <div class="dlg-footer">
       <button type="button" id="notes-close" data-ui="notes.close" data-action="close" class="primary">Close</button>
@@ -983,7 +985,7 @@
   </dialog>
   <dialog id="drop-op-dialog" data-ui="drop">
     <div class="dlg-header"><span>Drop</span><button type="button" class="dlg-x" data-ui="drop.x" data-action="close" aria-label="Close"><svg class="glyph"><use href="#icon-close"/></svg></button></div>
-    <div class="dlg-body"><pre id="drop-op-body" data-text="{text}" style="margin:0;font:inherit;font-size:12px;max-width:560px;white-space:pre-wrap;word-break:break-all"></pre></div>
+    <div class="dlg-body"><pre id="drop-op-body" data-text="{text}" style="margin:0;font:inherit;font-size:calc(12px * var(--text-scale));max-width:560px;white-space:pre-wrap;word-break:break-all"></pre></div>
     <div class="dlg-footer">
       <button type="button" id="drop-op-copy" data-ui="drop.copy" data-action="copy" class="primary">Copy</button>
       <button type="button" id="drop-op-move" data-ui="drop.move" data-action="move">Move</button>
@@ -996,33 +998,43 @@
     <div class="dlg-header"><span>Settings</span><button type="button" class="dlg-x" data-ui="settings.x" data-action="close" aria-label="Close"><svg class="glyph"><use href="#icon-close"/></svg></button></div>
     <div class="dlg-body">
       <div style="display:grid;grid-template-columns:auto 1fr;gap:8px 12px;align-items:center;min-width:380px">
-        <label for="theme-select" style="color:var(--fg-dim);font-size:12px">Theme</label>
+        <label for="theme-select" style="color:var(--fg-dim);font-size:calc(12px * var(--text-scale))">Theme</label>
         <select id="theme-select" data-ui="settings.theme"><!-- the web's themes, from src/features/themes.ts --></select>
-        <label for="settings-viewer" style="color:var(--fg-dim);font-size:12px">Viewer (F3)</label>
+        <label for="settings-text-size" style="color:var(--fg-dim);font-size:calc(12px * var(--text-scale))">Text size</label>
+        <div style="display:flex;gap:4px;align-items:center" data-shows="ownText">
+          <select id="settings-text-size" data-ui="settings.textSize" data-uis="web desktop" data-about="the interface's text size (menus, the file lists, dialogs, the status bar), percent of the UI's own, kept per kind of renderer" style="flex:1 1 auto"><!-- src/features/textsize.ts --></select>
+          <button type="button" id="settings-text-size-reset" data-ui="settings.textSizeReset" data-action="resetTextSize" data-uis="web desktop" class="icon-btn" title="Reset the text size to the default"><svg class="glyph"><use href="#icon-refresh"/></svg></button>
+        </div>
+        <label for="settings-terminal-text-size" style="color:var(--fg-dim);font-size:calc(12px * var(--text-scale))">Terminal text size</label>
+        <div style="display:flex;gap:4px;align-items:center" data-shows="ownText">
+          <select id="settings-terminal-text-size" data-ui="settings.terminalTextSize" data-uis="web desktop" data-about="the terminals' text size, percent of the UI's own, kept per kind of renderer" style="flex:1 1 auto"><!-- src/features/textsize.ts --></select>
+          <button type="button" id="settings-terminal-text-size-reset" data-ui="settings.terminalTextSizeReset" data-action="resetTextSize" data-uis="web desktop" class="icon-btn" title="Reset the terminal text size to the default"><svg class="glyph"><use href="#icon-refresh"/></svg></button>
+        </div>
+        <label for="settings-viewer" style="color:var(--fg-dim);font-size:calc(12px * var(--text-scale))">Viewer (F3)</label>
         <div style="display:flex;gap:4px;align-items:center">
           <select id="settings-viewer" data-ui="settings.viewer" style="flex:1 1 auto"></select>
           <button type="button" id="settings-viewer-add" data-ui="settings.viewerAdd" data-action="addProgram" class="icon-btn" title="Add viewer"><svg class="glyph"><use href="#icon-file-new"/></svg></button>
           <button type="button" id="settings-viewer-del" data-ui="settings.viewerRemove" data-action="removeProgram" class="icon-btn" title="Remove selected viewer"><svg class="glyph"><use href="#icon-trash"/></svg></button>
         </div>
-        <label for="settings-editor" style="color:var(--fg-dim);font-size:12px">Editor (F4)</label>
+        <label for="settings-editor" style="color:var(--fg-dim);font-size:calc(12px * var(--text-scale))">Editor (F4)</label>
         <div style="display:flex;gap:4px;align-items:center">
           <select id="settings-editor" data-ui="settings.editor" style="flex:1 1 auto"></select>
           <button type="button" id="settings-editor-add" data-ui="settings.editorAdd" data-action="addProgram" class="icon-btn" title="Add editor"><svg class="glyph"><use href="#icon-file-new"/></svg></button>
           <button type="button" id="settings-editor-del" data-ui="settings.editorRemove" data-action="removeProgram" class="icon-btn" title="Remove selected editor"><svg class="glyph"><use href="#icon-trash"/></svg></button>
         </div>
-        <label for="settings-terminal" style="color:var(--fg-dim);font-size:12px">Terminal</label>
+        <label for="settings-terminal" style="color:var(--fg-dim);font-size:calc(12px * var(--text-scale))">Terminal</label>
         <div style="display:flex;gap:4px;align-items:center">
           <select id="settings-terminal" data-ui="settings.terminal" style="flex:1 1 auto"></select>
           <button type="button" id="settings-terminal-add" data-ui="settings.terminalAdd" data-action="addProgram" class="icon-btn" title="Add terminal"><svg class="glyph"><use href="#icon-file-new"/></svg></button>
           <button type="button" id="settings-terminal-del" data-ui="settings.terminalRemove" data-action="removeProgram" class="icon-btn" title="Remove selected terminal"><svg class="glyph"><use href="#icon-trash"/></svg></button>
         </div>
-        <label for="settings-compare" style="color:var(--fg-dim);font-size:12px">Compare tool</label>
+        <label for="settings-compare" style="color:var(--fg-dim);font-size:calc(12px * var(--text-scale))">Compare tool</label>
         <div style="display:flex;gap:4px;align-items:center">
           <select id="settings-compare" data-ui="settings.compare" style="flex:1 1 auto"></select>
           <button type="button" id="settings-compare-add" data-ui="settings.compareAdd" data-action="addProgram" class="icon-btn" title="Add compare tool"><svg class="glyph"><use href="#icon-file-new"/></svg></button>
           <button type="button" id="settings-compare-del" data-ui="settings.compareRemove" data-action="removeProgram" class="icon-btn" title="Remove selected compare tool"><svg class="glyph"><use href="#icon-trash"/></svg></button>
         </div>
-        <label for="settings-ssh-client" style="color:var(--fg-dim);font-size:12px">SSH client</label>
+        <label for="settings-ssh-client" style="color:var(--fg-dim);font-size:calc(12px * var(--text-scale))">SSH client</label>
         <div style="display:flex;gap:4px;align-items:center">
           <select id="settings-ssh-client" data-ui="settings.sshClient" data-shows="alwaysHidden" style="flex:1 1 auto"></select>
           <button type="button" id="settings-ssh-client-add" data-ui="settings.sshClientAdd" data-action="addProgram" data-shows="alwaysHidden" class="icon-btn" title="Add SSH client"><svg class="glyph"><use href="#icon-file-new"/></svg></button>
@@ -1030,54 +1042,54 @@
         </div>
         <div style="grid-column:2;justify-self:start;display:flex;align-items:center;gap:6px">
           <input type="checkbox" id="settings-dblclick-open" data-ui="settings.doubleClick" style="margin:0;width:13px;height:13px;flex:0 0 auto">
-          <label for="settings-dblclick-open" style="font-size:12px;cursor:pointer">Double-click opens file with the OS default application</label>
+          <label for="settings-dblclick-open" style="font-size:calc(12px * var(--text-scale));cursor:pointer">Double-click opens file with the OS default application</label>
         </div>
       </div>
       <div id="settings-filetypes-section" data-section style="margin-top:14px;border-top:1px solid var(--border-subtle);padding-top:10px">
-        <div style="font-size:12px;color:var(--fg-dim);margin-bottom:6px">Copy-filter file types (comma-separated; extensions for file groups, folder names for "Coding folders" — no leading dot)</div>
-        <div style="display:grid;grid-template-columns:auto 1fr auto;gap:6px 10px;align-items:center;font-size:12px">
+        <div style="font-size:calc(12px * var(--text-scale));color:var(--fg-dim);margin-bottom:6px">Copy-filter file types (comma-separated; extensions for file groups, folder names for "Coding folders" — no leading dot)</div>
+        <div style="display:grid;grid-template-columns:auto 1fr auto;gap:6px 10px;align-items:center;font-size:calc(12px * var(--text-scale))">
           <label for="settings-ft-video"          style="color:var(--fg-dim)">Video</label>
-          <input type="text" id="settings-ft-video" data-ui="settings.types.video" style="width:100%;box-sizing:border-box;background:var(--input-bg);color:var(--fg);border:1px solid var(--border-subtle);border-radius:3px;padding:4px 6px;font:inherit;font-size:12px;outline:none">
+          <input type="text" id="settings-ft-video" data-ui="settings.types.video" style="width:100%;box-sizing:border-box;background:var(--input-bg);color:var(--fg);border:1px solid var(--border-subtle);border-radius:3px;padding:4px 6px;font:inherit;font-size:calc(12px * var(--text-scale));outline:none">
           <button type="button" id="settings-ft-video-reset" data-ui="settings.types.videoReset" data-action="resetGroup" class="icon-btn" title="Reset Video to defaults"><svg class="glyph"><use href="#icon-refresh"/></svg></button>
           <label for="settings-ft-audio"          style="color:var(--fg-dim)">Audio</label>
-          <input type="text" id="settings-ft-audio" data-ui="settings.types.audio" style="width:100%;box-sizing:border-box;background:var(--input-bg);color:var(--fg);border:1px solid var(--border-subtle);border-radius:3px;padding:4px 6px;font:inherit;font-size:12px;outline:none">
+          <input type="text" id="settings-ft-audio" data-ui="settings.types.audio" style="width:100%;box-sizing:border-box;background:var(--input-bg);color:var(--fg);border:1px solid var(--border-subtle);border-radius:3px;padding:4px 6px;font:inherit;font-size:calc(12px * var(--text-scale));outline:none">
           <button type="button" id="settings-ft-audio-reset" data-ui="settings.types.audioReset" data-action="resetGroup" class="icon-btn" title="Reset Audio to defaults"><svg class="glyph"><use href="#icon-refresh"/></svg></button>
           <label for="settings-ft-pictures"       style="color:var(--fg-dim)">Pictures</label>
-          <input type="text" id="settings-ft-pictures" data-ui="settings.types.pictures" style="width:100%;box-sizing:border-box;background:var(--input-bg);color:var(--fg);border:1px solid var(--border-subtle);border-radius:3px;padding:4px 6px;font:inherit;font-size:12px;outline:none">
+          <input type="text" id="settings-ft-pictures" data-ui="settings.types.pictures" style="width:100%;box-sizing:border-box;background:var(--input-bg);color:var(--fg);border:1px solid var(--border-subtle);border-radius:3px;padding:4px 6px;font:inherit;font-size:calc(12px * var(--text-scale));outline:none">
           <button type="button" id="settings-ft-pictures-reset" data-ui="settings.types.picturesReset" data-action="resetGroup" class="icon-btn" title="Reset Pictures to defaults"><svg class="glyph"><use href="#icon-refresh"/></svg></button>
           <label for="settings-ft-documents"      style="color:var(--fg-dim)">Documents</label>
-          <input type="text" id="settings-ft-documents" data-ui="settings.types.documents" style="width:100%;box-sizing:border-box;background:var(--input-bg);color:var(--fg);border:1px solid var(--border-subtle);border-radius:3px;padding:4px 6px;font:inherit;font-size:12px;outline:none">
+          <input type="text" id="settings-ft-documents" data-ui="settings.types.documents" style="width:100%;box-sizing:border-box;background:var(--input-bg);color:var(--fg);border:1px solid var(--border-subtle);border-radius:3px;padding:4px 6px;font:inherit;font-size:calc(12px * var(--text-scale));outline:none">
           <button type="button" id="settings-ft-documents-reset" data-ui="settings.types.documentsReset" data-action="resetGroup" class="icon-btn" title="Reset Documents to defaults"><svg class="glyph"><use href="#icon-refresh"/></svg></button>
           <label for="settings-ft-disk_images"    style="color:var(--fg-dim)">Disk images</label>
-          <input type="text" id="settings-ft-disk_images" data-ui="settings.types.diskImages" style="width:100%;box-sizing:border-box;background:var(--input-bg);color:var(--fg);border:1px solid var(--border-subtle);border-radius:3px;padding:4px 6px;font:inherit;font-size:12px;outline:none">
+          <input type="text" id="settings-ft-disk_images" data-ui="settings.types.diskImages" style="width:100%;box-sizing:border-box;background:var(--input-bg);color:var(--fg);border:1px solid var(--border-subtle);border-radius:3px;padding:4px 6px;font:inherit;font-size:calc(12px * var(--text-scale));outline:none">
           <button type="button" id="settings-ft-disk_images-reset" data-ui="settings.types.diskImagesReset" data-action="resetGroup" class="icon-btn" title="Reset Disk images to defaults"><svg class="glyph"><use href="#icon-refresh"/></svg></button>
           <label for="settings-ft-archives"       style="color:var(--fg-dim)">Archives</label>
-          <input type="text" id="settings-ft-archives" data-ui="settings.types.archives" style="width:100%;box-sizing:border-box;background:var(--input-bg);color:var(--fg);border:1px solid var(--border-subtle);border-radius:3px;padding:4px 6px;font:inherit;font-size:12px;outline:none">
+          <input type="text" id="settings-ft-archives" data-ui="settings.types.archives" style="width:100%;box-sizing:border-box;background:var(--input-bg);color:var(--fg);border:1px solid var(--border-subtle);border-radius:3px;padding:4px 6px;font:inherit;font-size:calc(12px * var(--text-scale));outline:none">
           <button type="button" id="settings-ft-archives-reset" data-ui="settings.types.archivesReset" data-action="resetGroup" class="icon-btn" title="Reset Archives to defaults"><svg class="glyph"><use href="#icon-refresh"/></svg></button>
           <label for="settings-ft-coding"         style="color:var(--fg-dim)">Coding</label>
-          <input type="text" id="settings-ft-coding" data-ui="settings.types.coding" style="width:100%;box-sizing:border-box;background:var(--input-bg);color:var(--fg);border:1px solid var(--border-subtle);border-radius:3px;padding:4px 6px;font:inherit;font-size:12px;outline:none">
+          <input type="text" id="settings-ft-coding" data-ui="settings.types.coding" style="width:100%;box-sizing:border-box;background:var(--input-bg);color:var(--fg);border:1px solid var(--border-subtle);border-radius:3px;padding:4px 6px;font:inherit;font-size:calc(12px * var(--text-scale));outline:none">
           <button type="button" id="settings-ft-coding-reset" data-ui="settings.types.codingReset" data-action="resetGroup" class="icon-btn" title="Reset Coding to defaults"><svg class="glyph"><use href="#icon-refresh"/></svg></button>
           <label for="settings-ft-coding_folders" style="color:var(--fg-dim)">Coding folders</label>
-          <input type="text" id="settings-ft-coding_folders" data-ui="settings.types.codingFolders" style="width:100%;box-sizing:border-box;background:var(--input-bg);color:var(--fg);border:1px solid var(--border-subtle);border-radius:3px;padding:4px 6px;font:inherit;font-size:12px;outline:none">
+          <input type="text" id="settings-ft-coding_folders" data-ui="settings.types.codingFolders" style="width:100%;box-sizing:border-box;background:var(--input-bg);color:var(--fg);border:1px solid var(--border-subtle);border-radius:3px;padding:4px 6px;font:inherit;font-size:calc(12px * var(--text-scale));outline:none">
           <button type="button" id="settings-ft-coding_folders-reset" data-ui="settings.types.codingFoldersReset" data-action="resetGroup" class="icon-btn" title="Reset Coding folders to defaults"><svg class="glyph"><use href="#icon-refresh"/></svg></button>
         </div>
-        <div id="settings-ft-custom-rows" data-ui="settings.customGroups" data-kind="list" style="display:grid;grid-template-columns:auto 1fr auto;gap:6px 10px;align-items:center;font-size:12px;margin-top:6px"></div>
+        <div id="settings-ft-custom-rows" data-ui="settings.customGroups" data-kind="list" style="display:grid;grid-template-columns:auto 1fr auto;gap:6px 10px;align-items:center;font-size:calc(12px * var(--text-scale));margin-top:6px"></div>
         <div style="margin-top:8px;display:flex;align-items:center;gap:6px">
           <button type="button" id="settings-ft-add" data-ui="settings.addGroup" data-action="addGroup" class="icon-btn" title="Add custom group"><svg class="glyph"><use href="#icon-file-new"/></svg></button>
-          <span style="font-size:11px;color:var(--fg-dim)">Add custom group (extensions only — folder-name matching is in "Coding folders")</span>
+          <span style="font-size:calc(11px * var(--text-scale));color:var(--fg-dim)">Add custom group (extensions only — folder-name matching is in "Coding folders")</span>
         </div>
       </div>
       <div id="settings-plugins-section" data-section style="margin-top:14px;border-top:1px solid var(--border-subtle);padding-top:10px">
-        <div style="font-size:12px;color:var(--fg-dim);margin-bottom:6px">Plugins</div>
-        <div id="settings-plugins-list" data-ui="settings.plugins" data-kind="list" style="display:flex;flex-direction:column;gap:6px;font-size:12px">
+        <div style="font-size:calc(12px * var(--text-scale));color:var(--fg-dim);margin-bottom:6px">Plugins</div>
+        <div id="settings-plugins-list" data-ui="settings.plugins" data-kind="list" style="display:flex;flex-direction:column;gap:6px;font-size:calc(12px * var(--text-scale))">
           <div style="opacity:0.7">Loading…</div>
         </div>
       </div>
     </div>
     <div class="dlg-footer">
-      <span style="font-size:11px;color:var(--fg-dim)" title="Where commanderd keeps its configuration, on the daemon's machine">daemon's config <button type="button" id="settings-config-folder" data-ui="settings.configFolder" data-action="openFolder" class="link-btn" title="The daemon's configuration folder, on its machine: open it in a new tab">…</button></span>
-      <span style="font-size:11px;color:var(--fg-dim)" title="Where commanderd keeps its data and state, on the daemon's machine">daemon's data <button type="button" id="settings-data-folder" data-ui="settings.dataFolder" data-action="openFolder" class="link-btn" title="The daemon's data folder, on its machine: open it in a new tab">…</button></span>
-      <span style="font-size:12px;color:var(--fg-dim)">powered by <a href="https://web9dot0.net" data-ui="settings.web90" data-action="openLink" target="_blank" rel="noopener" style="color:var(--fg-dim);text-decoration:underline">Web 9.0</a></span>
+      <span style="font-size:calc(11px * var(--text-scale));color:var(--fg-dim)" title="Where commanderd keeps its configuration, on the daemon's machine">daemon's config <button type="button" id="settings-config-folder" data-ui="settings.configFolder" data-action="openFolder" class="link-btn" title="The daemon's configuration folder, on its machine: open it in a new tab">…</button></span>
+      <span style="font-size:calc(11px * var(--text-scale));color:var(--fg-dim)" title="Where commanderd keeps its data and state, on the daemon's machine">daemon's data <button type="button" id="settings-data-folder" data-ui="settings.dataFolder" data-action="openFolder" class="link-btn" title="The daemon's data folder, on its machine: open it in a new tab">…</button></span>
+      <span style="font-size:calc(12px * var(--text-scale));color:var(--fg-dim)">powered by <a href="https://web9dot0.net" data-ui="settings.web90" data-action="openLink" target="_blank" rel="noopener" style="color:var(--fg-dim);text-decoration:underline">Web 9.0</a></span>
       <button type="button" id="settings-close" data-ui="settings.close" data-action="close" class="primary">Close</button>
     </div>
   </dialog>
@@ -1120,9 +1132,9 @@
   <dialog id="overwrite-dialog" data-ui="overwrite">
     <div class="dlg-header"><span data-text="{title}">Overwrite?</span><button type="button" class="dlg-x" data-ui="overwrite.x" data-action="close" aria-label="Close"><svg class="glyph"><use href="#icon-close"/></svg></button></div>
     <div class="dlg-body">
-      <pre id="overwrite-body" data-text="{text}" style="margin:0;font:inherit;font-size:12px;max-width:560px;white-space:pre-wrap;word-break:break-all"></pre>
+      <pre id="overwrite-body" data-text="{text}" style="margin:0;font:inherit;font-size:calc(12px * var(--text-scale));max-width:560px;white-space:pre-wrap;word-break:break-all"></pre>
       <div id="overwrite-rename-row" style="margin-top:10px;display:none">
-        <label style="font-size:11px;color:var(--fg-dim);display:block;margin-bottom:4px">Rename to</label>
+        <label style="font-size:calc(11px * var(--text-scale));color:var(--fg-dim);display:block;margin-bottom:4px">Rename to</label>
         <input type="text" id="overwrite-rename-input" data-ui="overwrite.renameTo" data-shows="renaming" autocomplete="off">
       </div>
     </div>
@@ -1143,7 +1155,7 @@
   <dialog id="op-confirm-dialog" data-ui="opConfirm">
     <div class="dlg-header"><span>Confirm</span><button type="button" class="dlg-x" data-ui="opConfirm.x" data-action="close" aria-label="Close"><svg class="glyph"><use href="#icon-close"/></svg></button></div>
     <div class="dlg-body" style="min-width:480px">
-      <pre id="op-confirm-body" data-text="{text}" style="margin:0;font:inherit;font-size:12px;max-width:560px;white-space:pre-wrap;word-break:break-all"></pre>
+      <pre id="op-confirm-body" data-text="{text}" style="margin:0;font:inherit;font-size:calc(12px * var(--text-scale));max-width:560px;white-space:pre-wrap;word-break:break-all"></pre>
       <div id="op-confirm-filter" data-ui="opConfirm.excludes" data-kind="excludes" data-shows="notDelete"></div>
     </div>
     <div class="dlg-footer">
@@ -1155,22 +1167,22 @@
   <dialog id="op-progress-dialog" data-ui="opProgress">
     <div class="dlg-header"><span id="op-progress-title" data-text="{title}">Copying…</span></div>
     <div class="dlg-body" style="min-width:520px">
-      <div id="op-progress-file" data-text="{file}" style="font:inherit;font-size:12px;font-family:monospace;color:var(--fg-dim);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;margin-bottom:4px">&nbsp;</div>
+      <div id="op-progress-file" data-text="{file}" style="font:inherit;font-size:calc(12px * var(--text-scale));font-family:monospace;color:var(--fg-dim);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;margin-bottom:4px">&nbsp;</div>
       <div style="display:flex;align-items:center;gap:8px">
         <div style="flex:1 1 auto;height:5px;background:var(--input-bg);border:1px solid var(--border-subtle);border-radius:3px;overflow:hidden">
           <div id="op-progress-cur-bar" style="height:100%;width:0%;background:var(--accent);opacity:0.7;transition:width 120ms linear"></div>
         </div>
-        <div id="op-progress-cur-pct" data-text="{current}%" style="font-size:10px;color:var(--fg-dim);min-width:38px;text-align:right">0%</div>
+        <div id="op-progress-cur-pct" data-text="{current}%" style="font-size:calc(10px * var(--text-scale));color:var(--fg-dim);min-width:38px;text-align:right">0%</div>
       </div>
-      <div style="display:flex;align-items:center;gap:6px;margin-top:10px;font-size:11px;color:var(--fg-dim)">Total</div>
+      <div style="display:flex;align-items:center;gap:6px;margin-top:10px;font-size:calc(11px * var(--text-scale));color:var(--fg-dim)">Total</div>
       <div style="display:flex;align-items:center;gap:8px;margin-top:2px">
         <div style="flex:1 1 auto;height:6px;background:var(--input-bg);border:1px solid var(--border-subtle);border-radius:3px;overflow:hidden">
           <div id="op-progress-bar" style="height:100%;width:0%;background:var(--accent);transition:width 120ms linear"></div>
         </div>
-        <div id="op-progress-pct" data-text="{total}%" style="font-size:11px;color:var(--fg-dim);min-width:38px;text-align:right">0%</div>
+        <div id="op-progress-pct" data-text="{total}%" style="font-size:calc(11px * var(--text-scale));color:var(--fg-dim);min-width:38px;text-align:right">0%</div>
       </div>
-      <div id="op-progress-meta" data-text="{bytesDone} / {bytesTotal} · {filesDone} / {filesTotal} files · {rate} · {left} left" style="margin-top:6px;font-size:11px;color:var(--fg-dim)">&nbsp;</div>
-      <pre id="op-progress-messages" data-text="{messages}" style="margin:6px 0 0 0;padding:0;font:inherit;font-size:11px;color:var(--fg-dim);max-height:120px;overflow-y:auto;white-space:pre-wrap;word-break:break-all"></pre>
+      <div id="op-progress-meta" data-text="{bytesDone} / {bytesTotal} · {filesDone} / {filesTotal} files · {rate} · {left} left" style="margin-top:6px;font-size:calc(11px * var(--text-scale));color:var(--fg-dim)">&nbsp;</div>
+      <pre id="op-progress-messages" data-text="{messages}" style="margin:6px 0 0 0;padding:0;font:inherit;font-size:calc(11px * var(--text-scale));color:var(--fg-dim);max-height:120px;overflow-y:auto;white-space:pre-wrap;word-break:break-all"></pre>
     </div>
     <div class="dlg-footer">
       <button type="button" id="op-progress-cancel" data-ui="opProgress.cancel" data-action="cancel" class="cancel">Cancel</button>
@@ -1197,30 +1209,30 @@
     <div class="dlg-header">
       <span>Help</span>
       <div style="display:flex;align-items:center;gap:8px;margin-left:auto">
-        <a href="https://codemodify.github.io/commander" data-ui="help.site" data-action="openLink" target="_blank" rel="noopener" style="font-size:12px;color:var(--fg-dim);text-decoration:underline">codemodify.github.io/commander</a>
+        <a href="https://codemodify.github.io/commander" data-ui="help.site" data-action="openLink" target="_blank" rel="noopener" style="font-size:calc(12px * var(--text-scale));color:var(--fg-dim);text-decoration:underline">codemodify.github.io/commander</a>
         <button type="button" class="dlg-x" data-ui="help.x" data-action="close" aria-label="Close"><svg class="glyph"><use href="#icon-close"/></svg></button>
       </div>
     </div>
     <style>
       #help-dialog .dlg-header { gap: 12px; }
       #help-dialog .dlg-body { min-width: 520px; max-height: 70vh; overflow-y: auto; }
-      #help-dialog table { border-collapse: collapse; width: 100%; font-size: 12px; }
-      #help-dialog tr.section td { padding: 12px 10px 4px 10px; font-size: 11px; text-transform: uppercase; letter-spacing: 0.5px; color: var(--accent); font-weight: 600; }
+      #help-dialog table { border-collapse: collapse; width: 100%; font-size: calc(12px * var(--text-scale)); }
+      #help-dialog tr.section td { padding: 12px 10px 4px 10px; font-size: calc(11px * var(--text-scale)); text-transform: uppercase; letter-spacing: 0.5px; color: var(--accent); font-weight: 600; }
       #help-dialog td { padding: 3px 10px; vertical-align: top; }
       #help-dialog td.key { white-space: nowrap; color: var(--fg); font-family: ui-monospace, Menlo, monospace; }
       #help-dialog td.desc { color: var(--fg-dim); }
-      #help-dialog kbd { display: inline-block; padding: 1px 5px; border: 1px solid var(--border-subtle); border-radius: 3px; background: var(--input-bg); font-family: ui-monospace, Menlo, monospace; font-size: 11px; color: var(--fg); }
+      #help-dialog kbd { display: inline-block; padding: 1px 5px; border: 1px solid var(--border-subtle); border-radius: 3px; background: var(--input-bg); font-family: ui-monospace, Menlo, monospace; font-size: calc(11px * var(--text-scale)); color: var(--fg); }
     </style>
     <div class="dlg-body">
       <table id="help-shortcuts-table" data-ui="help.keys" data-kind="keymap"></table>
     </div>
     <div class="dlg-footer">
-      <span style="font-size:12px;color:var(--fg-dim)">powered by <a href="https://web9dot0.net" data-ui="help.web90" data-action="openLink" target="_blank" rel="noopener" style="color:var(--fg-dim);text-decoration:underline">Web 9.0</a></span>
+      <span style="font-size:calc(12px * var(--text-scale));color:var(--fg-dim)">powered by <a href="https://web9dot0.net" data-ui="help.web90" data-action="openLink" target="_blank" rel="noopener" style="color:var(--fg-dim);text-decoration:underline">Web 9.0</a></span>
     </div>
   </dialog>
   <dialog id="props-dialog" data-ui="properties">
     <div class="dlg-header"><span>Properties</span><button type="button" class="dlg-x" data-ui="properties.x" data-action="close" aria-label="Close"><svg class="glyph"><use href="#icon-close"/></svg></button></div>
-    <div class="dlg-body"><pre id="props-body" data-text="Name: {name}&#10;Path: {path}&#10;Type: {type}&#10;Kind: {kind}&#10;{details}&#10;Target: {target}&#10;Size: {size}&#10;Owner: {owner}&#10;Group: {group}&#10;Created: {created}&#10;Modified: {modified}&#10;Permissions: {permissions}" style="margin:0;font:inherit;font-size:12px;max-width:560px;white-space:pre-wrap;word-break:break-all"></pre></div>
+    <div class="dlg-body"><pre id="props-body" data-text="Name: {name}&#10;Path: {path}&#10;Type: {type}&#10;Kind: {kind}&#10;{details}&#10;Target: {target}&#10;Size: {size}&#10;Owner: {owner}&#10;Group: {group}&#10;Created: {created}&#10;Modified: {modified}&#10;Permissions: {permissions}" style="margin:0;font:inherit;font-size:calc(12px * var(--text-scale));max-width:560px;white-space:pre-wrap;word-break:break-all"></pre></div>
   </dialog>
   <!-- Folder-sync pairing dialog. Add (from right-click) or edit (from
        the manager). Two paths are display-only — the partner side is the
@@ -1230,15 +1242,15 @@
     <div class="dlg-header"><span id="sync-pairing-title">Sync Job</span><button type="button" class="dlg-x" data-ui="syncJob.x" data-action="close" aria-label="Close"><svg class="glyph"><use href="#icon-close"/></svg></button></div>
     <style>
       #sync-pairing-dialog .row { display:flex; align-items:center; gap:8px; margin:6px 0; }
-      #sync-pairing-dialog label.lbl { flex:0 0 110px; font-size:12px; color:var(--fg-dim); }
+      #sync-pairing-dialog label.lbl { flex:0 0 110px; font-size:calc(12px * var(--text-scale)); color:var(--fg-dim); }
       #sync-pairing-dialog input[type="number"] {
         flex:0 0 auto; box-sizing:border-box; padding:5px 7px;
-        font-family:ui-monospace,Menlo,monospace; font-size:12px;
+        font-family:ui-monospace,Menlo,monospace; font-size:calc(12px * var(--text-scale));
         background:var(--input-bg); color:var(--fg); border:1px solid var(--border); border-radius:4px;
       }
       #sync-pairing-dialog .path-readonly {
         flex:1 1 auto; min-width:0; padding:5px 7px;
-        font-family:ui-monospace,Menlo,monospace; font-size:12px;
+        font-family:ui-monospace,Menlo,monospace; font-size:calc(12px * var(--text-scale));
         background:var(--input-bg); color:var(--fg-dim); border:1px solid var(--border-subtle); border-radius:4px;
         white-space:nowrap; overflow:hidden; text-overflow:ellipsis;
       }
@@ -1249,7 +1261,7 @@
     <style>
       #sync-pairing-dialog input[type="text"] {
         flex:1 1 auto; min-width:0; box-sizing:border-box; padding:5px 7px;
-        font-family:ui-monospace,Menlo,monospace; font-size:12px;
+        font-family:ui-monospace,Menlo,monospace; font-size:calc(12px * var(--text-scale));
         background:var(--input-bg); color:var(--fg); border:1px solid var(--border); border-radius:4px;
       }
     </style>
@@ -1258,7 +1270,7 @@
         <div class="row"><label class="lbl">Job name</label><input type="text" id="sync-pairing-name" data-ui="syncJob.name" autocomplete="off" placeholder="used for the log filename and the Ops Q tag"></div>
         <div class="row"><label class="lbl">Source</label><div class="path-readonly" id="sync-pairing-source" data-text="{source}">—</div></div>
         <div class="row"><label class="lbl">Destination</label><div class="path-readonly" id="sync-pairing-dest" data-text="{destination}">—</div></div>
-        <div class="row"><label class="lbl">Interval (min)</label><input type="number" id="sync-pairing-interval" data-ui="syncJob.interval" min="0" max="1440" value="0" style="max-width:90px"><span style="font-size:11px;color:var(--fg-dim)">0 = manual only</span></div>
+        <div class="row"><label class="lbl">Interval (min)</label><input type="number" id="sync-pairing-interval" data-ui="syncJob.interval" min="0" max="1440" value="0" style="max-width:90px"><span style="font-size:calc(11px * var(--text-scale));color:var(--fg-dim)">0 = manual only</span></div>
         <div id="sync-pairing-filter" data-ui="syncJob.excludes" data-kind="excludes"></div>
       </div>
       <div class="dlg-footer">
@@ -1276,11 +1288,11 @@
     <style>
       #sync-pairings-dialog .dlg-body { min-width:760px; }
       #sync-pairings-dialog .sp-records { display:flex; flex-direction:column; gap:8px; max-height:60vh; overflow-y:auto; }
-      #sync-pairings-dialog .sp-empty { padding:14px 8px; font-size:12px; color:var(--fg-dim); text-align:center; }
+      #sync-pairings-dialog .sp-empty { padding:14px 8px; font-size:calc(12px * var(--text-scale)); color:var(--fg-dim); text-align:center; }
       /* Each pairing renders as a card: details flex-grow on the left,
          action icons fixed on the right. */
       #sync-pairings-dialog .sp-card { display:flex; align-items:flex-start; gap:12px; padding:10px 12px; border:1px solid var(--border-subtle); border-radius:4px; background:var(--input-bg); }
-      #sync-pairings-dialog .sp-card .sp-details { flex:1 1 auto; min-width:0; display:flex; flex-direction:column; gap:3px; font-size:12px; }
+      #sync-pairings-dialog .sp-card .sp-details { flex:1 1 auto; min-width:0; display:flex; flex-direction:column; gap:3px; font-size:calc(12px * var(--text-scale)); }
       #sync-pairings-dialog .sp-card .sp-row { display:flex; gap:8px; align-items:baseline; }
       #sync-pairings-dialog .sp-card .sp-row .lbl { flex:0 0 90px; color:var(--fg-dim); }
       #sync-pairings-dialog .sp-card .sp-row .val { flex:1 1 auto; min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; color:var(--fg); }
@@ -1295,7 +1307,7 @@
       #sync-pairings-dialog .toggle-switch input:checked + .slider { background:var(--accent); }
       #sync-pairings-dialog .toggle-switch input:checked + .slider::before { transform:translateX(16px); }
       #sync-pairings-dialog .toggle-switch input:focus-visible + .slider { outline:2px solid var(--accent); outline-offset:2px; }
-      #sync-pairings-dialog .sp-status { font-size:11px; color:var(--fg-dim); }
+      #sync-pairings-dialog .sp-status { font-size:calc(11px * var(--text-scale)); color:var(--fg-dim); }
       #sync-pairings-dialog .sp-status.ok { color:#31c048; }
       #sync-pairings-dialog .sp-status.running { color:var(--accent); }
       #sync-pairings-dialog .sp-status.failed { color:#d13838; }
@@ -1312,9 +1324,9 @@
     <div class="dlg-header"><span id="question-title" data-text="{title}">Question</span><button type="button" class="dlg-x" data-ui="question.x" data-action="close" aria-label="Close"><svg class="glyph"><use href="#icon-close"/></svg></button></div>
     <form id="question-form">
       <div class="dlg-body" style="min-width:380px">
-        <pre id="question-message" data-text="{text}" data-shows="hasMessage" style="margin:0 0 8px 0;font:inherit;font-size:12px;max-width:560px;white-space:pre-wrap;word-break:break-word"></pre>
-        <div id="question-link" data-shows="hasLink" style="margin:0 0 8px 0;font-size:12px"><span style="color:var(--fg-dim)">Open: </span><span id="question-link-slot" data-text="{link}"></span></div>
-        <div id="question-code" data-shows="hasCode" style="display:flex;align-items:center;gap:8px;margin:0 0 8px 0;font-size:12px"><span style="color:var(--fg-dim)">Code:</span><code id="question-code-text" data-text="{code}" style="font-family:ui-monospace,Menlo,monospace;font-size:16px;font-weight:700;letter-spacing:1px;user-select:all;padding:2px 8px;border:1px solid var(--border-subtle);border-radius:3px;background:var(--input-bg)"></code><button type="button" id="question-copy" data-ui="question.copyCode" data-action="copyCode" class="icon-btn" title="Copy the code"><svg class="glyph"><use href="#icon-copy"/></svg></button></div>
+        <pre id="question-message" data-text="{text}" data-shows="hasMessage" style="margin:0 0 8px 0;font:inherit;font-size:calc(12px * var(--text-scale));max-width:560px;white-space:pre-wrap;word-break:break-word"></pre>
+        <div id="question-link" data-shows="hasLink" style="margin:0 0 8px 0;font-size:calc(12px * var(--text-scale))"><span style="color:var(--fg-dim)">Open: </span><span id="question-link-slot" data-text="{link}"></span></div>
+        <div id="question-code" data-shows="hasCode" style="display:flex;align-items:center;gap:8px;margin:0 0 8px 0;font-size:calc(12px * var(--text-scale))"><span style="color:var(--fg-dim)">Code:</span><code id="question-code-text" data-text="{code}" style="font-family:ui-monospace,Menlo,monospace;font-size:calc(16px * var(--text-scale));font-weight:700;letter-spacing:1px;user-select:all;padding:2px 8px;border:1px solid var(--border-subtle);border-radius:3px;background:var(--input-bg)"></code><button type="button" id="question-copy" data-ui="question.copyCode" data-action="copyCode" class="icon-btn" title="Copy the code"><svg class="glyph"><use href="#icon-copy"/></svg></button></div>
         <input id="question-answer" data-ui="question.answer" data-about="the answer; a password masked; absent for a yes or no question" autocomplete="off" style="width:100%">
       </div>
       <div class="dlg-footer">

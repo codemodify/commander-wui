@@ -100,6 +100,9 @@ export function initPanes(app: App): void {
 	}
 
 	app.hooks.refreshPane = (pane) => views.get(pane as PaneID)?.refresh();
+	app.hooks.repaintPanes = () => {
+		for (const view of views.values()) view.schedulePaint();
+	};
 	app.hooks.focusPane = (pane) => {
 		const id = pane as PaneID;
 		if (!views.has(id)) return;

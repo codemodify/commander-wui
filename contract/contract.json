@@ -288,6 +288,57 @@
 			{
 				"chord": "F10",
 				"action": "pairings"
+			},
+			{
+				"chord": "Ctrl+=",
+				"action": "textLarger",
+				"uis": [
+					"web",
+					"desktop"
+				]
+			},
+			{
+				"chord": "Ctrl+-",
+				"action": "textSmaller",
+				"uis": [
+					"web",
+					"desktop"
+				]
+			},
+			{
+				"chord": "Ctrl+0",
+				"action": "textDefault",
+				"uis": [
+					"web",
+					"desktop"
+				]
+			},
+			{
+				"chord": "Ctrl+Shift+=",
+				"action": "terminalTextLarger",
+				"inTerminal": true,
+				"uis": [
+					"web",
+					"desktop"
+				]
+			},
+			{
+				"chord": "Ctrl+Shift+-",
+				"action": "terminalTextSmaller",
+				"inTerminal": true,
+				"uis": [
+					"web",
+					"desktop"
+				]
+			},
+			{
+				"chord": "Ctrl+Shift+0",
+				"action": "terminalTextDefault",
+				"inTerminal": true,
+				"uis": [
+					"web",
+					"desktop"
+				]
 			}
 		],
 		"printable": "a printable key: type-to-search in a pane's list; the letter of the letter menu showing",
@@ -563,6 +614,16 @@
 				"section": "Tabs & windows",
 				"keys": "F12",
 				"does": "quit, with a confirmation (the desktop and terminal UIs)"
+			},
+			{
+				"section": "Text size",
+				"keys": "Ctrl+= / Ctrl+- / Ctrl+0",
+				"does": "interface text larger / smaller / default size (the web and desktop UIs)"
+			},
+			{
+				"section": "Text size",
+				"keys": "Ctrl+Shift+= / Ctrl+Shift+- / Ctrl+Shift+0",
+				"does": "terminal text larger / smaller / default size, from a terminal too (the web and desktop UIs)"
 			},
 			{
 				"section": "Bookmarks & connections",
@@ -1134,6 +1195,32 @@
 			"title": "Close",
 			"icon": "icon-close",
 			"action": "close"
+		},
+		{
+			"id": "settings.textSizeReset",
+			"where": "dialog:settings",
+			"kind": "button",
+			"title": "Reset the text size to the default",
+			"icon": "icon-refresh",
+			"action": "resetTextSize",
+			"shows": "ownText",
+			"uis": [
+				"web",
+				"desktop"
+			]
+		},
+		{
+			"id": "settings.terminalTextSizeReset",
+			"where": "dialog:settings",
+			"kind": "button",
+			"title": "Reset the terminal text size to the default",
+			"icon": "icon-refresh",
+			"action": "resetTextSize",
+			"shows": "ownText",
+			"uis": [
+				"web",
+				"desktop"
+			]
 		},
 		{
 			"id": "settings.viewerAdd",
@@ -2158,6 +2245,68 @@
 			"id": "settings.theme",
 			"where": "dialog:settings",
 			"kind": "select"
+		},
+		{
+			"id": "settings.textSize",
+			"where": "dialog:settings",
+			"kind": "select",
+			"about": "the interface's text size (menus, the file lists, dialogs, the status bar), percent of the UI's own, kept per kind of renderer",
+			"shows": "ownText",
+			"uis": [
+				"web",
+				"desktop"
+			],
+			"setting": {
+				"key": "{renderer}.textSize",
+				"values": [
+					"70",
+					"80",
+					"90",
+					"100",
+					"110",
+					"120",
+					"130",
+					"140",
+					"150",
+					"160",
+					"170",
+					"180",
+					"190",
+					"200"
+				],
+				"default": "100"
+			}
+		},
+		{
+			"id": "settings.terminalTextSize",
+			"where": "dialog:settings",
+			"kind": "select",
+			"about": "the terminals' text size, percent of the UI's own, kept per kind of renderer",
+			"shows": "ownText",
+			"uis": [
+				"web",
+				"desktop"
+			],
+			"setting": {
+				"key": "{renderer}.terminalTextSize",
+				"values": [
+					"70",
+					"80",
+					"90",
+					"100",
+					"110",
+					"120",
+					"130",
+					"140",
+					"150",
+					"160",
+					"170",
+					"180",
+					"190",
+					"200"
+				],
+				"default": "100"
+			}
 		},
 		{
 			"id": "settings.viewer",
@@ -3614,6 +3763,8 @@
 			"fields": [
 				"settings.theme",
 				"settings.titleBar",
+				"settings.textSize",
+				"settings.terminalTextSize",
 				"settings.viewer",
 				"settings.editor",
 				"settings.terminal",
@@ -3633,6 +3784,8 @@
 			],
 			"buttons": [
 				"settings.x",
+				"settings.textSizeReset",
+				"settings.terminalTextSizeReset",
 				"settings.viewerAdd",
 				"settings.viewerRemove",
 				"settings.editorAdd",
@@ -3673,6 +3826,24 @@
 						"label": "Title bar",
 						"hint": "the desktop's frame, or goframework's own",
 						"shows": "desktopWindow"
+					},
+					{
+						"field": "settings.textSize",
+						"kind": "select",
+						"label": "Text size",
+						"shows": "ownText",
+						"buttons": [
+							"settings.textSizeReset"
+						]
+					},
+					{
+						"field": "settings.terminalTextSize",
+						"kind": "select",
+						"label": "Terminal text size",
+						"shows": "ownText",
+						"buttons": [
+							"settings.terminalTextSizeReset"
+						]
 					},
 					{
 						"field": "settings.viewer",
@@ -4797,6 +4968,7 @@
 		"hasLink": "the question carries a link to visit",
 		"hasMessage": "the dialog is given a message (a line above the field, the daemon's words)",
 		"notDelete": "the operation copies or moves (a delete has no Exclude filter)",
+		"ownText": "the UI draws its own text (the web and the desktop): its text sizes; a terminal UI's text is the terminal emulator's, which the terminal leaves out",
 		"desktopWindow": "the UI is a desktop window: a part only the desktop has (otherFields), which the web and the terminal leave out",
 		"hasExcludes": "the sync job excludes some files",
 		"notOne": "more than one entry, or none, is chosen",

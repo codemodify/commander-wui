@@ -86,7 +86,7 @@ export function toast(message: string, error = false): void {
 	}
 	const note = make("div", {
 		text: message,
-		style: `background:var(--panel);color:var(--fg);border:1px solid ${error ? "var(--hot)" : "var(--border)"};border-left:4px solid ${error ? "var(--hot)" : "var(--accent)"};border-radius:4px;box-shadow:0 4px 12px var(--shadow);padding:8px 12px;font-size:12px;white-space:pre-wrap;word-break:break-word;cursor:pointer;max-height:40vh;overflow:auto`,
+		style: `background:var(--panel);color:var(--fg);border:1px solid ${error ? "var(--hot)" : "var(--border)"};border-left:4px solid ${error ? "var(--hot)" : "var(--accent)"};border-radius:4px;box-shadow:0 4px 12px var(--shadow);padding:8px 12px;font-size:calc(12px * var(--text-scale));white-space:pre-wrap;word-break:break-word;cursor:pointer;max-height:40vh;overflow:auto`,
 	});
 	note.onclick = () => note.remove();
 	holder.appendChild(note);

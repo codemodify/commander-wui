@@ -98,7 +98,7 @@ export function initJobs(app: App): void {
 
 	const row = (job: Job, last: boolean): HTMLElement => {
 		const line = make("div", {
-			style: `display:grid;grid-template-columns:24px 1fr 70px auto auto auto auto;gap:8px;padding:6px 8px;${last ? "" : "border-bottom:1px solid var(--border-subtle);"}font-size:12px;align-items:center`,
+			style: `display:grid;grid-template-columns:24px 1fr 70px auto auto auto auto;gap:8px;padding:6px 8px;${last ? "" : "border-bottom:1px solid var(--border-subtle);"}font-size:calc(12px * var(--text-scale));align-items:center`,
 		});
 		line.dataset.job = job.id;
 		const kind = make("span", { title: job.kind, style: "color:var(--accent);display:inline-flex;align-items:center;justify-content:center" }, glyph(kindIcon(job.kind)));
@@ -110,14 +110,14 @@ export function initJobs(app: App): void {
 		else if (where) text.appendChild(make("span", { text: ` → ${where}`, style: "overflow:hidden;text-overflow:ellipsis;white-space:nowrap" }));
 		if (job.pairing) {
 			const pairing = app.workspace.state?.pairings.find((found) => found.id === job.pairing);
-			text.appendChild(make("span", { text: ` (sync: ${pairing?.name || job.pairing})`, style: "color:var(--accent);font-size:10px;white-space:nowrap;flex:0 0 auto" }));
+			text.appendChild(make("span", { text: ` (sync: ${pairing?.name || job.pairing})`, style: "color:var(--accent);font-size:calc(10px * var(--text-scale));white-space:nowrap;flex:0 0 auto" }));
 		}
-		const phase = make("span", { text: phaseLabel(job), style: "color:var(--fg-dim);font-size:10px;text-transform:uppercase;letter-spacing:0.5px" });
+		const phase = make("span", { text: phaseLabel(job), style: "color:var(--fg-dim);font-size:calc(10px * var(--text-scale));text-transform:uppercase;letter-spacing:0.5px" });
 		const messages = [...(job.failures ?? []), ...(job.error ? [job.error] : [])];
 		if (messages.length > 0) {
 			phase.appendChild(make("span", {
 				text: `(${messages.length} msg${messages.length === 1 ? "" : "s"})`, title: messages.join("\n"),
-				style: "margin-left:4px;color:var(--accent);font-size:10px;cursor:default;text-transform:none",
+				style: "margin-left:4px;color:var(--accent);font-size:calc(10px * var(--text-scale));cursor:default;text-transform:none",
 			}));
 		}
 		const pause = make("span", { style: "display:inline-flex;align-items:center;justify-content:center;width:24px" });
@@ -135,7 +135,7 @@ export function initJobs(app: App): void {
 			: uiButton("opsQueue.cancel", () => void control(job.id, "cancel"));
 		const type = make("span", {
 			text: kindLabel(job),
-			style: "color:var(--fg-dim);font-size:10px;text-transform:uppercase;letter-spacing:0.5px;padding-left:6px;border-left:1px solid var(--border-subtle);min-width:46px;text-align:right",
+			style: "color:var(--fg-dim);font-size:calc(10px * var(--text-scale));text-transform:uppercase;letter-spacing:0.5px;padding-left:6px;border-left:1px solid var(--border-subtle);min-width:46px;text-align:right",
 		});
 		// the row's buttons, in uitable.ts's lists' order
 		const places: Record<string, HTMLElement> = { "opsQueue.pause": pause, "opsQueue.details": run, "opsQueue.remove": remove };
@@ -148,7 +148,7 @@ export function initJobs(app: App): void {
 		const jobs = queued(app.workspace.state?.jobs ?? []);
 		runAll.disabled = !jobs.some((job) => job.phase === "queued");
 		if (jobs.length === 0) {
-			body.replaceChildren(make("div", { text: lists["opsQueue.jobs"].empty, style: "color:var(--fg-dim);font-size:12px;padding:12px;text-align:center" }));
+			body.replaceChildren(make("div", { text: lists["opsQueue.jobs"].empty, style: "color:var(--fg-dim);font-size:calc(12px * var(--text-scale));padding:12px;text-align:center" }));
 			return;
 		}
 		body.replaceChildren(...jobs.map((job, index) => row(job, index === jobs.length - 1)));

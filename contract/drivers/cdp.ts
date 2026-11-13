@@ -105,7 +105,7 @@ export class CDP {
 			Enter: ["Enter", 13, "\r"], Tab: ["Tab", 9], Escape: ["Escape", 27], Backspace: ["Backspace", 8], Delete: ["Delete", 46], Insert: ["Insert", 45],
 			Space: ["Space", 32, " "], ArrowLeft: ["ArrowLeft", 37], ArrowUp: ["ArrowUp", 38], ArrowRight: ["ArrowRight", 39], ArrowDown: ["ArrowDown", 40],
 			Home: ["Home", 36], End: ["End", 35], PageUp: ["PageUp", 33], PageDown: ["PageDown", 34],
-			".": ["Period", 190, "."], ",": ["Comma", 188, ","], "/": ["Slash", 191, "/"], "-": ["Minus", 189, "-"],
+			".": ["Period", 190, "."], ",": ["Comma", 188, ","], "/": ["Slash", 191, "/"], "-": ["Minus", 189, "-"], "=": ["Equal", 187, "="],
 		};
 		let code: string;
 		let keyCode: number;

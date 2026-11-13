@@ -21,6 +21,8 @@ export type Action =
 	| "toLeftPane" | "toRightPane" | "closeOthers" | "allTabs" | "itemMenu" | "tabMenu"
 	// connections, jobs
 	| "connections" | "jobs" | "pairings"
+	// the text sizes: the interface's, the terminals'
+	| "textLarger" | "textSmaller" | "textDefault" | "terminalTextLarger" | "terminalTextSmaller" | "terminalTextDefault"
 	// a letter menu: the chord's in letterMenus
 	| "letterMenu";
 
@@ -98,6 +100,27 @@ export const bindings: Readonly<Record<string, Action>> = {
 
 	"F9": "jobs",
 	"F10": "pairings",
+
+	"Ctrl+=": "textLarger",
+	"Ctrl+-": "textSmaller",
+	"Ctrl+0": "textDefault",
+	"Ctrl+Shift+=": "terminalTextLarger",
+	"Ctrl+Shift+-": "terminalTextSmaller",
+	"Ctrl+Shift+0": "terminalTextDefault",
+};
+
+/**
+ * bindingUIs are the bindings only some UIs take, and which: the text sizes
+ * are the web's and the desktop's (a terminal UI's text is the terminal
+ * emulator's, sized there).
+ */
+export const bindingUIs: Readonly<Record<string, readonly string[]>> = {
+	"Ctrl+=": ["web", "desktop"],
+	"Ctrl+-": ["web", "desktop"],
+	"Ctrl+0": ["web", "desktop"],
+	"Ctrl+Shift+=": ["web", "desktop"],
+	"Ctrl+Shift+-": ["web", "desktop"],
+	"Ctrl+Shift+0": ["web", "desktop"],
 };
 
 /**
@@ -113,7 +136,7 @@ export const filesOnly: ReadonlySet<Action> = new Set<Action>([
 ]);
 
 /** inTerminal are the chords commander takes from a terminal that has the keyboard (its other keys are the program's). */
-export const inTerminal: ReadonlySet<string> = new Set(["Ctrl+Shift+F"]);
+export const inTerminal: ReadonlySet<string> = new Set(["Ctrl+Shift+F", "Ctrl+Shift+=", "Ctrl+Shift+-", "Ctrl+Shift+0"]);
 
 /**
  * boundElsewhere are the help's keys the dispatcher leaves to others, and
@@ -209,13 +232,22 @@ export interface KeyEvent {
 }
 
 /**
+ * byCode are the keys a chord with Ctrl names by where they are, not by what
+ * Shift makes of them: Ctrl+Shift+= is not "Ctrl+Shift++" on a US layout, nor
+ * Ctrl+Shift+0 "Ctrl+Shift+)"; the keypad's + and - are = and -.
+ */
+const byCode: Readonly<Record<string, string>> = { Equal: "=", Minus: "-", Digit0: "0", NumpadAdd: "=", NumpadSubtract: "-", Numpad0: "0" };
+
+/**
  * chordOf writes a key event as the bindings name it: the modifiers in the
  * order Ctrl, Shift, Alt, Meta, then the key (a letter by its place on the
- * keyboard, upper case, whatever Alt or Shift made of it; " " as Space).
+ * keyboard, upper case, whatever Alt or Shift made of it; " " as Space;
+ * =, - and 0 with Ctrl by byCode).
  */
 export function chordOf(event: KeyEvent): string {
 	let key = event.key;
 	if (/^Key[A-Z]$/.test(event.code)) key = event.code.slice(3);
+	else if (event.ctrlKey && byCode[event.code]) key = byCode[event.code]!;
 	else if (key === " ") key = "Space";
 	else if (key.length === 1) key = key.toUpperCase();
 	const parts: string[] = [];

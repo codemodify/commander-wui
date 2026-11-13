@@ -19,10 +19,10 @@
 
 import { readFileSync, writeFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
-import { bindings, boundElsewhere, filesOnly, inTerminal, letterMenus, notInWeb, type LetterItem } from "../web/src/panes/keytable.ts";
+import { bindingUIs, bindings, boundElsewhere, filesOnly, inTerminal, letterMenus, notInWeb, type LetterItem } from "../web/src/panes/keytable.ts";
 import { keymap } from "../web/src/features/header.ts";
 import {
-	buttons, conditions, dialogs as codeDialogs, fileList, lists, menus, otherFields, prompts,
+	buttons, conditions, dialogs as codeDialogs, fieldSettings, fileList, lists, menus, otherFields, prompts,
 	type BarItem, type ButtonDef, type DialogDef, type LayoutItem, type ListDef, type MenuDef, type MenuItemDef, type OtherFieldDef, type PromptDef,
 } from "../web/src/uitable.ts";
 import { programs } from "../web/src/features/settings.ts";
@@ -217,7 +217,7 @@ export interface Contract {
 	about: string;
 	version: number;
 	keys: {
-		bindings: { chord: string; action: string; filesOnly?: true; inTerminal?: true }[];
+		bindings: { chord: string; action: string; filesOnly?: true; inTerminal?: true; uis?: string[] }[];
 		printable: string;
 		elsewhere: { chord: string; by: string }[];
 		notInWeb: string[];
@@ -273,6 +273,7 @@ function fromHtml(html: string, problems: string[]): { buttons: Button[]; fields
 			if (node.attrs["data-about"]) field.about = node.attrs["data-about"];
 			if (shows) field.shows = shows;
 			if (dimmed) field.dimmed = dimmed;
+			if (node.attrs["data-uis"]) field.uis = list(node.attrs["data-uis"]);
 			keep(found.fields, field);
 			continue;
 		}
@@ -678,6 +679,12 @@ export function generate(): Contract {
 		dialog.layout.items.splice(at + 1, 0, { field: id, kind: def.kind, label: def.label, ...(def.hint ? { hint: def.hint } : {}), shows: def.shows });
 		fields.push({ id, where: `dialog:${def.dialog}`, kind: def.kind, about: def.about, shows: def.shows, uis: [...def.uis], setting: { ...def.setting, values: [...def.setting.values] } });
 	}
+	// the settings the page's own fields keep per kind of renderer ("{renderer}" in the key)
+	for (const [id, setting] of Object.entries(fieldSettings)) {
+		const field = fields.find((found) => found.id === id);
+		if (!field) problems.push(`fieldSettings: no field ${id} in index.html`);
+		else field.setting = { key: setting.key, values: [...setting.values], default: setting.default };
+	}
 	for (const button of all.values()) {
 		if (!button.where.startsWith("dialog:") || html.buttons.some((found) => found.id === button.id)) continue;
 		const dialog = dialogs.find((found) => `dialog:${found.id}` === button.where);
@@ -745,6 +752,7 @@ export function generate(): Contract {
 				chord, action,
 				...(filesOnly.has(action) ? { filesOnly: true as const } : {}),
 				...(inTerminal.has(chord) ? { inTerminal: true as const } : {}),
+				...(bindingUIs[chord] ? { uis: [...bindingUIs[chord]!] } : {}),
 			})),
 			printable: "a printable key: type-to-search in a pane's list; the letter of the letter menu showing",
 			elsewhere: Object.entries(boundElsewhere).map(([chord, by]) => ({ chord, by })),

@@ -130,7 +130,7 @@ export class PaneView {
 
 	constructor(readonly id: PaneID, private shared: Shared) {
 		this.el = new PaneElements(id);
-		this.message.style.cssText = "padding:8px 10px;color:var(--fg-dim);font-size:12px;white-space:pre-wrap";
+		this.message.style.cssText = "padding:8px 10px;color:var(--fg-dim);font-size:calc(12px * var(--text-scale));white-space:pre-wrap";
 		this.el.list.addEventListener("scroll", () => {
 			const view = this.view();
 			if (view && !this.restoreScroll) view.scrollTop = this.el.list.scrollTop;
@@ -797,7 +797,7 @@ function nameCell(cell: HTMLElement, item: Item, searching: boolean): void {
 		cell.appendChild(target);
 		const tail = document.createElement("span");
 		tail.textContent = entry.target;
-		tail.style.cssText = "opacity:0.6;font-style:italic;font-size:11px";
+		tail.style.cssText = "opacity:0.6;font-style:italic;font-size:calc(11px * var(--text-scale))";
 		cell.appendChild(tail);
 		cell.title = `${entry.name} → ${entry.target}`;
 		return;

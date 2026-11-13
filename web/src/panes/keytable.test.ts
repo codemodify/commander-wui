@@ -5,7 +5,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { bindings, boundElsewhere, chordOf, filesOnly, inTerminal, letterMenus, notInWeb, printable, type LetterItem } from "./keytable.ts";
+import { bindingUIs, bindings, boundElsewhere, chordOf, filesOnly, inTerminal, letterMenus, notInWeb, printable, type LetterItem } from "./keytable.ts";
 
 type Keymap = [string, [string, string][]][];
 
@@ -130,6 +130,14 @@ test("chordOf", () => {
 		[event("F10", "F10", ["Shift"]), "Shift+F10"],
 		[event("Escape", "Escape"), "Escape"],
 		[event("q", "KeyQ", ["Ctrl"]), "Ctrl+Q"],
+		// the text sizes: by the key's place, whatever Shift or the keypad make of it
+		[event("=", "Equal", ["Ctrl"]), "Ctrl+="],
+		[event("+", "Equal", ["Ctrl", "Shift"]), "Ctrl+Shift+="],
+		[event("_", "Minus", ["Ctrl", "Shift"]), "Ctrl+Shift+-"],
+		[event(")", "Digit0", ["Ctrl", "Shift"]), "Ctrl+Shift+0"],
+		[event("+", "NumpadAdd", ["Ctrl"]), "Ctrl+="],
+		[event("-", "NumpadSubtract", ["Ctrl"]), "Ctrl+-"],
+		[event("0", "Digit0", ["Ctrl"]), "Ctrl+0"],
 	];
 	for (const [given, want] of cases) assert.equal(chordOf(given), want);
 	assert.ok(printable(event("n", "KeyN")));
@@ -139,4 +147,13 @@ test("chordOf", () => {
 	assert.ok(!printable(event("n", "KeyN", ["Ctrl"])));
 	// no chord is a printable key's: those are type-to-search's and the letter menus'
 	for (const key of Object.keys(bindings)) assert.ok(key.includes("+") || key.length > 1, key);
+});
+
+test("the text sizes' keys are the web's and the desktop's, the terminal's from a terminal too", () => {
+	for (const [chord, uis] of Object.entries(bindingUIs)) {
+		assert.ok(chord in bindings, `${chord} is not bound`);
+		assert.deepEqual([...uis], ["web", "desktop"]);
+	}
+	for (const chord of ["Ctrl+Shift+=", "Ctrl+Shift+-", "Ctrl+Shift+0"]) assert.ok(inTerminal.has(chord), chord);
+	for (const chord of ["Ctrl+=", "Ctrl+-", "Ctrl+0"]) assert.ok(!inTerminal.has(chord), `${chord} is a program's in a terminal`);
 });

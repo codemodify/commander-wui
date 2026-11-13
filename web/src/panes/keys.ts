@@ -18,6 +18,8 @@ import { bindings, chordOf, filesOnly, inTerminal, letterMenus, printable, type 
 import { hideMenu, menuHasLetters, menuLetter, menuOpen, separator, showMenu, type MenuItem } from "./menu.ts";
 import { apply, type Shared } from "./shared.ts";
 import { letterItemID, menuItems, rightAction } from "../uitable.ts";
+import { webRenderer } from "../features/themes.ts";
+import { stepTextSize, terminalTextSizeKey, textSizeKey, textSizeOf, textSizeSetting } from "../features/textsize.ts";
 
 /** PageRows is how far PageUp and PageDown move the cursor. */
 const PageRows = 10;
@@ -74,6 +76,13 @@ export function wireKeys(shared: Shared, actions: Actions, chrome: (pane: PaneID
 	};
 
 	const tabID = (id: PaneID) => app.workspace.activeTab(id)?.id;
+
+	/** textSize steps a text size setting (features/textsize.ts): every page and window showing the workspace follows it. */
+	const textSize = (key: string, step: -1 | 0 | 1) => {
+		const now = textSizeOf(app.workspace.state?.settings?.[key]);
+		const next = stepTextSize(now, step);
+		if (next !== now) void apply(app, "set the text size", { setSetting: { key, value: textSizeSetting(next) } });
+	};
 
 	const handlers: Record<Action, (id: PaneID, chord: string) => void> = {
 		switchPane: (id) => shared.activate(other(id)),
@@ -172,6 +181,12 @@ export function wireKeys(shared: Shared, actions: Actions, chrome: (pane: PaneID
 		connections: (id) => app.hooks.showConnections?.(id, shared.pane(id).el.connections),
 		jobs: () => app.hooks.showJobs?.(),
 		pairings: () => app.hooks.showPairings?.(),
+		textLarger: () => textSize(textSizeKey(webRenderer), 1),
+		textSmaller: () => textSize(textSizeKey(webRenderer), -1),
+		textDefault: () => textSize(textSizeKey(webRenderer), 0),
+		terminalTextLarger: () => textSize(terminalTextSizeKey(webRenderer), 1),
+		terminalTextSmaller: () => textSize(terminalTextSizeKey(webRenderer), -1),
+		terminalTextDefault: () => textSize(terminalTextSizeKey(webRenderer), 0),
 
 		letterMenu: (id, chord) => {
 			if (chord === "Ctrl+B") return chrome(id).bookmarksMenu();

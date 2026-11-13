@@ -16,6 +16,7 @@ import { byId, glyph, iconButton, make, svgIcon } from "./dom.ts";
 import { customGroups, customGroupsKey, defaults, doubleClickKey, groupLabel, groups, key as typeKey, validGroupName } from "./filetypes.ts";
 import { label as themeLabel, setTheme, themes, webRenderer, webTheme } from "./themes.ts";
 import { buttons, lists } from "../uitable.ts";
+import { defaultTextSize, terminalTextSizeKey, textSizeKey, textSizeLabel, textSizeOf, textSizes, textSizeSetting } from "./textsize.ts";
 
 /** A program the daemon launches: its setting, its list, its select in the dialog, its defaults. */
 export interface Program {
@@ -50,6 +51,21 @@ export function initSettings(app: App): void {
 	theme.addEventListener("change", () => {
 		app.workspace.apply(setTheme(theme.value)).catch((error) => failed("set the theme", error));
 	});
+
+	// the text sizes, the web's own (web.textSize, web.terminalTextSize): applied
+	// as picked (main.ts, terminals.ts), every page showing the workspace too
+	const sizes = [
+		{ select: byId<HTMLSelectElement>("settings-text-size"), reset: byId<HTMLButtonElement>("settings-text-size-reset"), key: textSizeKey(webRenderer) },
+		{ select: byId<HTMLSelectElement>("settings-terminal-text-size"), reset: byId<HTMLButtonElement>("settings-terminal-text-size-reset"), key: terminalTextSizeKey(webRenderer) },
+	];
+	for (const { select, reset, key } of sizes) {
+		select.replaceChildren(...textSizes.map((size) => new Option(textSizeLabel(size), String(size))));
+		select.addEventListener("change", () => set(key, textSizeSetting(textSizeOf(select.value))));
+		reset.addEventListener("click", () => {
+			select.value = String(defaultTextSize);
+			set(key, "");
+		});
+	}
 
 	// the programs
 	const listKey = (program: Program) => `${program.setting}.list`;
@@ -131,7 +147,7 @@ export function initSettings(app: App): void {
 		const rows: HTMLElement[] = [];
 		for (const name of customGroups(settings())) {
 			const field = make("input", {
-				style: "width:100%;box-sizing:border-box;background:var(--input-bg);color:var(--fg);border:1px solid var(--border-subtle);border-radius:3px;padding:4px 6px;font:inherit;font-size:12px;outline:none",
+				style: "width:100%;box-sizing:border-box;background:var(--input-bg);color:var(--fg);border:1px solid var(--border-subtle);border-radius:3px;padding:4px 6px;font:inherit;font-size:calc(12px * var(--text-scale));outline:none",
 			});
 			field.type = "text";
 			field.id = `settings-ft-custom-${name}`;
@@ -190,7 +206,7 @@ export function initSettings(app: App): void {
 				return make("div", { style: "display:flex;align-items:center;gap:8px;padding:4px 0" },
 					icon,
 					make("div", { text: `${source.kind.toUpperCase()} · ${source.title}`, style: "flex:0 0 180px;font-weight:600" }),
-					make("div", { text: extensions || "—", title: extensions, style: "flex:0 0 200px;font-family:monospace;font-size:11px;color:var(--fg-dim);overflow:hidden;text-overflow:ellipsis;white-space:nowrap" }),
+					make("div", { text: extensions || "—", title: extensions, style: "flex:0 0 200px;font-family:monospace;font-size:calc(11px * var(--text-scale));color:var(--fg-dim);overflow:hidden;text-overflow:ellipsis;white-space:nowrap" }),
 					make("div", { text: source.name + (source.readOnly ? " (read-only)" : ""), title: source.name, style: "flex:1 1 auto;font-family:monospace;color:var(--fg-dim);overflow:hidden;text-overflow:ellipsis;white-space:nowrap" }));
 				}),
 			]));
@@ -204,6 +220,7 @@ export function initSettings(app: App): void {
 		const typing = dialog.contains(document.activeElement) && document.activeElement instanceof HTMLInputElement && document.activeElement.type === "text"
 			? document.activeElement : null;
 		theme.value = webTheme(app.workspace.state?.themes);
+		for (const { select, key } of sizes) select.value = String(textSizeOf(settings()[key]));
 		for (const program of programs) fillProgram(program);
 		doubleClick.checked = settings()[doubleClickKey] === "true";
 		for (const [group] of groups) {

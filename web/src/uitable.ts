@@ -9,6 +9,8 @@
 // are held to. An ID is stable: the other UIs name their widgets by it. No
 // DOM here.
 
+import { defaultTextSize, terminalTextSizeKey, textSizeKey, textSizes } from "./features/textsize.ts";
+
 /** Where a button is: a part of the page, a menu's ("menu:bookmarks"), a dialog's ("dialog:opsQueue"). */
 export type Where =
 	| "header" | "stash" | "tabRow" | "tab" | "pathRow" | "toolbar" | "filterRow" | "searchRow" | "list" | "overlay"
@@ -73,6 +75,7 @@ export const conditions: Readonly<Record<string, string>> = {
 	hasLink: "the question carries a link to visit",
 	hasMessage: "the dialog is given a message (a line above the field, the daemon's words)",
 	notDelete: "the operation copies or moves (a delete has no Exclude filter)",
+	ownText: "the UI draws its own text (the web and the desktop): its text sizes; a terminal UI's text is the terminal emulator's, which the terminal leaves out",
 	desktopWindow: "the UI is a desktop window: a part only the desktop has (otherFields), which the web and the terminal leave out",
 	hasExcludes: "the sync job excludes some files",
 	notOne: "more than one entry, or none, is chosen",
@@ -758,6 +761,19 @@ export const otherFields: Readonly<Record<string, OtherFieldDef>> = {
 		about: "the desktop window's title bar and frame: the desktop's (system) or goframework's own, in the look (custom)",
 		setting: { key: "desktop.titleBar", values: ["system", "custom"], default: "system" },
 	},
+};
+
+/** FieldSetting is the workspace setting a field keeps: its key ("{renderer}" the UI's kind of renderer: web, desktop), its values, its default. */
+export interface FieldSetting {
+	readonly key: string;
+	readonly values: readonly string[];
+	readonly default: string;
+}
+
+/** fieldSettings are the settings the page's own fields keep per kind of renderer, by the field's ID (features/textsize.ts). */
+export const fieldSettings: Readonly<Record<string, FieldSetting>> = {
+	"settings.textSize": { key: textSizeKey("{renderer}"), values: textSizes.map(String), default: String(defaultTextSize) },
+	"settings.terminalTextSize": { key: terminalTextSizeKey("{renderer}"), values: textSizes.map(String), default: String(defaultTextSize) },
 };
 
 /** dialogs are the dialogs only the other UIs have, by ID. */
