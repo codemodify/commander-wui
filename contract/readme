@@ -116,6 +116,24 @@ Not in it yet: the exclude filters' and a source form's inner fields
 (made from the daemon's file-type groups and the plugins' forms), the
 help's table rows (they are `keys.help`).
 
+## a UI's own parts (Extras)
+
+What a UI has that the web has not is listed in that UI's
+`contract/contract.go`, `Extras`, each with why ("approved: …", the
+owner's, or "to confirm with the owner: …"); its TestExtras fails on a
+part of the code's not listed and on one listed the code no longer makes.
+One such part, the same in both: **when commanderd could not be started**
+(goframework R115, client/ensure: not found, ended at once, not ready),
+each UI says so with the reason and offers to try again:
+
+- commander-gui: a bar under the header with a **Retry** button
+  (`button Retry`, approved: the owner, 2026-11-13, F1 Retry desktop-only).
+- commander-tui: a line under the top bar with **Retry**, a click, no key
+  (`button Retry`, approved: **the TUI keeps Retry**, the owner,
+  2026-11-13).
+- commander-wui: the page's bar (daemon.js) says it, with no Retry: the
+  server tries again by itself (after 5 s, then up to a minute apart).
+
 ## scenarios, the fixture, a clean start
 
 `fixture_test.go` (makeHome) makes the sample home (folders docs, docs/notes, photos,
