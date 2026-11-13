@@ -1,9 +1,9 @@
 // What the panes do with entries: open, copy, move, delete, make, rename,
-// clone, link, unpack, stash, bookmark, describe, launch; and the menus
+// clone, link, unpack, pack, stash, bookmark, describe, launch; and the menus
 // that offer it (an entry's, a folder's).
 
 import { other, type PaneID } from "../app.ts";
-import type { JobRequest, Place } from "../commanderapi.ts";
+import type { ArchiveFormat, JobRequest, Place } from "../commanderapi.ts";
 import { ask, failed, inputFor, tell } from "../dialogs.ts";
 import * as places from "../places.ts";
 import type { Item } from "./entries.ts";
@@ -262,6 +262,35 @@ export class Actions {
 		void this.start({ kind: "unpack", sources: [places.archiveRoot(place)], target });
 	}
 
+	/** pack packs entries into a new archive of a kind, beside them, named in a dialog (the entry's name, or the folder's
+	 * for several, and the kind's extension); a name without the extension gets it. */
+	async pack(id: PaneID, items: Item[], format: ArchiveFormat): Promise<void> {
+		const pane = this.pane(id);
+		const folder = pane.folder();
+		if (!folder || pane.readOnly() || items.length === 0) return;
+		const stem = items.length === 1 ? items[0]!.entry.name : places.base(folder) || "archive";
+		const typed = await inputFor("input.pack", { label: format.label, name: stem + format.extension });
+		if (!typed) return;
+		const name = typed.toLowerCase().endsWith(format.extension.toLowerCase()) ? typed : typed + format.extension;
+		await this.start({ kind: "pack", sources: items.map((item) => pane.placeOf(item)), target: places.child(folder, name) });
+	}
+
+	/** packMenu are the pack menu's entries: a kind of archive each, that the archive plugins write. */
+	packMenu(id: PaneID, items: Item[]): MenuItem[] {
+		return this.packFormats.map((format) => ({
+			id: `pack.${format.extension}`, label: `${format.label} (${format.extension})`, icon: "icon-pack",
+			run: () => void this.pack(id, items, format),
+		}));
+	}
+
+	/** packable tells from the kinds known by now whether an archive plugin writes any (menus cannot wait). */
+	packable(): boolean {
+		void this.shared.packFormats().then((list) => (this.packFormats = list));
+		return this.packFormats.length > 0;
+	}
+
+	private packFormats: ArchiveFormat[] = [];
+
 	// --- making and changing entries ---------------------------------------
 
 	/** make makes a folder (F7) or an empty file in the pane's folder, named in a dialog; the cursor goes on it. */
@@ -466,6 +495,7 @@ export class Actions {
 			newTabThere: { disabled: !(one && item.folder), run: () => void this.newTab(there, place) },
 			openWith: { disabled: item.folder, children: this.openWith(id, items) },
 			unpack: { disabled: !archive, run: () => this.unpack(id, item) },
+			pack: { disabled: readOnly || !this.packable(), children: this.packMenu(id, items) },
 			copyPath: { run: () => void this.copyPaths(id, items) },
 			copyTargetPath: item.entry.kind === "link" && one ? { run: () => void this.copyText(item.entry.target ?? "") } : undefined,
 			bookmark: { disabled: !(one && item.folder), run: () => this.bookmark(place, item.entry.name) },

@@ -6,7 +6,7 @@ import type { Entry, Tab } from "../commanderapi.ts";
 import { arrange, itemOf, Listing } from "./entries.ts";
 import { formatPermissions, formatTime, humanSize, lastSegment, tabTitle } from "./format.ts";
 import { clamp, follow, inOrder, match, prune, range, selectAll, toggle, TypeSearch } from "./selection.ts";
-import { archiveExtensions, customGroups, expandHome, fileTypeGlobs, history, isArchive, moveIndex } from "./rules.ts";
+import { archiveExtensions, customGroups, packFormats, pluginGroups, tildePath, expandHome, fileTypeGlobs, history, isArchive, moveIndex } from "./rules.ts";
 
 const file = (name: string, size = 0, modified = "2026-01-01T00:00:00Z"): Entry => ({ name, kind: "file", size, modified });
 const folder = (name: string, modified = "2026-01-01T00:00:00Z"): Entry => ({ name, kind: "folder", modified });
@@ -172,4 +172,43 @@ test("a typed ~ is the home folder", () => {
 	assert.equal(expandHome("~/docs", "/home/ana"), "/home/ana/docs");
 	assert.equal(expandHome("~", "/home/ana"), "/home/ana");
 	assert.equal(expandHome("/etc", "/home/ana"), "/etc");
+});
+
+test("packFormats: the archive sources' kinds written, in their order, a kind once, a label when none", () => {
+	const formats = packFormats([
+		{ name: "disk", kind: "disk", title: "Disk" },
+		{ name: "fs-zip", kind: "archive", title: "Zip", writes: [{ extension: ".zip", label: "Zip" }] },
+		{ name: "fs-sftp", kind: "remote", title: "SFTP", writes: [{ extension: ".x", label: "not an archive source" }] },
+		{ name: "fs-tar", kind: "archive", title: "Tar", writes: [{ extension: ".tar", label: "Tar" }, { extension: ".tar.gz", label: "" }, { extension: ".ZIP", label: "again" }] },
+		{ name: "fs-rar", kind: "archive", title: "RAR" },
+	]);
+	assert.deepEqual(formats, [
+		{ extension: ".zip", label: "Zip" },
+		{ extension: ".tar", label: "Tar" },
+		{ extension: ".tar.gz", label: ".tar.gz" },
+	]);
+});
+
+test("pluginGroups: by the kind each source declares, the known headings first, any other under its own; by title within", () => {
+	const source = (name: string, kind: string, title: string) => ({ name, kind, title });
+	const groups = pluginGroups([
+		source("fs-zip", "archive", "Zip archive"), source("fs-sftp", "remote", "SFTP"), source("disk", "disk", "Disk"),
+		source("fs-7z", "archive", "7z archive"), source("fs-iso", "archive", "ISO 9660 image"), source("fs-ftp", "remote", "ftp"),
+		source("fs-x", "printer", "X"), source("fs-a", "camera", "A"),
+	], [{ kind: "disk", title: "Disk" }, { kind: "archive", title: "Archives and images" }, { kind: "remote", title: "Network and cloud" }, { kind: "none", title: "Empty" }]);
+	assert.deepEqual(groups.map((group) => [group.title, group.sources.map((one) => one.name)]), [
+		["Disk", ["disk"]],
+		["Archives and images", ["fs-7z", "fs-iso", "fs-zip"]],
+		["Network and cloud", ["fs-ftp", "fs-sftp"]],
+		["Camera", ["fs-a"]],
+		["Printer", ["fs-x"]],
+	]);
+});
+
+test("tildePath: a path in home from ~, one outside as it is", () => {
+	assert.equal(tildePath("/home/ana/.config/commander", "/home/ana"), "~/.config/commander");
+	assert.equal(tildePath("/home/ana", "/home/ana/"), "~");
+	assert.equal(tildePath("/home/anabel/x", "/home/ana"), "/home/anabel/x");
+	assert.equal(tildePath("C:/Users/ana/.data/commander", "C:/Users/ana"), "~/.data/commander");
+	assert.equal(tildePath("/srv/x", ""), "/srv/x");
 });

@@ -15,7 +15,7 @@ import { humanSize } from "./format.ts";
 import { showMenu, type MenuItem } from "./menu.ts";
 import { buttons, fill, item, menuItems, rightAction } from "../uitable.ts";
 import {
-	SFTPSource, hostConnection, hostLocation, nameOf, newID, problem, remoteSources, save, saved, valuesOf, type Values,
+	nameOf, newID, problem, remoteSources, save, saved, valuesOf, type Values,
 } from "./connectionform.ts";
 
 /** initConnections sets showConnections, and sources when the panes did not. */
@@ -61,12 +61,6 @@ export function initConnections(app: App): void {
 		void open(pane, { connection: made.id, path: "" }, [{ saveConnection: { connection: made } }]);
 	};
 
-	const openHost = (pane: string, host: Host) => {
-		const found = saved(app.workspace.state?.connections ?? [], SFTPSource, hostLocation(host));
-		if (found) openConnection(pane, found);
-		else openNew(pane, hostConnection("", host));
-	};
-
 	const remove = async (connection: Connection) => {
 		if (!(await ask("confirm.removeConnection", { name: connection.name }))) return;
 		app.workspace.apply({ removeConnection: connection.id }).catch((error) => failed("remove the connection", error));
@@ -97,14 +91,16 @@ export function initConnections(app: App): void {
 		return items;
 	};
 
-	const hostItems = (pane: string, hosts: Host[], sftp: boolean): MenuItem[] => {
+	/** hostItems are the SSH hosts: a click opens a terminal tab running ssh there, as int does (the owner,
+	 * 2026-11-13: the old page's SSH hosts were terminals; their files are the SFTP source's, where the hosts are found
+	 * connections). */
+	const hostItems = (pane: string, hosts: Host[]): MenuItem[] => {
 		if (hosts.length === 0) return [{ label: "(no hosts in ~/.ssh/config)", disabled: true }];
 		return hosts.map((host) => ({
 			label: host.alias,
 			subtitle: [host.user, host.hostName].filter(Boolean).join("@"),
-			title: sftp ? `${host.alias}: its files (SFTP), or a terminal there (int)` : `${host.alias}: a terminal there (int)`,
-			inert: !sftp,
-			onClick: () => openHost(pane, host),
+			title: `${host.alias}: a terminal there (its files: the SFTP menu)`,
+			onClick: () => app.hooks.openTerminal?.(pane, null, host.alias),
 			rightActions: [
 				{ ...rightAction("connections.internalTerminal"), onClick: () => app.hooks.openTerminal?.(pane, null, host.alias) },
 			],
@@ -128,13 +124,12 @@ export function initConnections(app: App): void {
 			app.api.connections.Volumes().then((list) => list ?? []).catch(() => [] as Volume[]),
 		]);
 		const remote = remoteSources(found);
-		const sftp = found.some((source) => source.name === SFTPSource);
 		const folder = app.workspace.activeTab(pane);
 		const here = folder?.kind === "folder" && onDisk(folder.place) ? folder.place : null;
 		const items: MenuItem[] = [
 			...menuItems<"connections", MenuItem>("connections", {
 				thisPC: { children: volumeItems(pane, volumes) },
-				ssh: { children: hostItems(pane, hosts, sftp) },
+				ssh: { children: hostItems(pane, hosts) },
 				localTerminal: { onClick: () => app.hooks.openTerminal?.(pane, here) },
 			}, { separator: true }),
 			{ separator: true },

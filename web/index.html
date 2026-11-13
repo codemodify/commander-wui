@@ -183,6 +183,12 @@
     .pane-toolbar.read-only .icon-btn:disabled { opacity: 0.45; }
     .path-row .nav { background: transparent; color: var(--fg); border: 1px solid transparent; border-radius: 3px; padding: 4px; width: 28px; height: 28px; display: inline-flex; align-items: center; justify-content: center; }
     .glyph { width: 16px; height: 16px; display: block; fill: currentColor; }
+    .link-btn { background: none; border: none; padding: 0; font: inherit; font-family: monospace; color: var(--fg-dim); text-decoration: underline; cursor: pointer; }
+    .link-btn:disabled { text-decoration: none; cursor: default; }
+    .cell.size .computing { display: inline-flex; vertical-align: middle; color: var(--accent); animation: computing-pulse 1.2s ease-in-out infinite alternate; }
+    .cell.size .computing svg.glyph { width: 14px; height: 14px; }
+    @keyframes computing-pulse { from { opacity: 1; } to { opacity: 0.35; } }
+    @media (prefers-reduced-motion: reduce) { .cell.size .computing { animation: none; } }
     .path-row .nav:hover:not([disabled]) { background: var(--panel-active); border-color: var(--border-subtle); }
     .path-row .nav[disabled] { opacity: 0.35; cursor: default; }
     /* Class-based inactive state so the button still dispatches
@@ -1097,6 +1103,8 @@
       </div>
     </div>
     <div class="dlg-footer">
+      <span style="font-size:11px;color:var(--fg-dim)" title="Where commanderd keeps its configuration, on the daemon's machine">daemon's config <button type="button" id="settings-config-folder" data-ui="settings.configFolder" data-action="openFolder" class="link-btn" title="The daemon's configuration folder, on its machine: open it in a new tab">…</button></span>
+      <span style="font-size:11px;color:var(--fg-dim)" title="Where commanderd keeps its data and state, on the daemon's machine">daemon's data <button type="button" id="settings-data-folder" data-ui="settings.dataFolder" data-action="openFolder" class="link-btn" title="The daemon's data folder, on its machine: open it in a new tab">…</button></span>
       <span style="font-size:12px;color:var(--fg-dim)">powered by <a href="https://web9dot0.net" data-ui="settings.web90" data-action="openLink" target="_blank" rel="noopener" style="color:var(--fg-dim);text-decoration:underline">Web 9.0</a></span>
       <button type="button" id="settings-close" data-ui="settings.close" data-action="close" class="primary">Close</button>
     </div>

@@ -78,7 +78,7 @@ test("contract: the button bars are as the page's CSS places them", () => {
 	assert.deepEqual(bar("opConfirm"), ["left:opConfirm.queue", "right:opConfirm.cancel~", "right:opConfirm.ok*"]);
 	assert.deepEqual(bar("connectionEditor"), ["right:connectionEditor.cancel~", "right:connectionEditor.save*"]);
 	// no .cancel: the primary alone on the right; a dialog's own rule (Run All) too
-	assert.deepEqual(bar("settings"), ["left:powered by Web 9.0", "right:settings.close*"]);
+	assert.deepEqual(bar("settings"), ["left:daemon's config …", "left:daemon's data …", "left:powered by Web 9.0", "right:settings.close*"]);
 	assert.deepEqual(bar("opsQueue"), ["right:opsQueue.runAll"]);
 	assert.deepEqual(bar("syncJobs"), ["right:syncJobs.new*"]);
 });

@@ -616,6 +616,11 @@
 			},
 			{
 				"section": "Commands (Ctrl+Shift+F, then a letter)",
+				"keys": "Ctrl+Shift+F then P",
+				"does": "pack (a kind of archive, then its name)"
+			},
+			{
+				"section": "Commands (Ctrl+Shift+F, then a letter)",
 				"keys": "Ctrl+Shift+F then O then W",
 				"does": "open with (editor, system default)"
 			},
@@ -1283,6 +1288,22 @@
 			"title": "Add custom group",
 			"icon": "icon-file-new",
 			"action": "addGroup"
+		},
+		{
+			"id": "settings.configFolder",
+			"where": "dialog:settings",
+			"kind": "button",
+			"title": "The daemon's configuration folder, on its machine: open it in a new tab",
+			"text": "…",
+			"action": "openFolder"
+		},
+		{
+			"id": "settings.dataFolder",
+			"where": "dialog:settings",
+			"kind": "button",
+			"title": "The daemon's data folder, on its machine: open it in a new tab",
+			"text": "…",
+			"action": "openFolder"
 		},
 		{
 			"id": "settings.web90",
@@ -2288,6 +2309,16 @@
 						"notArchive"
 					]
 				},
+				{
+					"id": "pack",
+					"label": "pack",
+					"icon": "icon-pack",
+					"dimmed": [
+						"readOnly",
+						"noPacker"
+					],
+					"submenu": "pack"
+				},
 				"-",
 				{
 					"id": "copyPath",
@@ -2432,6 +2463,13 @@
 					]
 				}
 			]
+		},
+		{
+			"id": "pack",
+			"title": "pack",
+			"opens": "the entry menu's pack; Ctrl+Shift+F then P",
+			"items": [],
+			"entries": "the kinds of archive the archive plugins write (each source's writes, in the sources' order, a kind once): \"<label> (<extension>)\"; one asks the archive's name (input.pack) and packs the chosen entries into it, beside them"
 		},
 		{
 			"id": "folder",
@@ -2728,6 +2766,14 @@
 					"action": "unpack"
 				},
 				{
+					"id": "pack",
+					"label": "pack…",
+					"key": "P",
+					"path": "Ctrl+Shift+F P",
+					"icon": "icon-pack",
+					"action": "pack"
+				},
+				{
 					"id": "openGroup",
 					"label": "open",
 					"key": "O",
@@ -2922,7 +2968,7 @@
 				},
 				"-"
 			],
-			"entries": "the sources plugins bring (SFTP, FTP, S3…), each a submenu: its saved connections (open; edit, remove), the ones found, New connection…; This PC's: the volumes; SSH's: ~/.ssh/config's hosts (their files over SFTP; int a terminal there)",
+			"entries": "the sources plugins bring (SFTP, FTP, S3…), each a submenu: its saved connections (open; edit, remove), the ones found, New connection…; This PC's: the volumes; SSH's: ~/.ssh/config's hosts, each a terminal tab running ssh there (a click, or int); their files are the SFTP source's (the hosts found there)",
 			"entryButtons": [
 				"connections.edit",
 				"connections.remove",
@@ -3244,6 +3290,12 @@
 						"asks": "F2 (the name's base selected)"
 					},
 					{
+						"id": "input.pack",
+						"title": "Pack into {label}",
+						"initial": "{name}",
+						"asks": "a kind in the pack menu: the archive's name, beside the entries (the entry's name, or the folder's for several, and the kind's extension)"
+					},
+					{
 						"id": "input.symlink",
 						"title": "Symbolic link to \"{name}\"",
 						"initial": "{name}.link",
@@ -3546,6 +3598,8 @@
 				"settings.types.codingReset",
 				"settings.types.codingFoldersReset",
 				"settings.addGroup",
+				"settings.configFolder",
+				"settings.dataFolder",
 				"settings.web90",
 				"settings.close",
 				"settings.removeGroup"
@@ -3720,12 +3774,38 @@
 									}
 								],
 								"empty": "(no sources)",
-								"loading": "Loading…"
+								"loading": "Loading…",
+								"groups": [
+									{
+										"kind": "disk",
+										"title": "Disk"
+									},
+									{
+										"kind": "archive",
+										"title": "Archives and images"
+									},
+									{
+										"kind": "remote",
+										"title": "Network and cloud"
+									}
+								],
+								"others": "{Kind}: any other kind under its own heading, the kind capitalised, after these, by kind",
+								"sorted": "by title, without case, then by name"
 							}
 						]
 					}
 				],
 				"footer": [
+					{
+						"text": "daemon's config …",
+						"link": "settings.configFolder",
+						"side": "left"
+					},
+					{
+						"text": "daemon's data …",
+						"link": "settings.dataFolder",
+						"side": "left"
+					},
 					{
 						"text": "powered by Web 9.0",
 						"link": "settings.web90",
@@ -4016,7 +4096,7 @@
 					{
 						"id": "opProgress.job",
 						"title": "{Verbing}…",
-						"asks": "a job started now (Copying, Moving, Deleting, Syncing, Unpacking, Downloading; else Working)"
+						"asks": "a job started now (Copying, Moving, Deleting, Syncing, Unpacking, Packing, Downloading; else Working)"
 					}
 				]
 			}
@@ -4453,6 +4533,11 @@
 			"text": "{name}  {icon}{target}",
 			"icon": "icon-target",
 			"about": "a link that has a target: its name, two spaces, the icon, the target dimmed and smaller"
+		},
+		"computing": {
+			"icon": "icon-gauge",
+			"title": "Computing size…",
+			"about": "a folder's size column while its size is counted (Space, the size of the chosen folders): the icon, its words its tooltip and accessible name; it pulses where motion is not reduced"
 		}
 	},
 	"settings": [
@@ -4634,6 +4719,7 @@
 		"notOneFolder": "the entries chosen are not one folder",
 		"isFolder": "the entry is a folder",
 		"notArchive": "the entry is not an archive the unpack takes",
+		"noPacker": "no archive plugin writes any kind of archive (Connections.Sources' writes)",
 		"isLink": "one entry is chosen, a symbolic link",
 		"noOtherFolder": "the other pane shows no folder",
 		"moreThanTwo": "more than two entries are chosen",
@@ -4650,7 +4736,6 @@
 		"noSelection": "the terminal has no selected text",
 		"noPlaces": "no places were dropped or chosen",
 		"notRemote": "the terminal is not on an SSH host",
-		"noSftp": "there is no SFTP source (an SSH host then only opens a terminal)",
 		"renaming": "Rename… was pressed: the new name is asked for",
 		"viewerText": "the quick viewer shows a file's text or bytes (not Markdown, a picture or a PDF)",
 		"viewerBusy": "the quick viewer searches, or counts lines to go to one",

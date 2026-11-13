@@ -21,7 +21,7 @@ export function active(job: Job): boolean {
 /** verb is the progress dialog's title for a job: "Copying…". */
 export function verb(kind: string): string {
 	const verbs: Record<string, string> = {
-		copy: "Copying", move: "Moving", delete: "Deleting", mirror: "Syncing", unpack: "Unpacking", download: "Downloading",
+		copy: "Copying", move: "Moving", delete: "Deleting", mirror: "Syncing", unpack: "Unpacking", pack: "Packing", download: "Downloading",
 	};
 	return say("opProgress.job", { Verbing: verbs[kind] ?? "Working" }).title;
 }
@@ -38,6 +38,8 @@ export function kindIcon(kind: string): string {
 		case "copy":
 		case "unpack":
 			return "icon-copy";
+		case "pack":
+			return "icon-pack";
 		case "move":
 			return "icon-cut";
 		case "delete":

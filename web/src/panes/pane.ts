@@ -618,7 +618,8 @@ export class PaneView {
 					nameCell(cell, item, searching);
 					break;
 				case "size":
-					cell.textContent = this.sizeText(item);
+					if (item.folder && !item.parent && this.sizes.get(item.key) === null) cell.appendChild(computingMark());
+					else cell.textContent = this.sizeText(item);
 					break;
 				case "mtime":
 					cell.textContent = item.parent ? "" : formatTime(item.entry.modified);
@@ -633,7 +634,7 @@ export class PaneView {
 		if (item.parent) return "";
 		if (item.folder) {
 			const size = this.sizes.get(item.key);
-			if (size === null) return "computing…";
+			if (size === null) return fileList.computing.title;
 			return size === undefined ? "<DIR>" : humanSize(size);
 		}
 		return humanSize(item.entry.size ?? 0);
@@ -768,6 +769,17 @@ function icon(name: string): Node {
 		icons.set(name, made);
 	}
 	return made.cloneNode(true);
+}
+
+/** computingMark is a folder's size being counted: the gauge, its words its tooltip and accessible name. */
+function computingMark(): Node {
+	const mark = document.createElement("span");
+	mark.className = "computing";
+	mark.title = fileList.computing.title;
+	mark.setAttribute("role", "img");
+	mark.setAttribute("aria-label", fileList.computing.title);
+	mark.appendChild(icon(fileList.computing.icon));
+	return mark;
 }
 
 function nameCell(cell: HTMLElement, item: Item, searching: boolean): void {

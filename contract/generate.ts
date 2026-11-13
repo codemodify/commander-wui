@@ -210,6 +210,7 @@ export interface FileList {
 	name: { text: string; about: string };
 	found: { text: string; about: string };
 	link: { text: string; icon: string; about: string };
+	computing: { icon: string; title: string; about: string };
 }
 
 export interface Contract {
@@ -438,7 +439,9 @@ function layoutOf(dialog: HtmlNode, found: Found, rules: CssRule[], problems: st
 				if (field.kind === "list") {
 					const list: ListDef | undefined = (lists as Record<string, ListDef>)[ui];
 					if (!list) problems.push(`index.html: the list ${ui} has no row in uitable.ts's lists`);
-					item = { list: ui, row: list?.row ?? [], ...(list?.empty ? { empty: list.empty } : {}), ...(list?.loading ? { loading: list.loading } : {}) };
+					item = { list: ui, row: list?.row ?? [], ...(list?.empty ? { empty: list.empty } : {}), ...(list?.loading ? { loading: list.loading } : {}),
+						...(list?.groups ? { groups: list.groups.map((group) => ({ ...group })) } : {}), ...(list?.others ? { others: list.others } : {}),
+						...(list?.sorted ? { sorted: list.sorted } : {}) };
 				} else {
 					item = { field: ui, kind: field.kind };
 					const named = labelFor.get(ui) ?? label;
@@ -629,6 +632,7 @@ function fileListOf(root: HtmlNode, problems: string[]): FileList {
 		name: { ...fileList.name },
 		found: { ...fileList.found },
 		link: { ...fileList.link },
+		computing: { ...fileList.computing },
 	};
 }
 

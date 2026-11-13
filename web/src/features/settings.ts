@@ -8,12 +8,14 @@
 // plugins bring.
 
 import type { App } from "../app.ts";
+import type { DaemonInfo } from "../commanderapi.ts";
+import { pluginGroups, tildePath } from "../panes/rules.ts";
 import { failed, inputFor, tell } from "../dialogs.ts";
 import { argvSetting, formatCommandLine, parseArgvSetting, parseChoices, parseCommandLine } from "./argv.ts";
 import { byId, glyph, iconButton, make, svgIcon } from "./dom.ts";
 import { customGroups, customGroupsKey, defaults, doubleClickKey, groupLabel, groups, key as typeKey, validGroupName } from "./filetypes.ts";
 import { label as themeLabel, setTheme, themes, webRenderer, webTheme } from "./themes.ts";
-import { buttons } from "../uitable.ts";
+import { buttons, lists } from "../uitable.ts";
 
 /** A program the daemon launches: its setting, its list, its select in the dialog, its defaults. */
 export interface Program {
@@ -174,7 +176,9 @@ export function initSettings(app: App): void {
 				holder.replaceChildren(make("div", { text: "(no sources)", style: "opacity:0.7" }));
 				return;
 			}
-			holder.replaceChildren(...sources.map((source) => {
+			holder.replaceChildren(...pluginGroups(sources, lists["settings.plugins"].groups).flatMap((group) => [
+				make("div", { text: group.title, style: "font-weight:600;color:var(--fg-dim);margin-top:6px;border-bottom:1px solid var(--border-subtle)" }),
+				...group.sources.map((source) => {
 				const icon = make("div", { style: "flex:0 0 18px;display:inline-flex;align-items:center;justify-content:center" });
 				const own = svgIcon(source.icon);
 				if (own) {
@@ -188,7 +192,8 @@ export function initSettings(app: App): void {
 					make("div", { text: `${source.kind.toUpperCase()} · ${source.title}`, style: "flex:0 0 180px;font-weight:600" }),
 					make("div", { text: extensions || "—", title: extensions, style: "flex:0 0 200px;font-family:monospace;font-size:11px;color:var(--fg-dim);overflow:hidden;text-overflow:ellipsis;white-space:nowrap" }),
 					make("div", { text: source.name + (source.readOnly ? " (read-only)" : ""), title: source.name, style: "flex:1 1 auto;font-family:monospace;color:var(--fg-dim);overflow:hidden;text-overflow:ellipsis;white-space:nowrap" }));
-			}));
+				}),
+			]));
 		} catch (error) {
 			holder.replaceChildren(make("div", { text: `Failed to load: ${error instanceof Error ? error.message : error}`, style: "color:var(--accent)" }));
 		}
@@ -212,9 +217,33 @@ export function initSettings(app: App): void {
 		if (dialog.open && (changed.whole || changed.settings || changed.themes.has(webRenderer))) paint();
 	});
 	byId("settings-close").onclick = () => dialog.close();
+	// the daemon's folders, on its machine, written from its home's "~"; one opens in a new tab of the active pane
+	const folderButtons = [
+		{ button: byId<HTMLButtonElement>("settings-config-folder"), of: (info: DaemonInfo) => info.config },
+		{ button: byId<HTMLButtonElement>("settings-data-folder"), of: (info: DaemonInfo) => info.data },
+	];
+	const paintFolders = async () => {
+		let info: DaemonInfo | null = null;
+		try {
+			info = await app.api.daemon.Info();
+		} catch (error) {
+			console.warn("daemon info:", error);
+		}
+		for (const { button, of } of folderButtons) {
+			const place = info ? of(info) : undefined;
+			button.textContent = place?.path ? tildePath(place.path, info!.home?.path ?? "") : "—";
+			button.disabled = !place?.path;
+			button.onclick = place?.path ? () => {
+				const pane = app.workspace.state?.activePane || "left";
+				app.workspace.apply({ openTab: { pane, place, index: -1, activate: true } }).then(() => dialog.close(), (error) => failed("Open the folder", error));
+			} : null;
+		}
+	};
+
 	app.hooks.showSettings = () => {
 		paint();
 		void paintSources();
+		void paintFolders();
 		if (!dialog.open) dialog.showModal();
 	};
 }

@@ -1,0 +1,16 @@
+{
+	"about": "Ctrl+Shift+F then P opens the pack menu, the kinds of archive the plugins write (Zip first); Enter on one asks the archive's name, the entry's name and the kind's extension; Enter packs it beside the entry",
+	"steps": [
+		{ "cursor": "hello.txt" },
+		{ "press": "Ctrl+Shift+F" },
+		{ "expectMenu": "commands" },
+		{ "press": "P" },
+		{ "expectMenu": "pack" },
+		{ "press": "Enter" },
+		{ "expectDialog": "input" },
+		{ "press": "Enter" },
+		{ "expectNoDialog": "input" },
+		{ "expectFile": "hello.txt.zip", "timeout": 10000 },
+		{ "expectRow": "hello.txt.zip" }
+	]
+}

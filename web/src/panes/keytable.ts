@@ -132,7 +132,7 @@ export const notInWeb: ReadonlySet<string> = new Set(["F12"]);
 export type MenuAction =
 	| "bookmarkFolder" | "unbookmarkFolder"
 	| "home" | "cdInto"
-	| "newFile" | "clone" | "compare" | "copyPath" | "symlink" | "unpack" | "openWith" | "openInTerminal"
+	| "newFile" | "clone" | "compare" | "copyPath" | "symlink" | "unpack" | "pack" | "openWith" | "openInTerminal"
 	| "stash" | "showStash" | "note" | "hidden" | "sortName" | "sortTime" | "sortSize" | "download"
 	| "settings" | "help" | "captureKeys" | "leaveTerminal" | "terminalMenu";
 
@@ -167,6 +167,7 @@ export const letterMenus: Readonly<Record<string, readonly LetterItem[]>> = {
 		},
 		{ key: "L", label: "sym-link", icon: "icon-link", action: "symlink" },
 		{ key: "U", label: "unpack", icon: "icon-unpack", action: "unpack" },
+		{ key: "P", label: "pack…", icon: "icon-pack", action: "pack" },
 		{
 			key: "O", label: "open", id: "openGroup", children: [
 				{ key: "W", label: "open with…", icon: "icon-gear", action: "openWith" },

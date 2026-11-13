@@ -2,7 +2,7 @@
 // active, the other pane, the archives' extensions.
 
 import type { App, PaneID } from "../app.ts";
-import type { Command } from "../commanderapi.ts";
+import type { ArchiveFormat, Command } from "../commanderapi.ts";
 import { failed } from "../dialogs.ts";
 import type { PaneView } from "./pane.ts";
 
@@ -36,6 +36,8 @@ export interface Shared {
 	pane(id: PaneID): PaneView;
 	/** archives are the extensions the archive sources open. */
 	archives(): Promise<string[]>;
+	/** packFormats are the kinds of archive the archive sources write, a kind once, in the sources' order. */
+	packFormats(): Promise<ArchiveFormat[]>;
 	/** os is the daemon's machine's ("linux", "windows", …), "" until known. */
 	os(): string;
 }

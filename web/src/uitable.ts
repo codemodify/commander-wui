@@ -79,6 +79,7 @@ export const conditions: Readonly<Record<string, string>> = {
 	notOneFolder: "the entries chosen are not one folder",
 	isFolder: "the entry is a folder",
 	notArchive: "the entry is not an archive the unpack takes",
+	noPacker: "no archive plugin writes any kind of archive (Connections.Sources' writes)",
 	isLink: "one entry is chosen, a symbolic link",
 	noOtherFolder: "the other pane shows no folder",
 	moreThanTwo: "more than two entries are chosen",
@@ -95,7 +96,6 @@ export const conditions: Readonly<Record<string, string>> = {
 	noSelection: "the terminal has no selected text",
 	noPlaces: "no places were dropped or chosen",
 	notRemote: "the terminal is not on an SSH host",
-	noSftp: "there is no SFTP source (an SSH host then only opens a terminal)",
 	renaming: "Rename… was pressed: the new name is asked for",
 	viewerText: "the quick viewer shows a file's text or bytes (not Markdown, a picture or a PDF)",
 	viewerBusy: "the quick viewer searches, or counts lines to go to one",
@@ -249,6 +249,7 @@ export const menus = {
 			{ id: "newTabThere", label: "in new tab there", icon: "icon-tab-new", dimmed: ["notOneFolder"] },
 			{ id: "openWith", label: "open with", icon: "icon-gear", dimmed: ["isFolder"], submenu: "openWith" },
 			{ id: "unpack", label: "unpack", icon: "icon-unpack", dimmed: ["notArchive"] },
+			{ id: "pack", label: "pack", icon: "icon-pack", dimmed: ["readOnly", "noPacker"], submenu: "pack" },
 			"-",
 			{ id: "copyPath", label: "copy path", icon: "icon-copy" },
 			{ id: "copyTargetPath", label: "copy target path", icon: "icon-target", shows: "isLink" },
@@ -278,6 +279,10 @@ export const menus = {
 			{ id: "systemDefault", label: "system default", icon: "icon-file" },
 			{ id: "quickViewer", label: "quick viewer", icon: "icon-eye", dimmed: ["notOne"] },
 		],
+	},
+	pack: {
+		title: "pack", opens: "the entry menu's pack; Ctrl+Shift+F then P",
+		items: [], entries: "the kinds of archive the archive plugins write (each source's writes, in the sources' order, a kind once): \"<label> (<extension>)\"; one asks the archive's name (input.pack) and packs the chosen entries into it, beside them",
 	},
 	folder: {
 		title: "the folder's menu", opens: "right click on the list's empty space; Shift+F10 on ..",
@@ -358,7 +363,7 @@ export const menus = {
 			{ id: "localTerminal", label: "Local Terminal", icon: "icon-terminal" },
 			"-",
 		],
-		entries: "the sources plugins bring (SFTP, FTP, S3…), each a submenu: its saved connections (open; edit, remove), the ones found, New connection…; This PC's: the volumes; SSH's: ~/.ssh/config's hosts (their files over SFTP; int a terminal there)",
+		entries: "the sources plugins bring (SFTP, FTP, S3…), each a submenu: its saved connections (open; edit, remove), the ones found, New connection…; This PC's: the volumes; SSH's: ~/.ssh/config's hosts, each a terminal tab running ssh there (a click, or int); their files are the SFTP source's (the hosts found there)",
 		entryButtons: ["connections.edit", "connections.remove", "connections.internalTerminal"],
 	},
 	connectionSource: {
@@ -511,6 +516,7 @@ export const fileList = {
 	found: { text: "{path}", about: "a search's result: its path from the folder searched" },
 	link: { text: "{name}  {icon}{target}", icon: "icon-target", about: "a link that has a target: its name, two spaces, the icon, the target dimmed and smaller" },
 	sortMark: { ascending: " ▲", descending: " ▼" },
+	computing: { icon: "icon-gauge", title: "Computing size…", about: "a folder's size column while its size is counted (Space, the size of the chosen folders): the icon, its words its tooltip and accessible name; it pulses where motion is not reduced" },
 } as const;
 
 /** rowIcon is the icon of a row: a folder's, or a file's. */
@@ -534,6 +540,11 @@ export interface ListDef {
 	readonly row: readonly RowPart[];
 	readonly empty?: string;
 	readonly loading?: string;
+	/** groups are the list's headings, each over the rows of one kind (the rows' own, as the daemon gives it), in order; others the heading of
+	 * any other kind; sorted how the rows go within a heading. */
+	readonly groups?: readonly { readonly kind: string; readonly title: string }[];
+	readonly others?: string;
+	readonly sorted?: string;
 }
 
 /** lists are the dialogs' lists, by their field's ID; the Ops Q's and Sync Jobs' code lays its rows' buttons (and the cards' lines) out from here. */
@@ -574,6 +585,13 @@ export const lists = {
 		row: [{ icon: "the source's" }, { text: "{KIND} · {title}" }, { text: "{extensions}" }, { text: "{name}", about: "and (read-only) for a read-only source" }],
 		empty: "(no sources)",
 		loading: "Loading…",
+		groups: [
+			{ kind: "disk", title: "Disk" },
+			{ kind: "archive", title: "Archives and images" },
+			{ kind: "remote", title: "Network and cloud" },
+		],
+		others: "{Kind}: any other kind under its own heading, the kind capitalised, after these, by kind",
+		sorted: "by title, without case, then by name",
 	},
 	"connectionEditor.entries": {
 		row: [{ text: "{name}", about: "its name, else its location's, else (unnamed); a • when changed" }],
@@ -612,6 +630,7 @@ export const prompts = {
 	"input.newFolder": { title: "New folder name", asks: "F7; Create folder" },
 	"input.newFile": { title: "New file name", asks: "Create file" },
 	"input.rename": { title: "Rename \"{name}\"", initial: "{name}", asks: "F2 (the name's base selected)" },
+	"input.pack": { title: "Pack into {label}", initial: "{name}", asks: "a kind in the pack menu: the archive's name, beside the entries (the entry's name, or the folder's for several, and the kind's extension)" },
 	"input.symlink": { title: "Symbolic link to \"{name}\"", initial: "{name}.link", asks: "Symbolic Link, for each entry" },
 	"input.tabTitle": { title: "Tab title (empty: the folder's name)", initial: "{title}", asks: "a tab's rename" },
 	"input.cdInto": { title: "CD into folder", initial: "{path}", asks: "the path's CD into…; Ctrl+G then C" },
@@ -636,7 +655,7 @@ export const prompts = {
 	"opConfirm.transfer": { text: "{Verb} {what} to {destination}?", buttons: { "opConfirm.ok": "{Verb}", "opConfirm.queue": "{Verb} Q" }, asks: "F5, F6, paste ({Verb}: Copy or Move)" },
 	"opConfirm.delete": { text: "{Verb} {what}?", buttons: { "opConfirm.ok": "{Verb}", "opConfirm.queue": "{Verb} Q" }, asks: "F8, Delete ({Verb}: Delete; no Exclude filter)" },
 	"drop.entries": { text: "{what} → {folder}", asks: "entries dragged onto a pane's list" },
-	"opProgress.job": { title: "{Verbing}…", asks: "a job started now (Copying, Moving, Deleting, Syncing, Unpacking, Downloading; else Working)" },
+	"opProgress.job": { title: "{Verbing}…", asks: "a job started now (Copying, Moving, Deleting, Syncing, Unpacking, Packing, Downloading; else Working)" },
 	"overwrite.conflict": {
 		title: "Overwrite?",
 		text: "\"{name}\" already exists.\n\n{Existing and Incoming: Size, Created, Modified}",

@@ -221,6 +221,13 @@ export function wireKeys(shared: Shared, actions: Actions, chrome: (pane: PaneID
 				disabled: !(targets.length === 1 && actions.unpackable(id, targets[0])),
 				run: () => actions.unpack(id, targets[0]!),
 			},
+			pack: {
+				disabled: !writable || targets.length === 0 || !actions.packable(),
+				run: () => {
+					const at = spot(id);
+					showMenu(at.x, at.y, actions.packMenu(id, targets));
+				},
+			},
 			openWith: {
 				disabled: targets.length === 0 || targets.some((item) => item.folder),
 				run: () => {

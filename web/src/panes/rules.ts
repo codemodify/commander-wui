@@ -2,7 +2,7 @@
 // which names are archives, a tab's history, where a dragged tab lands.
 // No DOM.
 
-import type { Place, SourceDescription, Tab } from "../commanderapi.ts";
+import type { ArchiveFormat, Place, SourceDescription, Tab } from "../commanderapi.ts";
 
 /** The settings the panes read; the settings dialog writes them. */
 export const Settings = {
@@ -72,6 +72,59 @@ export function archiveExtensions(sources: readonly SourceDescription[]): string
 		for (const ext of source.extensions ?? []) if (ext) found.add(ext.toLowerCase());
 	}
 	return [...found].sort((a, b) => b.length - a.length);
+}
+
+/** packFormats are the kinds of archive the archive sources write, in the sources' order, a kind (its extension,
+ * whatever its case) once: what the pack menu offers. */
+export function packFormats(sources: readonly SourceDescription[]): ArchiveFormat[] {
+	const seen = new Set<string>();
+	const found: ArchiveFormat[] = [];
+	for (const source of sources) {
+		if (source.kind !== "archive") continue;
+		for (const format of source.writes ?? []) {
+			const key = format.extension.toLowerCase();
+			if (!format.extension || seen.has(key)) continue;
+			seen.add(key);
+			found.push({ extension: format.extension, label: format.label || format.extension });
+		}
+	}
+	return found;
+}
+
+/** PluginGroup is a heading of the settings' plugins and its sources. */
+export interface PluginGroup {
+	kind: string;
+	title: string;
+	sources: SourceDescription[];
+}
+
+/** pluginGroups groups the sources by the kind each declares (lists["settings.plugins"].groups' headings first, in order, then any other
+ * kind under its own, capitalised, by kind), each sorted by title without case, then by name; an empty heading is left out. */
+export function pluginGroups(sources: readonly SourceDescription[], known: readonly { kind: string; title: string }[]): PluginGroup[] {
+	const groups: PluginGroup[] = known.map((group) => ({ kind: group.kind, title: group.title, sources: [] }));
+	const others = new Map<string, PluginGroup>();
+	for (const source of sources) {
+		const kind = source.kind || "other";
+		let group = groups.find((one) => one.kind === kind) ?? others.get(kind);
+		if (!group) {
+			group = { kind, title: kind.charAt(0).toUpperCase() + kind.slice(1), sources: [] };
+			others.set(kind, group);
+		}
+		group.sources.push(source);
+	}
+	const all = [...groups, ...[...others.values()].sort((a, b) => a.kind.localeCompare(b.kind))];
+	for (const group of all) {
+		group.sources.sort((a, b) => a.title.toLowerCase().localeCompare(b.title.toLowerCase()) || a.name.localeCompare(b.name));
+	}
+	return all.filter((group) => group.sources.length > 0);
+}
+
+/** tildePath is a path in home written from "~" ("~/.config/commander"); one outside home as it is. */
+export function tildePath(path: string, home: string): string {
+	const root = home.replace(/\/+$/, "");
+	if (!root) return path;
+	if (path === root) return "~";
+	return path.startsWith(root + "/") ? "~" + path.slice(root.length) : path;
 }
 
 /** isArchive tells whether a name ends with one of the extensions (".tar.gz" before ".gz"). */

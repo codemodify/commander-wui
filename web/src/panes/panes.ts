@@ -3,14 +3,14 @@
 // makes them and follows the workspace.
 
 import { panes as paneIDs, type App, type PaneID } from "../app.ts";
-import type { SourceDescription } from "../commanderapi.ts";
+import type { ArchiveFormat, SourceDescription } from "../commanderapi.ts";
 import { Actions } from "./actions.ts";
 import { Chrome } from "./chrome.ts";
 import { buildFooter } from "./footer.ts";
 import { wireKeys } from "./keys.ts";
 import { wireMenu } from "./menu.ts";
 import { PaneView } from "./pane.ts";
-import { archiveExtensions } from "./rules.ts";
+import { archiveExtensions, packFormats } from "./rules.ts";
 import { DefaultColumns, type Column, type Shared } from "./shared.ts";
 import { Stash } from "./stash.ts";
 
@@ -21,6 +21,7 @@ export function initPanes(app: App): void {
 	let pending: PaneID | null = null;
 	let os = "";
 	let archives: Promise<string[]> | null = null;
+	let formats: Promise<ArchiveFormat[]> | null = null;
 
 	const shared: Shared = {
 		app,
@@ -45,6 +46,14 @@ export function initPanes(app: App): void {
 				return [];
 			});
 			return archives;
+		},
+		packFormats: () => {
+			formats ??= (app.hooks.sources?.() ?? Promise.resolve([] as SourceDescription[])).then(packFormats, (error) => {
+				formats = null;
+				console.warn("sources:", error);
+				return [];
+			});
+			return formats;
 		},
 		os: () => os,
 	};
@@ -102,6 +111,7 @@ export function initPanes(app: App): void {
 	app.workspace.listen((changed) => {
 		if (changed.whole) {
 			archives = null;
+			formats = null;
 			sources = null;
 		}
 		if (changed.whole || changed.activePane) {
