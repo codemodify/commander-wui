@@ -89,3 +89,6 @@ commander-tui and commander-wui, and its rows in goframework's ledger,
 
 ## browser round, 2026-11-13 (apps round: Sign out)
 - The web contract matrix in headless Chromium in the desk VM (`contract/run -ui web`, a copy at HEAD 9d7d972 with commander at 3e397c7): 23 pass, quit-f12 skipped; console only Chromium's ResizeObserver info, no CSP violation. The session round (commander.mjs): 16/16: a session ended from another tab noticed by the page (Session ended, `commander-wui open`, no daemon bar), a second link, the header's Sign out, refused after. See commander's handover.
+
+## the owner's follow-ups, 2026-11-13
+- 95274bb: contract/readme says what a UI's own parts (Extras) are and what each UI shows when commanderd could not be started (the GUI's and the TUI's Retry, the page's bar without one). The page's icon (/logo.png, /favicon.ico) is commander's new logo (commander 6498fbb) and the sprite's sftp/ssh are the folder with a key (621855e): both served from commander's pkg/icons at run time, so app.js was not rebuilt. internal/server passes under -race. Details: ../commander/handover.md.
