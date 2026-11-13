@@ -45,6 +45,7 @@ import (
 	"github.com/codemodify/commander/pkg/columns"
 	"github.com/codemodify/commander/pkg/icons"
 	client "goframework.io/app-plugin/client"
+	"goframework.io/graphics-fonts/webfonts"
 	_ "goframework.io/app-spec/protocol/transport/websocket" // Daemon is a ws:// address
 	httpserver "goframework.io/networking-http-server"
 )
@@ -144,7 +145,18 @@ func New(config Config) (_ *Server, err error) {
 	}
 	origins := httpserver.Origins(httpserver.OriginsOf(config.Listen, config.Hosts...)...)
 	mux := httpserver.NewMux(httpserver.Hosts(names...), httpserver.SecurityHeaders(Policy), httpserver.Recover(nil), thisRef.launch.Require)
-	mux.Handle("GET /", page) // index.html, app.js, vendor/, fonts/
+	mux.Handle("GET /", page) // index.html, app.js, vendor/
+	// the page's typefaces, GoFramework UI and Code (goframework's
+	// graphics-fonts/webfonts): each face's WOFF2 under /fonts/, and
+	// /fonts/fonts.css, their @font-face rules, which the page links
+	faces := webfonts.Default()
+	mux.Handle("GET /fonts/", http.StripPrefix("/fonts/", webfonts.Handler(faces)))
+	fontsCSS := []byte(webfonts.CSS("/fonts/", faces))
+	mux.HandleFunc("GET /fonts/fonts.css", func(w http.ResponseWriter, _ *http.Request) {
+		w.Header().Set("Content-Type", "text/css; charset=utf-8")
+		w.Header().Set("Cache-Control", "no-cache")
+		w.Write(fontsCSS)
+	})
 	sprite := []byte(icons.Sprite())
 	mux.HandleFunc("GET /icons.sprite.svg", func(w http.ResponseWriter, _ *http.Request) {
 		w.Header().Set("Content-Type", "image/svg+xml")

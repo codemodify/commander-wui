@@ -110,3 +110,25 @@ commander-tui and commander-wui, and its rows in goframework's ledger,
 - Scenario `contract/scenarios/conflicts.json` (an empty docs/hello.txt made first, so the copy differs: an identical target is not a conflict to vfs-operations; Rename auto makes docs/hello-01.txt; a folder twice: New folder makes docs/photos-01).
 - Bundle: web/build.sh rebuilt the committed app.js and contract.json byte for byte before the change; commanderapi.ts regenerated (RenameRequest.auto).
 - Checks: `node --test src/` 76 pass (conflict answers, folderConflict, autoName's rule as the daemon's).
+
+## 2026-11-13: GoFramework UI and Code (goframework fonts.md 2.3, step A)
+- mononoki is gone: internal/frontend/fonts/ (four WOFF2 and OFL.txt) deleted, its
+  @font-face rules out of web/index.html (and its copy), the embed no longer lists
+  `fonts`, the readme's credit replaced.
+- The server serves goframework's graphics-fonts/webfonts under /fonts/
+  (internal/server/server.go): each face of `webfonts.Default()` (GoFrameworkUI-* and
+  GoFrameworkCode-*, Regular, Italic, Bold, Bold Italic, font/woff2, cached a year), and
+  `/fonts/fonts.css`, the `webfonts.CSS("/fonts/", faces)` @font-face rules (no-cache),
+  which the page links before its own <style>. Policy unchanged (default-src 'self'
+  covers fonts).
+- Every "Mononoki" in the page is "GoFramework Code" (the page is mono throughout, as
+  before), and in src/features/terminals.ts (xterm's fontFamily) and
+  src/panes/shared.ts (the width probe). Bundle rebuilt offline (tsc, esbuild as
+  web/build.sh; the old source rebuilt the committed app.js byte for byte first;
+  contract.json unchanged).
+- Test: internal/server TestThePagesHeaders also GETs /fonts/GoFrameworkUI-Regular.woff2
+  and two Code faces (font/woff2) and /fonts/fonts.css (text/css, names both families),
+  and checks the page links it and names GoFramework Code, no Mononoki.
+- Checked: vet on linux, windows, darwin, freebsd; `go test -race` per package (all
+  pass); `node --test src/` 76 pass. No font-only failures. screen.png not re-recorded
+  (the owner's rule of 2026-11-13).

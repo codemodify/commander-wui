@@ -212,7 +212,7 @@ export function initTerminals(app: App): void {
 		bannerElement.hidden = true;
 		wrap.append(canvas, bannerElement);
 		const term = new Terminal({
-			fontFamily: '"Mononoki", ui-monospace, monospace',
+			fontFamily: '"GoFramework Code", ui-monospace, monospace',
 			fontSize: 13,
 			theme: { background: "#000000" },
 			cursorBlink: true,

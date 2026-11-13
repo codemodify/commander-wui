@@ -58,7 +58,7 @@ let measured = 0;
 export function charWidth(): number {
 	if (measured > 0) return measured;
 	const probe = document.createElement("span");
-	probe.style.cssText = "position:absolute;visibility:hidden;font-family:'Mononoki',ui-monospace,'SF Mono',Menlo,monospace;font-size:13px;white-space:pre";
+	probe.style.cssText = "position:absolute;visibility:hidden;font-family:'GoFramework Code',ui-monospace,'SF Mono',Menlo,monospace;font-size:13px;white-space:pre";
 	probe.textContent = "0".repeat(20);
 	document.body.appendChild(probe);
 	const width = probe.getBoundingClientRect().width / 20;

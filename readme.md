@@ -73,5 +73,6 @@ Third-party files shipped in the page, each with its licence beside it:
 - [xterm.js](https://github.com/xtermjs/xterm.js) and its fit, unicode11,
   web-links and webgl addons: MIT,
   `internal/frontend/vendor/xterm/LICENSE`
-- the [mononoki](https://github.com/madmalik/mononoki) font by Matthias
-  Tellen: SIL Open Font License 1.1, `internal/frontend/fonts/OFL.txt`
+
+The page's typefaces, GoFramework UI and GoFramework Code, come from
+goframework (graphics-fonts/webfonts), served under `/fonts/`.

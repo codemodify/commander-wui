@@ -145,7 +145,7 @@ func TestThePagesHeaders(t *testing.T) {
 		response.Body.Close()
 		return response
 	}
-	for _, path := range []string{"/", "/app.js", "/vendor/xterm/xterm.js", "/fonts/mononoki-Regular.woff2", "/icons.sprite.svg", "/logo.png", "/columns.json"} {
+	for _, path := range []string{"/", "/app.js", "/vendor/xterm/xterm.js", "/fonts/GoFrameworkUI-Regular.woff2", "/fonts/fonts.css", "/icons.sprite.svg", "/logo.png", "/columns.json"} {
 		response := get(path, nil)
 		if response.StatusCode != http.StatusOK {
 			t.Errorf("%s: %d", path, response.StatusCode)
@@ -170,6 +170,31 @@ func TestThePagesHeaders(t *testing.T) {
 	}
 	if files := get(`/files?place={"path":"/x"}`, nil); files.StatusCode != http.StatusServiceUnavailable {
 		t.Errorf("/files with no daemon: %d", files.StatusCode)
+	}
+	// the page's typefaces (goframework's webfonts): each face a WOFF2 under
+	// /fonts/, their @font-face rules in /fonts/fonts.css, which the page
+	// links, and the page set in GoFramework Code
+	for _, name := range []string{"GoFrameworkUI-Regular.woff2", "GoFrameworkCode-Regular.woff2", "GoFrameworkCode-Bold.woff2"} {
+		if font := get("/fonts/"+name, nil); font.Header.Get("Content-Type") != "font/woff2" {
+			t.Errorf("/fonts/%s: Content-Type %q", name, font.Header.Get("Content-Type"))
+		}
+	}
+	request, _ := http.NewRequest(http.MethodGet, "http://"+address+"/fonts/fonts.css", nil)
+	request.AddCookie(session)
+	response, err := http.DefaultClient.Do(request)
+	if err != nil {
+		t.Fatal(err)
+	}
+	css, _ := io.ReadAll(response.Body)
+	response.Body.Close()
+	if !strings.HasPrefix(response.Header.Get("Content-Type"), "text/css") ||
+		!strings.Contains(string(css), `font-family:"GoFramework UI"`) || !strings.Contains(string(css), `font-family:"GoFramework Code"`) {
+		t.Errorf("/fonts/fonts.css: %q\n%s", response.Header.Get("Content-Type"), css)
+	}
+	html, _ := fs.ReadFile(frontend.Files, "index.html")
+	if !strings.Contains(string(html), `<link rel="stylesheet" href="/fonts/fonts.css">`) ||
+		!strings.Contains(string(html), `font-family: "GoFramework Code"`) || strings.Contains(string(html), "Mononoki") {
+		t.Errorf("the page does not link /fonts/fonts.css or is not set in GoFramework Code")
 	}
 }
 
