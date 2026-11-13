@@ -8,7 +8,7 @@ import {
 } from "./argv.ts";
 import { baseName, conflictText, duration, humanSize, percent, rate, shortTime } from "./format.ts";
 import { describe as describeJob, failureText, kindLabel, phaseLabel, queued, shown, verb, waiting } from "./jobsmodel.ts";
-import { askAnswer, conflictAnswer, next, view } from "./questions.ts";
+import { askAnswer, autoName, conflictAnswer, folderConflict, next, view } from "./questions.ts";
 import { hostConnection, nameOf, newID, problem, remoteSources, save, saved, valuesOf } from "./connectionform.ts";
 import { customGroups, extensions, globs, groupLabel, splitPatterns, validGroupName } from "./filetypes.ts";
 import { filesURL, kindOf, looksBinary, readLimit } from "./viewerkind.ts";
@@ -222,4 +222,25 @@ test("viewer: kinds, limits, binary, URLs", () => {
 	assert.ok(filesURL({ path: "/a" }, true).endsWith("&download=1"));
 	const nested = { path: "x", archive: "in/b.zip", outer: ["/a.zip"] };
 	assert.deepEqual(JSON.parse(new URLSearchParams(filesURL(nested).split("?")[1]).get("place")!), nested);
+});
+
+test("conflicts: rename auto, a folder's merge and new folder, as the daemon takes them", () => {
+	assert.deepEqual(conflictAnswer("q", "rename-auto"), { question: "q", choice: "rename-auto" });
+	assert.deepEqual(conflictAnswer("q", "merge-all"), { question: "q", choice: "merge-all" });
+	assert.deepEqual(conflictAnswer("q", "new-folder"), { question: "q", choice: "new-folder" });
+	const conflict = (from: string, existing: string) => ({ id: "q", kind: "conflict", asked: "", conflict: { path: "x", from: { name: "x", kind: from }, existing: { name: "x", kind: existing } } });
+	assert.equal(folderConflict(conflict("folder", "folder")), true);
+	assert.equal(folderConflict(conflict("file", "file")), false);
+	assert.equal(folderConflict(conflict("folder", "file")), false);
+});
+
+test("autoName: the daemon's rule", () => {
+	assert.equal(autoName("report.txt", false, 1), "report-01.txt");
+	assert.equal(autoName("a.tar.gz", false, 1), "a-01.tar.gz");
+	assert.equal(autoName("A.TAR.ZST", false, 2), "A-02.TAR.ZST");
+	assert.equal(autoName(".bashrc", false, 1), ".bashrc-01");
+	assert.equal(autoName(".config.json", false, 1), ".config-01.json");
+	assert.equal(autoName("README", false, 3), "README-03");
+	assert.equal(autoName("photos.2024", true, 1), "photos.2024-01");
+	assert.equal(autoName("report.txt", false, 100), "report-100.txt");
 });

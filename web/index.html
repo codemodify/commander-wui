@@ -1155,9 +1155,14 @@
       </div>
     </div>
     <div class="dlg-footer">
-      <button type="button" id="overwrite-overwrite" data-ui="overwrite.overwrite" data-action="overwrite" class="primary">Overwrite</button>
-      <button type="button" id="overwrite-overwrite-all" data-ui="overwrite.overwriteAll" data-action="overwriteAll">Overwrite all</button>
-      <button type="button" id="overwrite-rename" data-ui="overwrite.rename" data-action="rename">Rename…</button>
+      <button type="button" id="overwrite-merge" data-ui="overwrite.merge" data-action="merge" data-shows="folderConflict" title="Copy into the folder there; files that conflict inside are asked about">Merge</button>
+      <button type="button" id="overwrite-merge-all" data-ui="overwrite.mergeAll" data-action="mergeAll" data-shows="folderConflict" title="Merge this folder and every later one of the job">Merge all</button>
+      <button type="button" id="overwrite-new-folder" data-ui="overwrite.newFolder" data-action="newFolder" data-shows="folderConflict" title="Copy into a new folder, the next free numbered name (photos-01)">New folder</button>
+      <button type="button" id="overwrite-new-folder-all" data-ui="overwrite.newFolderAll" data-action="newFolderAll" data-shows="folderConflict" title="A new numbered folder for this folder and every later one of the job">New folder all</button>
+      <button type="button" id="overwrite-overwrite" data-ui="overwrite.overwrite" data-action="overwrite" data-shows="fileConflict" class="primary">Overwrite</button>
+      <button type="button" id="overwrite-overwrite-all" data-ui="overwrite.overwriteAll" data-action="overwriteAll" data-shows="fileConflict">Overwrite all</button>
+      <button type="button" id="overwrite-rename" data-ui="overwrite.rename" data-action="rename" data-shows="fileConflict" title="Rename it: a name is asked for">Rename</button>
+      <button type="button" id="overwrite-rename-auto" data-ui="overwrite.renameAuto" data-action="renameAuto" data-shows="fileConflict" title="Rename this and every later conflict of the job to the next free numbered name (report-01.txt, a-01.tar.gz)">Rename auto</button>
       <button type="button" id="overwrite-skip" data-ui="overwrite.skip" data-action="skip">Skip</button>
       <button type="button" id="overwrite-skip-all" data-ui="overwrite.skipAll" data-action="skipAll">Skip all</button>
       <button type="button" id="overwrite-cancel" data-ui="overwrite.cancel" data-action="cancel" class="cancel">Cancel</button>

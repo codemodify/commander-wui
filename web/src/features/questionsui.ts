@@ -8,7 +8,7 @@
 import type { App } from "../app.ts";
 import type { Answer, Question } from "../commanderapi.ts";
 import { byId, make, messageOf, toast } from "./dom.ts";
-import { askAnswer, conflictAnswer, next, view, type ConflictChoice } from "./questions.ts";
+import { askAnswer, conflictAnswer, folderConflict, next, view, type ConflictChoice } from "./questions.ts";
 
 interface Showing {
 	id: string;
@@ -59,10 +59,13 @@ export function initQuestions(app: App): void {
 		const renameRow = byId("overwrite-rename-row");
 		const renameInput = byId<HTMLInputElement>("overwrite-rename-input");
 		const title = conflictDialog.querySelector(".dlg-header span");
-		if (title) title.textContent = laid.title === "The target holds this already" ? "Overwrite?" : laid.title;
+		if (title) title.textContent = laid.title === "The target holds this already" ? "Overwrite?" : laid.title === "The target holds this folder already" ? "Folder exists" : laid.title;
 		byId("overwrite-body").textContent = laid.body;
 		renameRow.style.display = "none";
 		renameInput.value = laid.initial;
+		const folder = folderConflict(question);
+		for (const button of conflictDialog.querySelectorAll<HTMLElement>("[data-shows=folderConflict]")) button.hidden = !folder;
+		for (const button of conflictDialog.querySelectorAll<HTMLElement>("[data-shows=fileConflict]")) button.hidden = folder;
 		const choose = (choice: ConflictChoice) => () => {
 			if (choice === "rename") {
 				if (renameRow.style.display === "none") {
@@ -80,6 +83,8 @@ export function initQuestions(app: App): void {
 		};
 		const buttons: [string, ConflictChoice][] = [
 			["overwrite-overwrite", "overwrite"], ["overwrite-overwrite-all", "overwrite-all"], ["overwrite-rename", "rename"],
+			["overwrite-rename-auto", "rename-auto"], ["overwrite-merge", "merge"], ["overwrite-merge-all", "merge-all"],
+			["overwrite-new-folder", "new-folder"], ["overwrite-new-folder-all", "new-folder-all"],
 			["overwrite-skip", "skip"], ["overwrite-skip-all", "skip-all"], ["overwrite-cancel", "cancel"],
 		];
 		for (const [id, choice] of buttons) byId<HTMLButtonElement>(id).onclick = choose(choice);
@@ -90,7 +95,7 @@ export function initQuestions(app: App): void {
 		};
 		showing = { id: question.id, dialog: conflictDialog, fallback: { question: question.id, choice: "skip" }, settled: false };
 		conflictDialog.showModal();
-		setTimeout(() => byId("overwrite-overwrite").focus(), 0);
+		setTimeout(() => byId(folder ? "overwrite-merge" : "overwrite-overwrite").focus(), 0);
 	};
 
 	const showAsk = (question: Question) => {

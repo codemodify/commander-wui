@@ -272,6 +272,7 @@ export interface ReadRequest {
 export interface RenameRequest {
 	place: Place;
 	name: string;
+	auto?: boolean;
 }
 
 export interface SaveConnection {

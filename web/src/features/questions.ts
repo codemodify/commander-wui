@@ -63,7 +63,30 @@ export function view(question: Question): View {
 }
 
 /** The choices a conflict takes. */
-export type ConflictChoice = "overwrite" | "overwrite-all" | "skip" | "skip-all" | "rename" | "cancel";
+export type ConflictChoice =
+	| "overwrite" | "overwrite-all" | "skip" | "skip-all" | "rename" | "rename-auto" | "cancel"
+	| "merge" | "merge-all" | "new-folder" | "new-folder-all";
+
+/** folderConflict tells a folder's conflict (a folder onto a folder: merge or a new folder) from a file's. */
+export function folderConflict(question: Question): boolean {
+	return question.conflict?.from.kind === "folder" && question.conflict.existing.kind === "folder";
+}
+
+/** autoName is name numbered as the daemon's rename-auto names it (its places.AutoName): report-01.txt, a-01.tar.gz,
+ * .bashrc-01; a folder's whole name. */
+export function autoName(name: string, folder: boolean, number: number): string {
+	let stem = name;
+	let extension = "";
+	if (!folder) {
+		const compound = [".tar.gz", ".tar.xz", ".tar.bz2", ".tar.zst", ".tar.lz", ".tar.lz4", ".tar.lzma", ".tar.br", ".tar.z"]
+			.find((one) => name.toLowerCase().endsWith(one) && name.length > one.length);
+		const dot = name.lastIndexOf(".");
+		extension = compound ? name.slice(name.length - compound.length) : dot >= 0 ? name.slice(dot) : "";
+		stem = name.slice(0, name.length - extension.length);
+		if (stem === "" || stem === ".") [stem, extension] = [name, ""];
+	}
+	return `${stem}-${String(number).padStart(2, "0")}${extension}`;
+}
 
 /** conflictAnswer answers a conflict; a rename carries the new name (null when it has none yet). */
 export function conflictAnswer(question: string, choice: ConflictChoice, name = ""): Answer | null {

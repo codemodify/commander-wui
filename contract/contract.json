@@ -1371,12 +1371,49 @@
 			"action": "close"
 		},
 		{
+			"id": "overwrite.merge",
+			"where": "dialog:overwrite",
+			"kind": "button",
+			"title": "Copy into the folder there; files that conflict inside are asked about",
+			"text": "Merge",
+			"action": "merge",
+			"shows": "folderConflict"
+		},
+		{
+			"id": "overwrite.mergeAll",
+			"where": "dialog:overwrite",
+			"kind": "button",
+			"title": "Merge this folder and every later one of the job",
+			"text": "Merge all",
+			"action": "mergeAll",
+			"shows": "folderConflict"
+		},
+		{
+			"id": "overwrite.newFolder",
+			"where": "dialog:overwrite",
+			"kind": "button",
+			"title": "Copy into a new folder, the next free numbered name (photos-01)",
+			"text": "New folder",
+			"action": "newFolder",
+			"shows": "folderConflict"
+		},
+		{
+			"id": "overwrite.newFolderAll",
+			"where": "dialog:overwrite",
+			"kind": "button",
+			"title": "A new numbered folder for this folder and every later one of the job",
+			"text": "New folder all",
+			"action": "newFolderAll",
+			"shows": "folderConflict"
+		},
+		{
 			"id": "overwrite.overwrite",
 			"where": "dialog:overwrite",
 			"kind": "button",
 			"title": "Overwrite",
 			"text": "Overwrite",
-			"action": "overwrite"
+			"action": "overwrite",
+			"shows": "fileConflict"
 		},
 		{
 			"id": "overwrite.overwriteAll",
@@ -1384,15 +1421,26 @@
 			"kind": "button",
 			"title": "Overwrite all",
 			"text": "Overwrite all",
-			"action": "overwriteAll"
+			"action": "overwriteAll",
+			"shows": "fileConflict"
 		},
 		{
 			"id": "overwrite.rename",
 			"where": "dialog:overwrite",
 			"kind": "button",
-			"title": "Rename…",
-			"text": "Rename…",
-			"action": "rename"
+			"title": "Rename it: a name is asked for",
+			"text": "Rename",
+			"action": "rename",
+			"shows": "fileConflict"
+		},
+		{
+			"id": "overwrite.renameAuto",
+			"where": "dialog:overwrite",
+			"kind": "button",
+			"title": "Rename this and every later conflict of the job to the next free numbered name (report-01.txt, a-01.tar.gz)",
+			"text": "Rename auto",
+			"action": "renameAuto",
+			"shows": "fileConflict"
 		},
 		{
 			"id": "overwrite.skip",
@@ -3230,6 +3278,12 @@
 						"id": "confirm.removeConnection",
 						"text": "remove the connection \"{name}\"?\nIts tabs go home; its bookmarks and sync jobs go.",
 						"asks": "a saved connection's remove, in the connections menu"
+					},
+					{
+						"id": "confirm.renameTaken",
+						"title": "\"{name}\" is taken",
+						"text": "Rename to the next free numbered name instead ({example})?",
+						"asks": "a rename (F2) onto a name taken: OK renames automatically (RenameRequest.auto)"
 					}
 				]
 			}
@@ -3915,9 +3969,14 @@
 			],
 			"buttons": [
 				"overwrite.x",
+				"overwrite.merge",
+				"overwrite.mergeAll",
+				"overwrite.newFolder",
+				"overwrite.newFolderAll",
 				"overwrite.overwrite",
 				"overwrite.overwriteAll",
 				"overwrite.rename",
+				"overwrite.renameAuto",
 				"overwrite.skip",
 				"overwrite.skipAll",
 				"overwrite.cancel"
@@ -3938,13 +3997,38 @@
 				],
 				"footer": [
 					{
+						"button": "overwrite.merge",
+						"label": "Merge",
+						"side": "left"
+					},
+					{
+						"button": "overwrite.mergeAll",
+						"label": "Merge all",
+						"side": "left"
+					},
+					{
+						"button": "overwrite.newFolder",
+						"label": "New folder",
+						"side": "left"
+					},
+					{
+						"button": "overwrite.newFolderAll",
+						"label": "New folder all",
+						"side": "left"
+					},
+					{
 						"button": "overwrite.overwriteAll",
 						"label": "Overwrite all",
 						"side": "left"
 					},
 					{
 						"button": "overwrite.rename",
-						"label": "Rename…",
+						"label": "Rename",
+						"side": "left"
+					},
+					{
+						"button": "overwrite.renameAuto",
+						"label": "Rename auto",
 						"side": "left"
 					},
 					{
@@ -4736,7 +4820,9 @@
 		"noSelection": "the terminal has no selected text",
 		"noPlaces": "no places were dropped or chosen",
 		"notRemote": "the terminal is not on an SSH host",
-		"renaming": "Rename… was pressed: the new name is asked for",
+		"renaming": "Rename was pressed: the new name is asked for",
+		"fileConflict": "the conflict is a file's (or what is no folder on both sides): overwrite, rename, rename auto",
+		"folderConflict": "the conflict is a folder copied, moved or unpacked onto a folder of its name: merge, or a new numbered folder",
 		"viewerText": "the quick viewer shows a file's text or bytes (not Markdown, a picture or a PDF)",
 		"viewerBusy": "the quick viewer searches, or counts lines to go to one",
 		"noSearch": "nothing was searched for in the quick viewer yet",

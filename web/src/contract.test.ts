@@ -86,7 +86,7 @@ test("contract: the button bars are as the page's CSS places them", () => {
 test("contract: a dialog's words the code sets are its prompts' (uitable.ts)", () => {
 	const contract = generate();
 	const dialog = (id: string) => contract.dialogs.find((one) => one.id === id)!.layout;
-	assert.deepEqual(dialog("confirm").prompts?.map((prompt) => prompt.id), ["confirm.delete", "confirm.removeSync", "confirm.removeConnection"]);
+	assert.deepEqual(dialog("confirm").prompts?.map((prompt) => prompt.id), ["confirm.delete", "confirm.removeSync", "confirm.removeConnection", "confirm.renameTaken"]);
 	assert.equal(dialog("opConfirm").prompts?.find((prompt) => prompt.id === "opConfirm.transfer")?.text, "{Verb} {what} to {destination}?");
 	assert.deepEqual(dialog("opConfirm").footer.map((item) => item.label), ["{Verb} Q", "Cancel", "{Verb}"]);
 	assert.deepEqual(dialog("syncJob").items.map((item) => ("label" in item ? item.label ?? "" : "")), ["Job name", "Source", "Destination", "Interval (min)", ""]);

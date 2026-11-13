@@ -11,6 +11,7 @@ import { formatPermissions, formatTime, humanSize, label } from "./format.ts";
 import { separator, showMenu, type MenuItem } from "./menu.ts";
 import { menuItems } from "../uitable.ts";
 import { confirmOp } from "./opdialogs.ts";
+import { autoName } from "../features/questions.ts";
 import type { PaneView } from "./pane.ts";
 import { isArchive, Settings } from "./rules.ts";
 import { apply, type Shared } from "./shared.ts";
@@ -320,7 +321,14 @@ export class Actions {
 			await this.app.api.files.Rename({ place: pane.placeOf(item), name });
 			if (!item.found) pane.setCursor(name);
 		} catch (error) {
-			await failed("Rename", error);
+			// a name taken: renamed to the next free numbered one, when the person says so
+			if (!/exist/i.test(String(error instanceof Error ? error.message : error))) return failed("Rename", error);
+			if (!(await ask("confirm.renameTaken", { name, example: autoName(name, item.folder, 1) }))) return;
+			try {
+				await this.app.api.files.Rename({ place: pane.placeOf(item), name, auto: true });
+			} catch (again) {
+				await failed("Rename", again);
+			}
 		}
 	}
 

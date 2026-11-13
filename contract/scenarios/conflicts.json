@@ -1,0 +1,33 @@
+{
+	"about": "A file copied where its name is taken asks; Rename auto copies it as hello-01.txt. A folder copied onto one of its name asks Merge or New folder; New folder copies it into photos-01",
+	"steps": [
+		{ "go": "docs", "pane": "right" },
+		{ "activate": "left" },
+		{ "cursor": "hello.txt" },
+		{ "press": "F5" },
+		{ "expectDialog": "opConfirm" },
+		{ "click": "opConfirm.ok" },
+		{ "expectFile": "docs/hello.txt", "content": "hello world\n" },
+		{ "press": "F5" },
+		{ "expectDialog": "opConfirm" },
+		{ "click": "opConfirm.ok" },
+		{ "expectDialog": "overwrite", "timeout": 10000 },
+		{ "expectButton": "overwrite.renameAuto" },
+		{ "click": "overwrite.renameAuto" },
+		{ "expectNoDialog": "overwrite" },
+		{ "expectFile": "docs/hello-01.txt", "content": "hello world\n", "timeout": 10000 },
+		{ "cursor": "photos" },
+		{ "press": "F5" },
+		{ "expectDialog": "opConfirm" },
+		{ "click": "opConfirm.ok" },
+		{ "expectFile": "docs/photos/pixel.png", "timeout": 10000 },
+		{ "press": "F5" },
+		{ "expectDialog": "opConfirm" },
+		{ "click": "opConfirm.ok" },
+		{ "expectDialog": "overwrite", "timeout": 10000 },
+		{ "expectButton": "overwrite.newFolder" },
+		{ "click": "overwrite.newFolder" },
+		{ "expectNoDialog": "overwrite" },
+		{ "expectFile": "docs/photos-01/pixel.png", "timeout": 10000 }
+	]
+}
