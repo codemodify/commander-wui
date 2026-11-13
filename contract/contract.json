@@ -2283,7 +2283,7 @@
 				{
 					"id": "unpack",
 					"label": "unpack",
-					"icon": "icon-pack",
+					"icon": "icon-unpack",
 					"dimmed": [
 						"notArchive"
 					]
@@ -2724,7 +2724,7 @@
 					"label": "unpack",
 					"key": "U",
 					"path": "Ctrl+Shift+F U",
-					"icon": "icon-pack",
+					"icon": "icon-unpack",
 					"action": "unpack"
 				},
 				{

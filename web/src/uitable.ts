@@ -248,7 +248,7 @@ export const menus = {
 			{ id: "newTabHere", label: "in new tab here", icon: "icon-tab-new", dimmed: ["notOneFolder"] },
 			{ id: "newTabThere", label: "in new tab there", icon: "icon-tab-new", dimmed: ["notOneFolder"] },
 			{ id: "openWith", label: "open with", icon: "icon-gear", dimmed: ["isFolder"], submenu: "openWith" },
-			{ id: "unpack", label: "unpack", icon: "icon-pack", dimmed: ["notArchive"] },
+			{ id: "unpack", label: "unpack", icon: "icon-unpack", dimmed: ["notArchive"] },
 			"-",
 			{ id: "copyPath", label: "copy path", icon: "icon-copy" },
 			{ id: "copyTargetPath", label: "copy target path", icon: "icon-target", shows: "isLink" },

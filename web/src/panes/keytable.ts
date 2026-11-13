@@ -166,7 +166,7 @@ export const letterMenus: Readonly<Record<string, readonly LetterItem[]>> = {
 			],
 		},
 		{ key: "L", label: "sym-link", icon: "icon-link", action: "symlink" },
-		{ key: "U", label: "unpack", icon: "icon-pack", action: "unpack" },
+		{ key: "U", label: "unpack", icon: "icon-unpack", action: "unpack" },
 		{
 			key: "O", label: "open", id: "openGroup", children: [
 				{ key: "W", label: "open with…", icon: "icon-gear", action: "openWith" },
