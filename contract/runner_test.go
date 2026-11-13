@@ -321,8 +321,9 @@ func ports(t *testing.T) (int, []int) {
 }
 
 // environment is the daemon's environment as a session gives it to a UI
-// that finds the daemon by its socket: the places' variables (HOME, the
-// XDG folders, no bus, no display, no SSH agent), PATH, SHELL, LANG, TERM.
+// that finds the daemon by its socket: the places' variables (HOME, with
+// its .config and .data where UserPlaces finds commander's folders, the
+// XDG variables for other programs, no bus, no display, no SSH agent), PATH, SHELL, LANG, TERM.
 func environment(places *apptest.Places) map[string]string {
 	names := []string{"HOME", "USERPROFILE", "APPDATA", "LOCALAPPDATA", "TMP", "TEMP", "TMPDIR",
 		"XDG_CONFIG_HOME", "XDG_DATA_HOME", "XDG_STATE_HOME", "XDG_CACHE_HOME", "XDG_RUNTIME_DIR",
@@ -342,19 +343,31 @@ func environment(places *apptest.Places) map[string]string {
 }
 
 // reset stops the daemon, puts back a fresh home and an empty state, and
-// starts the daemon again: Start returns once it said READY=1.
+// starts the daemon again: Start returns once it said READY=1. The
+// settings folder (Home/.config, where UserPlaces finds commanderd.json)
+// is kept across it.
 func (thisRef *run) reset() error {
 	if thisRef.process != nil {
 		thisRef.process.Stop() // interrupted: its exit status is no news
 		thisRef.process = nil
 	}
 	places := thisRef.places
+	kept := filepath.Join(places.Root, "config-kept")
+	if err := os.RemoveAll(kept); err != nil {
+		return err
+	}
+	if err := os.Rename(places.Config, kept); err != nil {
+		return err
+	}
 	for _, folder := range []string{places.Home, places.State, places.Data, places.Cache} {
 		if err := os.RemoveAll(folder); err != nil {
 			return err
 		}
 	}
 	if err := copyTree(thisRef.fixture, places.Home); err != nil {
+		return err
+	}
+	if err := os.Rename(kept, places.Config); err != nil {
 		return err
 	}
 	for _, folder := range []string{places.State, places.Data, places.Cache, places.Runtime} {
