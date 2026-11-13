@@ -119,6 +119,13 @@ export function pluginGroups(sources: readonly SourceDescription[], known: reado
 	return all.filter((group) => group.sources.length > 0);
 }
 
+/** localSession tells whether the page is a local session: its address (location.hostname) and the daemon's (GET
+ * /daemon.json's local) both this machine's loopback, so the daemon's desktop is the person's. */
+export function localSession(pageHost: string, daemonLocal: boolean): boolean {
+	const host = pageHost.replace(/^\[|\]$/g, "").toLowerCase();
+	return daemonLocal && (host === "localhost" || host === "::1" || /^127\.\d{1,3}\.\d{1,3}\.\d{1,3}$/.test(host));
+}
+
 /** tildePath is a path in home written from "~" ("~/.config/commander"); one outside home as it is. */
 export function tildePath(path: string, home: string): string {
 	const root = home.replace(/\/+$/, "");

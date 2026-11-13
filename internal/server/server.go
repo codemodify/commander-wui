@@ -34,6 +34,7 @@ import (
 	"net"
 	"net/http"
 	"net/http/httputil"
+	"net/netip"
 	"net/url"
 	"path"
 	"strconv"
@@ -95,6 +96,11 @@ type Config struct {
 type DaemonNote struct {
 	Note    string `json:"note"`
 	Problem bool   `json:"problem"`
+	// Local tells the daemon's address is this machine's loopback, so the
+	// daemon runs where this server does: with the page's own address a
+	// loopback one, the page is a local session, whose SSH hosts' "ext"
+	// opens a terminal on the person's desktop.
+	Local bool `json:"local"`
 }
 
 // Server is the handler, and its connection to the daemon for files.
@@ -104,6 +110,18 @@ type Server struct {
 	launch  *httpserver.Launch
 	daemon  atomic.Pointer[client.Connection]
 	note    atomic.Pointer[DaemonNote]
+	// local: the daemon's address is on this machine's loopback
+	local bool
+}
+
+// loopback tells whether a host name or address is this machine's
+// loopback: localhost, 127.0.0.0/8, ::1.
+func loopback(host string) bool {
+	if strings.EqualFold(host, "localhost") {
+		return true
+	}
+	address, err := netip.ParseAddr(host)
+	return err == nil && address.Unmap().IsLoopback()
 }
 
 // New returns the server; Connect makes its connection to the daemon. A
@@ -125,7 +143,7 @@ func New(config Config) (_ *Server, err error) {
 	if config.Token == nil {
 		config.Token = func() (string, error) { return "", nil }
 	}
-	thisRef := &Server{config: config}
+	thisRef := &Server{config: config, local: loopback(target.Hostname())}
 
 	defer func() { // Hosts and OriginsOf panic on a name that is not a Host value
 		if problem := recover(); problem != nil {
@@ -181,7 +199,9 @@ func New(config Config) (_ *Server, err error) {
 	mux.HandleFunc("GET /daemon.json", func(w http.ResponseWriter, _ *http.Request) {
 		w.Header().Set("Content-Type", "application/json")
 		w.Header().Set("Cache-Control", "no-store")
-		json.NewEncoder(w).Encode(thisRef.Note())
+		note := thisRef.Note()
+		note.Local = thisRef.local
+		json.NewEncoder(w).Encode(note)
 	})
 	thisRef.handler = mux
 	return thisRef, nil

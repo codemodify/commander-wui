@@ -263,3 +263,15 @@ func TestThePageWorksUnderItsPolicy(t *testing.T) {
 		t.Error("the page embeds a PDF and the policy blocks <embed>")
 	}
 }
+
+// The daemon is local when its address is this machine's loopback: the
+// page then offers the SSH hosts' "ext" (with its own address a loopback
+// one too).
+func TestTheDaemonIsLocalOnTheLoopback(t *testing.T) {
+	for host, want := range map[string]bool{"127.0.0.1": true, "127.1.2.3": true, "::1": true, "localhost": true, "LocalHost": true,
+		"::ffff:127.0.0.1": true, "192.0.2.1": false, "example.com": false, "": false, "0.0.0.0": false} {
+		if got := loopback(host); got != want {
+			t.Errorf("loopback(%q) = %v, want %v", host, got, want)
+		}
+	}
+}

@@ -12,6 +12,7 @@ import { onDisk } from "../places.ts";
 import { ask, failed } from "../dialogs.ts";
 import { byId, make, messageOf } from "./dom.ts";
 import { humanSize } from "./format.ts";
+import { localSession } from "../panes/rules.ts";
 import { showMenu, type MenuItem } from "./menu.ts";
 import { buttons, fill, item, menuItems, rightAction } from "../uitable.ts";
 import {
@@ -94,7 +95,7 @@ export function initConnections(app: App): void {
 	/** hostItems are the SSH hosts: a click opens a terminal tab running ssh there, as int does (the owner,
 	 * 2026-11-13: the old page's SSH hosts were terminals; their files are the SFTP source's, where the hosts are found
 	 * connections). */
-	const hostItems = (pane: string, hosts: Host[]): MenuItem[] => {
+	const hostItems = (pane: string, hosts: Host[], local: boolean): MenuItem[] => {
 		if (hosts.length === 0) return [{ label: "(no hosts in ~/.ssh/config)", disabled: true }];
 		return hosts.map((host) => ({
 			label: host.alias,
@@ -103,6 +104,10 @@ export function initConnections(app: App): void {
 			onClick: () => app.hooks.openTerminal?.(pane, null, host.alias),
 			rightActions: [
 				{ ...rightAction("connections.internalTerminal"), onClick: () => app.hooks.openTerminal?.(pane, null, host.alias) },
+				...(local ? [{
+					...rightAction("connections.externalTerminal"),
+					onClick: () => void app.api.desktop.Launch({ kind: "ssh", places: [], host: host.alias }).catch((error) => failed(`ssh ${host.alias}`, error)),
+				}] : []),
 			],
 		}));
 	};
@@ -117,11 +122,22 @@ export function initConnections(app: App): void {
 		}));
 	};
 
+	/** daemonLocal is GET /daemon.json's local: the daemon on this server's machine (false when not known). */
+	const daemonLocal = async (): Promise<boolean> => {
+		try {
+			const response = await fetch("/daemon.json", { cache: "no-store", credentials: "same-origin", redirect: "manual" });
+			return response.ok && ((await response.json()) as { local?: boolean }).local === true;
+		} catch {
+			return false;
+		}
+	};
+
 	app.hooks.showConnections = async (pane, anchor) => {
-		const [found, hosts, volumes] = await Promise.all([
+		const [found, hosts, volumes, local] = await Promise.all([
 			sources().catch(() => [] as SourceDescription[]),
 			app.api.connections.Hosts().then((list) => list ?? []).catch(() => [] as Host[]),
 			app.api.connections.Volumes().then((list) => list ?? []).catch(() => [] as Volume[]),
+			daemonLocal(),
 		]);
 		const remote = remoteSources(found);
 		const folder = app.workspace.activeTab(pane);
@@ -129,7 +145,7 @@ export function initConnections(app: App): void {
 		const items: MenuItem[] = [
 			...menuItems<"connections", MenuItem>("connections", {
 				thisPC: { children: volumeItems(pane, volumes) },
-				ssh: { children: hostItems(pane, hosts) },
+				ssh: { children: hostItems(pane, hosts, localSession(location.hostname, local)) },
 				localTerminal: { onClick: () => app.hooks.openTerminal?.(pane, here) },
 			}, { separator: true }),
 			{ separator: true },

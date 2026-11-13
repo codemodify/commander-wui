@@ -65,6 +65,10 @@ func TestTheDaemonIsEnsured(t *testing.T) {
 		if err := json.NewDecoder(response.Body).Decode(&got); err != nil || response.StatusCode != http.StatusOK {
 			t.Fatalf("%d %v", response.StatusCode, err)
 		}
+		if !got.Local {
+			t.Error("a daemon on 127.0.0.1 is not told local")
+		}
+		got.Local = false
 		return got
 	}
 	until := func(want DaemonNote) {

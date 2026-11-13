@@ -194,6 +194,7 @@ export interface JobRequest {
 export interface LaunchRequest {
 	kind: string;
 	places: Place[] | null;
+	host?: string;
 }
 
 export interface ListingUpdate {

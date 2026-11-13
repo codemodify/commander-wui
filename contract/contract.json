@@ -2049,6 +2049,16 @@
 			"action": "sshTerminal"
 		},
 		{
+			"id": "connections.externalTerminal",
+			"where": "menu:connections",
+			"kind": "button",
+			"title": "Open in external terminal (detached)",
+			"icon": "icon-play",
+			"text": "ext",
+			"action": "sshExternal",
+			"shows": "localSession"
+		},
+		{
 			"id": "opsQueue.pause",
 			"where": "dialog:opsQueue",
 			"kind": "button",
@@ -3165,11 +3175,12 @@
 				},
 				"-"
 			],
-			"entries": "the sources plugins bring (SFTP, FTP, S3…), each a submenu: its saved connections (open; edit, remove), the ones found, New connection…; This PC's: the volumes; SSH's: ~/.ssh/config's hosts, each a terminal tab running ssh there (a click, or int); their files are the SFTP source's (the hosts found there)",
+			"entries": "the sources plugins bring (SFTP, FTP, S3…), each a submenu: its saved connections (open; edit, remove), the ones found, New connection…; This PC's: the volumes; SSH's: ~/.ssh/config's hosts, each a terminal tab running ssh there (a click, or int), or the desktop's terminal running ssh there, detached (ext, in a local session); their files are the SFTP source's (the hosts found there)",
 			"entryButtons": [
 				"connections.edit",
 				"connections.remove",
-				"connections.internalTerminal"
+				"connections.internalTerminal",
+				"connections.externalTerminal"
 			]
 		},
 		{
@@ -4968,6 +4979,7 @@
 		"hasLink": "the question carries a link to visit",
 		"hasMessage": "the dialog is given a message (a line above the field, the daemon's words)",
 		"notDelete": "the operation copies or moves (a delete has no Exclude filter)",
+		"localSession": "the daemon runs on the machine this UI shows on, so its desktop is the person's: the web's page and the daemon both on this machine's loopback; the desktop's and the terminal's daemon at a unix socket or a loopback address (the terminal's not over SSH)",
 		"ownText": "the UI draws its own text (the web and the desktop): its text sizes; a terminal UI's text is the terminal emulator's, which the terminal leaves out",
 		"desktopWindow": "the UI is a desktop window: a part only the desktop has (otherFields), which the web and the terminal leave out",
 		"hasExcludes": "the sync job excludes some files",

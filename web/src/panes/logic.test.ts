@@ -6,7 +6,7 @@ import type { Entry, Tab } from "../commanderapi.ts";
 import { arrange, itemOf, Listing } from "./entries.ts";
 import { formatPermissions, formatTime, humanSize, lastSegment, tabTitle } from "./format.ts";
 import { clamp, follow, inOrder, match, prune, range, selectAll, toggle, TypeSearch } from "./selection.ts";
-import { archiveExtensions, customGroups, packFormats, pluginGroups, tildePath, expandHome, fileTypeGlobs, history, isArchive, moveIndex } from "./rules.ts";
+import { archiveExtensions, customGroups, localSession, packFormats, pluginGroups, tildePath, expandHome, fileTypeGlobs, history, isArchive, moveIndex } from "./rules.ts";
 
 const file = (name: string, size = 0, modified = "2026-01-01T00:00:00Z"): Entry => ({ name, kind: "file", size, modified });
 const folder = (name: string, modified = "2026-01-01T00:00:00Z"): Entry => ({ name, kind: "folder", modified });
@@ -211,4 +211,10 @@ test("tildePath: a path in home from ~, one outside as it is", () => {
 	assert.equal(tildePath("/home/anabel/x", "/home/ana"), "/home/anabel/x");
 	assert.equal(tildePath("C:/Users/ana/.data/commander", "C:/Users/ana"), "~/.data/commander");
 	assert.equal(tildePath("/srv/x", ""), "/srv/x");
+});
+
+test("localSession: the page and the daemon both on this machine's loopback", () => {
+	for (const host of ["localhost", "127.0.0.1", "127.1.2.3", "[::1]", "::1", "LOCALHOST"]) assert.ok(localSession(host, true), host);
+	for (const host of ["192.0.2.1", "example.com", "127.0.0.1.example.com", "", "0.0.0.0"]) assert.ok(!localSession(host, true), host);
+	assert.ok(!localSession("127.0.0.1", false), "a daemon elsewhere");
 });

@@ -75,6 +75,7 @@ export const conditions: Readonly<Record<string, string>> = {
 	hasLink: "the question carries a link to visit",
 	hasMessage: "the dialog is given a message (a line above the field, the daemon's words)",
 	notDelete: "the operation copies or moves (a delete has no Exclude filter)",
+	localSession: "the daemon runs on the machine this UI shows on, so its desktop is the person's: the web's page and the daemon both on this machine's loopback; the desktop's and the terminal's daemon at a unix socket or a loopback address (the terminal's not over SSH)",
 	ownText: "the UI draws its own text (the web and the desktop): its text sizes; a terminal UI's text is the terminal emulator's, which the terminal leaves out",
 	desktopWindow: "the UI is a desktop window: a part only the desktop has (otherFields), which the web and the terminal leave out",
 	hasExcludes: "the sync job excludes some files",
@@ -161,6 +162,8 @@ export const buttons = {
 	"connections.edit": { where: "menu:connections", icon: "icon-form-edit", title: "edit", action: "editConnection" },
 	"connections.remove": { where: "menu:connections", icon: "icon-trash", title: "remove", action: "removeConnection" },
 	"connections.internalTerminal": { where: "menu:connections", icon: "icon-play", text: "int", color: "green", title: "Open in internal terminal (new tab)", action: "sshTerminal" },
+	// the old page's "ext" (the owner, 2026-11-13): the desktop's terminal running ssh there, detached (Desktop.Launch "ssh")
+	"connections.externalTerminal": { where: "menu:connections", icon: "icon-play", text: "ext", color: "green", title: "Open in external terminal (detached)", action: "sshExternal", shows: "localSession" },
 
 	// the dialogs' buttons the code makes
 	"opsQueue.pause": { where: "dialog:opsQueue", icon: "icon-pause", title: "Pause", action: "pauseJob", shows: "jobRunning" },
@@ -368,8 +371,8 @@ export const menus = {
 			{ id: "localTerminal", label: "Local Terminal", icon: "icon-terminal" },
 			"-",
 		],
-		entries: "the sources plugins bring (SFTP, FTP, S3…), each a submenu: its saved connections (open; edit, remove), the ones found, New connection…; This PC's: the volumes; SSH's: ~/.ssh/config's hosts, each a terminal tab running ssh there (a click, or int); their files are the SFTP source's (the hosts found there)",
-		entryButtons: ["connections.edit", "connections.remove", "connections.internalTerminal"],
+		entries: "the sources plugins bring (SFTP, FTP, S3…), each a submenu: its saved connections (open; edit, remove), the ones found, New connection…; This PC's: the volumes; SSH's: ~/.ssh/config's hosts, each a terminal tab running ssh there (a click, or int), or the desktop's terminal running ssh there, detached (ext, in a local session); their files are the SFTP source's (the hosts found there)",
+		entryButtons: ["connections.edit", "connections.remove", "connections.internalTerminal", "connections.externalTerminal"],
 	},
 	connectionSource: {
 		title: "a source's connections", opens: "a source in the connections menu",
