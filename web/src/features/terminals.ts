@@ -187,7 +187,7 @@ export function initTerminals(app: App): void {
 			theme: terminalTheme,
 			dark: true,
 			cursorBlink: true,
-			links: "click",
+			links: "modifier", // Ctrl or Cmd+click opens a link (the owner, 2026-11-13)
 			label: tab.title || "Terminal",
 			keys: (event) => {
 				if (event.type !== "keydown") return true;
