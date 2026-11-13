@@ -242,8 +242,8 @@ class Driver {
 				await sleep(120);
 				return;
 			case "type":
-				// a fast typist's pace: the page sends each key to a terminal as a call of its own, and calls
-				// sent at once can reach the shell out of order (the readme's known problems)
+				// a fast typist's pace: a terminal's keys go to commander-wui's server on its WebSocket, which
+				// writes them to the terminal one call at a time, in order
 				await this.cdp.type(valueOf(s.type as Value), 0);
 				await sleep(120);
 				return;
@@ -469,7 +469,7 @@ class Driver {
 			}
 			case "expectTerminal": {
 				const text = valueOf(s.expectTerminal as Value);
-				const shown = () => this.ev<string>(`Array.from(document.querySelectorAll('.pane[data-pane="${pane}"] .term-wrap, .pane[data-pane="${pane}"] .term-host')).filter((wrap) => wrap.getClientRects().length > 0).map((wrap) => Array.from(wrap.querySelectorAll(".xterm-rows > div")).map((row) => row.textContent).join("\\n")).join("\\n")`);
+				const shown = () => this.ev<string>(`Array.from(document.querySelectorAll('.pane[data-pane="${pane}"] .term-wrap, .pane[data-pane="${pane}"] .term-host')).filter((wrap) => wrap.getClientRects().length > 0).map((wrap) => Array.from(wrap.querySelectorAll(".gft-terminal")).map((element) => GoFrameworkTerminal.of(element)?.text() ?? "").join("\\n")).join("\\n")`);
 				return this.until(`the terminal showing ${text}`, async () => (await shown()).includes(text), timeout, async () => (await shown()).replace(/\s+/g, " ").trim().slice(-500));
 			}
 		}

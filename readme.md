@@ -69,10 +69,9 @@ with the session cookie. TLS is not offered: put a proxy in front for
 another machine.
 
 # credits
-Third-party files shipped in the page, each with its licence beside it:
-- [xterm.js](https://github.com/xtermjs/xterm.js) and its fit, unicode11,
-  web-links and webgl addons: MIT,
-  `internal/frontend/vendor/xterm/LICENSE`
+The page ships no third-party code. Its terminal tabs are goframework's
+web terminal (terminal-web: the screen runs in the server, its component
+`terminal.js` draws it), served under `/terminal.js` and `/terminal`.
 
 The page's typefaces, GoFramework UI and GoFramework Code, come from
 goframework (graphics-fonts/webfonts), served under `/fonts/`.

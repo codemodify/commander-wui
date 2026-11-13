@@ -16,7 +16,7 @@ export const defaultTextSize = 100;
 export const textSizeKey = (renderer: string) => `${renderer}.textSize`;
 export const terminalTextSizeKey = (renderer: string) => `${renderer}.terminalTextSize`;
 
-/** The page's own sizes at 100%, px: the body's text and xterm's. */
+/** The page's own sizes at 100%, px: the body's text and the terminals'. */
 export const interfaceBase = 13;
 export const terminalBase = 13;
 

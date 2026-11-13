@@ -1,9 +1,12 @@
-// Terminal tabs: one xterm.js terminal per terminal tab, kept while the tab
-// exists and shown in its pane's terminal host while the tab is the one the
-// pane shows. Its bytes come from Terminals.Output (opened again when the
-// connection comes back: the backlog repaints the screen), what is typed
-// goes to Terminals.Write, its size to Terminals.Resize. xterm.js and its
-// addons are loaded by index.html as globals.
+// Terminal tabs: one terminal per terminal tab, goframework's web terminal
+// (terminal-web: its component, terminal.js, which index.html loads as the
+// global GoFrameworkTerminal), kept while the tab exists and shown in its
+// pane's terminal host while the tab is the one the pane shows. The
+// terminal's screen runs in commander-wui's server (GET /terminal, a
+// WebSocket a tab), fed by the daemon's Terminals.Output: the page gets the
+// rows that changed, and its keys, pastes and size go back through the
+// server to Terminals.Write and Resize. When the connection is lost the
+// terminal connects again: the daemon's backlog repaints the screen.
 
 import type { App } from "../app.ts";
 import type { Place, Tab } from "../commanderapi.ts";
@@ -18,40 +21,52 @@ import { chordOf, inTerminal } from "../panes/keytable.ts";
 import { webRenderer } from "./themes.ts";
 import { terminalBase, terminalTextSizeKey, textSizeOf } from "./textsize.ts";
 
-// The parts of xterm.js used here: it comes without types, as globals.
-interface XTerm {
-	cols: number;
-	rows: number;
-	element?: HTMLElement;
-	unicode?: { activeVersion: string };
-	options: Record<string, unknown>;
-	loadAddon(addon: unknown): void;
-	open(parent: HTMLElement): void;
-	write(data: string | Uint8Array): void;
-	reset(): void;
-	clear(): void;
+/** Term is the part of terminal-web's terminal used here (terminal.js comes without types). */
+export interface Term {
+	readonly element: HTMLElement;
+	readonly columns: number;
+	readonly rows: number;
+	connect(url?: string): void;
+	disconnect(): void;
 	focus(): void;
-	refresh(start: number, end: number): void;
-	clearTextureAtlas?(): void;
-	getSelection(): string;
-	hasSelection(): boolean;
-	dispose(): void;
-	onData(listener: (data: string) => void): void;
-	onBinary(listener: (data: string) => void): void;
-	onResize(listener: (size: { cols: number; rows: number }) => void): void;
-	onTitleChange(listener: (title: string) => void): void;
-	attachCustomKeyEventHandler(handler: (event: KeyboardEvent) => boolean): void;
-}
-interface FitAddon {
 	fit(): void;
-	proposeDimensions(): { cols: number; rows: number } | undefined;
+	setFont(font: { family?: string; size?: number; lineHeight?: number }): void;
+	hasSelection(): boolean;
+	getSelection(): string;
+	paste(text: string): void;
+	type(text: string): void;
+	clearScrollback(): void;
+	text(): string;
+	dispose(): void;
 }
-interface XTermGlobals {
-	Terminal?: new (options: Record<string, unknown>) => XTerm;
-	FitAddon?: { FitAddon: new () => FitAddon };
-	Unicode11Addon?: { Unicode11Addon: new () => unknown };
-	WebLinksAddon?: { WebLinksAddon: new (handler?: (event: MouseEvent, uri: string) => void) => unknown };
+
+/** TermOptions are terminal-web's mount options used here. */
+export interface TermOptions {
+	fontFamily: string;
+	fontSize: number;
+	lineHeight: number;
+	theme: { foreground?: string; background?: string; cursor?: string };
+	dark: boolean;
+	cursorBlink: boolean;
+	links: "modifier" | "click";
+	label: string;
+	keys(event: KeyboardEvent): boolean;
+	copy(text: string, source: "selection" | "program"): void;
+	onTitle(title: string): void;
+	onEnd(status: number, why: string): void;
+	onState(state: "connecting" | "connected" | "disconnected" | "ended"): void;
 }
+
+interface TermGlobals {
+	GoFrameworkTerminal?: { mount(element: HTMLElement, options: TermOptions): Term };
+}
+
+/** terminalURL is a terminal's WebSocket on commander-wui's server. */
+export const terminalURL = (terminal: string) => `/terminal?id=${encodeURIComponent(terminal)}`;
+
+/** The terminals' face, as before: GoFramework Code, light on black. */
+export const terminalFont = '"GoFramework Code", ui-monospace, monospace';
+const terminalTheme = { background: "#000000", foreground: "#e5e5e5", cursor: "#e5e5e5" };
 
 /** PathsType is the drag data rows carry: JSON Places. */
 export const PathsType = "application/x-commander-paths";
@@ -61,18 +76,14 @@ interface Entry {
 	terminal: string;
 	pane: string;
 	wrap: HTMLElement;
-	canvas: HTMLElement;
+	host: HTMLElement;
 	banner: HTMLElement;
-	term: XTerm;
-	fit: FitAddon | null;
-	/** output is the Output stream read now; ended once the tab is gone. */
-	output: AbortController | null;
+	term: Term;
+	/** ended once the tab is gone; exited once its terminal has. */
 	ended: boolean;
 	exited: boolean;
-	resizeTimer: ReturnType<typeof setTimeout> | undefined;
-	/** writing: a Write is in flight; pending, what was typed meanwhile. */
-	writing: boolean;
-	pending: Uint8Array[];
+	/** attaching: waiting to connect again. */
+	attaching: boolean;
 	titleTimer: ReturnType<typeof setTimeout> | undefined;
 	title: string;
 }
@@ -80,63 +91,21 @@ interface Entry {
 /** initTerminals sets the terminal hooks. */
 export function initTerminals(app: App): void {
 	const entries = new Map<string, Entry>();
-	const globals = globalThis as unknown as XTermGlobals; // xterm.js's globals, untyped
+	const globals = globalThis as unknown as TermGlobals; // terminal.js's global, untyped
 	let pointer = { x: 120, y: 120 };
 	document.addEventListener("dragover", (event) => (pointer = { x: event.clientX, y: event.clientY }), true);
 	document.addEventListener("mousemove", (event) => (pointer = { x: event.clientX, y: event.clientY }), true);
 
-	const encoder = new TextEncoder();
-	// One write in flight a terminal: the daemon serves calls side by side,
-	// so two sent at once can reach the shell swapped ("ecoh" for "echo");
-	// what is typed meanwhile goes in the next call, whole and in order.
-	const send = (entry: Entry, bytes: Uint8Array) => {
-		if (!bytes.length || entry.exited) return;
-		if (entry.writing) {
-			entry.pending.push(bytes);
-			return;
-		}
-		entry.writing = true;
-		app.api.terminals.Write({ terminal: entry.terminal, data: base64(bytes) })
-			.catch((error) => console.debug("terminal write:", messageOf(error)))
-			.finally(() => {
-				entry.writing = false;
-				const queued = entry.pending.splice(0);
-				if (queued.length) send(entry, concat(queued));
-			});
-	};
+	/** write types text into the terminal, as it is (a place's name or path). */
 	const write = (entry: Entry, text: string) => {
-		if (text) send(entry, encoder.encode(text));
-	};
-	const writeBinary = (entry: Entry, data: string) => send(entry, Uint8Array.from(data, (c) => c.charCodeAt(0) & 0xff));
-
-	const resize = (entry: Entry, now = false) => {
-		clearTimeout(entry.resizeTimer);
-		const send = () => {
-			if (entry.ended || entry.exited || !entry.term.cols || !entry.term.rows) return;
-			app.api.terminals.Resize({ terminal: entry.terminal, columns: entry.term.cols, rows: entry.term.rows }).catch(() => {});
-		};
-		if (now) send();
-		else entry.resizeTimer = setTimeout(send, 100);
+		if (text && !entry.exited) entry.term.type(text);
 	};
 
 	const fit = (entry: Entry, focus: boolean) => {
 		requestAnimationFrame(() => {
 			if (entry.ended || !entry.wrap.classList.contains("active")) return;
-			try {
-				entry.fit?.fit();
-			} catch {
-				// a host without a size yet
-			}
-			requestAnimationFrame(() => {
-				try {
-					entry.term.clearTextureAtlas?.();
-					entry.term.refresh(0, entry.term.rows - 1);
-				} catch {
-					// disposed meanwhile
-				}
-				if (focus) entry.term.focus();
-				resize(entry);
-			});
+			entry.term.fit();
+			if (focus) entry.term.focus();
 		});
 	};
 
@@ -166,122 +135,113 @@ export function initTerminals(app: App): void {
 				// the browser keeps its clipboard to itself
 			}
 		}
-		write(entry, text);
+		if (text && !entry.exited) entry.term.paste(text);
 	};
 
-	/** follow reads a terminal's output while its tab exists, opening it again after the connection comes back. */
-	const follow = async (entry: Entry) => {
-		let fresh = true;
-		while (!entry.ended && !entry.exited) {
-			if (!app.connection.connected) {
+	/** attach connects the terminal to its screen on the server, once the connection to the daemon is there. */
+	const attach = async (entry: Entry) => {
+		if (entry.attaching) return;
+		entry.attaching = true;
+		try {
+			while (!entry.ended && !entry.exited && !app.connection.connected) {
 				banner(entry, "connection lost — reconnecting…");
 				await waitConnected(app, entry);
-				continue;
+				if (sessionEnded()) return;
 			}
-			const control = new AbortController();
-			entry.output = control;
-			try {
-				const stream = await app.api.terminals.Output(entry.terminal, { signal: control.signal });
-				// the stream starts with what the terminal wrote lately: a fresh screen takes it
-				if (!fresh) entry.term.reset();
-				fresh = false;
-				banner(entry, null);
-				resize(entry, true);
-				for await (const chunk of stream) {
-					if (entry.ended) break;
-					entry.term.write(chunk);
-				}
-			} catch (error) {
-				if (!entry.ended && !control.signal.aborted) console.debug("terminal output:", messageOf(error));
-			} finally {
-				if (entry.output === control) entry.output = null;
-			}
-			if (entry.ended || entry.exited || control.signal.aborted) return;
-			// the stream ended: the terminal exited (its tab tells soon), or the connection was cut
-			await sleep(500);
-			if (app.connection.connected) return;
+			if (entry.ended || entry.exited) return;
+			banner(entry, null);
+			entry.term.connect(terminalURL(entry.terminal));
+		} finally {
+			entry.attaching = false;
 		}
 	};
 
-	/** fontSize is the terminals' text size, px: the web's terminal text size setting of xterm's 13. */
+	/** lost: the terminal's connection ended without the terminal exiting: connect again after a moment. */
+	const lost = (entry: Entry) => {
+		if (entry.ended || entry.exited) return;
+		banner(entry, "connection lost — reconnecting…");
+		setTimeout(() => void attach(entry), 500);
+	};
+
+	/** fontSize is the terminals' text size, px: the web's terminal text size setting of 13. */
 	const fontSize = () => Math.round((terminalBase * textSizeOf(app.workspace.state?.settings?.[terminalTextSizeKey(webRenderer)])) / 100);
 	let sized = 0;
 
 	const create = (tab: Tab, terminal: string): Entry | null => {
-		const Terminal = globals.Terminal;
-		if (!Terminal) {
-			console.error("xterm.js is not loaded");
+		const component = globals.GoFrameworkTerminal;
+		if (!component) {
+			console.error("terminal.js is not loaded");
 			return null;
 		}
 		const wrap = make("div", { className: "term-wrap" });
 		wrap.dataset.tab = tab.id;
-		const canvas = make("div", { className: "term-canvas" });
+		const host = make("div", { className: "term-canvas" });
 		const bannerElement = make("div", { className: "term-banner" });
 		bannerElement.hidden = true;
-		wrap.append(canvas, bannerElement);
-		const term = new Terminal({
-			fontFamily: '"GoFramework Code", ui-monospace, monospace',
+		wrap.append(host, bannerElement);
+		let entry: Entry; // set below, before any of the terminal's callbacks can run
+		const term = component.mount(host, {
+			fontFamily: terminalFont,
 			fontSize: fontSize(),
-			theme: { background: "#000000" },
+			lineHeight: 1.2,
+			theme: terminalTheme,
+			dark: true,
 			cursorBlink: true,
-			scrollback: 2000,
-			allowProposedApi: true,
+			links: "click",
+			label: tab.title || "Terminal",
+			keys: (event) => {
+				if (event.type !== "keydown") return true;
+				// a terminal that exited closes with any key
+				if (entry.exited) {
+					event.preventDefault();
+					close(entry);
+					return false;
+				}
+				const ctrlShift = event.ctrlKey && event.shiftKey && !event.altKey && !event.metaKey;
+				const key = event.key.toLowerCase();
+				if (ctrlShift && key === "c") {
+					if (copySelection(entry)) event.preventDefault();
+					return false;
+				}
+				if (ctrlShift && key === "v") {
+					event.preventDefault();
+					void paste(entry);
+					return false;
+				}
+				// commander's from inside a terminal: its commands' menu, the terminal text size (the page's dispatcher takes them)
+				if (inTerminal.has(chordOf(event))) return false;
+				return true;
+			},
+			copy: (text, source) => {
+				if (source === "selection") {
+					void app.workspace.apply({ setClipboard: { text } }).catch(() => {});
+				}
+				navigator.clipboard?.writeText(text).catch(() => {});
+			},
+			onTitle: (title) => {
+				if (!title || title === entry.title) return;
+				clearTimeout(entry.titleTimer);
+				entry.titleTimer = setTimeout(() => {
+					entry.title = title;
+					void app.workspace.apply({ setTab: { tab: entry.tab, title } }).catch(() => {});
+				}, 300);
+			},
+			// the end: the terminal exited (status 0, nothing said: its tab tells, showExited), or the server lost
+			// the daemon or is going away (connect again)
+			onEnd: (status, why) => {
+				if (status !== 0 || why) {
+					console.debug("terminal:", why);
+					lost(entry);
+				}
+			},
+			onState: (state) => {
+				if (state === "disconnected") lost(entry);
+			},
 		});
-		const fitAddon = globals.FitAddon ? new globals.FitAddon.FitAddon() : null;
-		if (fitAddon) term.loadAddon(fitAddon);
-		if (globals.Unicode11Addon) {
-			try {
-				term.loadAddon(new globals.Unicode11Addon.Unicode11Addon());
-				if (term.unicode) term.unicode.activeVersion = "11";
-			} catch (error) {
-				console.debug("unicode11:", messageOf(error));
-			}
-		}
-		if (globals.WebLinksAddon) {
-			try {
-				term.loadAddon(new globals.WebLinksAddon.WebLinksAddon((_event, uri) => window.open(uri, "_blank", "noopener")));
-			} catch (error) {
-				console.debug("web links:", messageOf(error));
-			}
-		}
-		const entry: Entry = {
-			tab: tab.id, terminal, pane: tab.pane, wrap, canvas, banner: bannerElement, term, fit: fitAddon, output: null,
-			ended: false, exited: false, resizeTimer: undefined, writing: false, pending: [], titleTimer: undefined, title: tab.title ?? "",
+		entry = {
+			tab: tab.id, terminal, pane: tab.pane, wrap, host, banner: bannerElement, term, ended: false, exited: false,
+			attaching: false, titleTimer: undefined, title: tab.title ?? "",
 		};
-		term.attachCustomKeyEventHandler((event) => {
-			if (event.type !== "keydown") return true;
-			// a terminal that exited closes with any key
-			if (entry.exited) {
-				event.preventDefault();
-				close(entry);
-				return false;
-			}
-			const ctrlShift = event.ctrlKey && event.shiftKey && !event.altKey && !event.metaKey;
-			const key = event.key.toLowerCase();
-			if (ctrlShift && key === "c") {
-				if (copySelection(entry)) event.preventDefault();
-				return false;
-			}
-			if (ctrlShift && key === "v") {
-				event.preventDefault();
-				void paste(entry);
-				return false;
-			}
-			// commander's from inside a terminal: its commands' menu, the terminal text size (the page's dispatcher takes them)
-			if (inTerminal.has(chordOf(event))) return false;
-			return true;
-		});
-		term.onData((data) => write(entry, data));
-		term.onBinary((data) => writeBinary(entry, data));
-		term.onResize(() => resize(entry));
-		term.onTitleChange((title) => {
-			if (!title || title === entry.title) return;
-			clearTimeout(entry.titleTimer);
-			entry.titleTimer = setTimeout(() => {
-				entry.title = title;
-				void app.workspace.apply({ setTab: { tab: entry.tab, title } }).catch(() => {});
-			}, 300);
-		});
 		wrap.addEventListener("mousedown", () => {
 			if (app.workspace.state?.activePane !== entry.pane) void app.workspace.apply({ activatePane: entry.pane }).catch(() => {});
 		});
@@ -308,9 +268,6 @@ export function initTerminals(app: App): void {
 			}
 			dropMenu(entry, places, event.clientX, event.clientY);
 		});
-		new ResizeObserver(() => {
-			if (wrap.classList.contains("active")) fit(entry, false);
-		}).observe(wrap);
 		entries.set(tab.id, entry);
 		return entry;
 	};
@@ -319,7 +276,7 @@ export function initTerminals(app: App): void {
 	const terminalItems = (entry: Entry): MenuItem[] => menuItems<"terminal", MenuItem>("terminal", {
 		copy: { disabled: !entry.term.hasSelection(), onClick: () => copySelection(entry) },
 		paste: { onClick: () => void paste(entry) },
-		clearScrollback: { onClick: () => entry.term.clear() },
+		clearScrollback: { onClick: () => entry.term.clearScrollback() },
 		close: { onClick: () => close(entry) },
 	}, { separator: true });
 
@@ -363,13 +320,11 @@ export function initTerminals(app: App): void {
 	const dispose = (entry: Entry) => {
 		entry.ended = true;
 		entries.delete(entry.tab);
-		entry.output?.abort();
-		clearTimeout(entry.resizeTimer);
 		clearTimeout(entry.titleTimer);
 		try {
 			entry.term.dispose();
-		} catch {
-			// gone already
+		} catch (error) {
+			console.debug("terminal dispose:", messageOf(error));
 		}
 		entry.wrap.remove();
 	};
@@ -377,7 +332,6 @@ export function initTerminals(app: App): void {
 	const showExited = (entry: Entry, tab: Tab) => {
 		if (entry.exited || !tab.terminal?.exited) return;
 		entry.exited = true;
-		entry.output?.abort();
 		const code = tab.terminal.exitCode ?? 0;
 		banner(entry, `[exited with code ${code}] — press any key to close`);
 	};
@@ -398,14 +352,9 @@ export function initTerminals(app: App): void {
 		const was = entry.wrap.classList.contains("active");
 		entry.wrap.classList.add("active");
 		if (fresh) {
-			entry.term.open(entry.canvas);
-			try {
-				entry.fit?.fit();
-			} catch {
-				// laid out later
-			}
+			entry.term.fit();
 			showExited(entry, tab);
-			if (!entry.exited) void follow(entry);
+			if (!entry.exited) void attach(entry);
 		}
 		if (!was) fit(entry, app.workspace.state?.activePane === pane);
 	};
@@ -455,20 +404,13 @@ export function initTerminals(app: App): void {
 			const size = fontSize();
 			if (size !== sized) {
 				sized = size;
-				for (const entry of entries.values()) {
-					entry.term.options.fontSize = size;
-					if (entry.wrap.classList.contains("active")) fit(entry, false);
-				}
+				for (const entry of entries.values()) entry.term.setFont({ size });
 			}
 		}
 	});
-
-	window.addEventListener("resize", () => {
-		for (const entry of entries.values()) if (entry.wrap.classList.contains("active")) fit(entry, false);
-	});
 }
 
-/** estimateSize guesses a terminal's columns and rows from the host it will fill, before xterm measures it. */
+/** estimateSize guesses a terminal's columns and rows from the host it will fill, before the terminal measures it. */
 function estimateSize(host: HTMLElement | null): { columns: number; rows: number } {
 	const rect = host?.getBoundingClientRect();
 	if (!rect || rect.width < 50 || rect.height < 50) return { columns: 80, rows: 24 };
@@ -484,26 +426,4 @@ function waitConnected(app: App, entry: { ended: boolean }): Promise<void> {
 		};
 		check();
 	});
-}
-
-function sleep(ms: number): Promise<void> {
-	return new Promise((resolve) => setTimeout(resolve, ms));
-}
-
-/** base64 writes bytes as encoding/json reads a []byte. */
-function base64(bytes: Uint8Array): string {
-	let binary = "";
-	for (let i = 0; i < bytes.length; i += 0x8000) binary += String.fromCharCode(...bytes.subarray(i, i + 0x8000));
-	return btoa(binary);
-}
-
-/** concat joins byte chunks into one. */
-function concat(chunks: Uint8Array[]): Uint8Array {
-	const joined = new Uint8Array(chunks.reduce((total, chunk) => total + chunk.length, 0));
-	let at = 0;
-	for (const chunk of chunks) {
-		joined.set(chunk, at);
-		at += chunk.length;
-	}
-	return joined;
 }

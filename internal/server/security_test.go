@@ -145,7 +145,7 @@ func TestThePagesHeaders(t *testing.T) {
 		response.Body.Close()
 		return response
 	}
-	for _, path := range []string{"/", "/app.js", "/vendor/xterm/xterm.js", "/fonts/GoFrameworkUI-Regular.woff2", "/fonts/fonts.css", "/icons.sprite.svg", "/logo.png", "/columns.json"} {
+	for _, path := range []string{"/", "/app.js", "/terminal.js", "/fonts/GoFrameworkUI-Regular.woff2", "/fonts/fonts.css", "/icons.sprite.svg", "/logo.png", "/columns.json"} {
 		response := get(path, nil)
 		if response.StatusCode != http.StatusOK {
 			t.Errorf("%s: %d", path, response.StatusCode)

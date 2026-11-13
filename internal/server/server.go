@@ -21,6 +21,12 @@
 // WebSocket with it. The page's WebSocket goes on to the daemon with the
 // token the daemon admits WebSocket clients by (Config.Token), never the
 // session cookie.
+//
+// The page's terminal tabs are goframework's web terminal (terminal-web):
+// GET /terminal.js is its component, and GET /terminal?id=<terminal> a
+// WebSocket a tab, whose screen runs here, fed by the daemon's
+// Terminals.Output through the server's own connection; the page's keys,
+// pastes and size go back to Terminals.Write and Resize (Terminal).
 package server
 
 import (
@@ -46,9 +52,10 @@ import (
 	"github.com/codemodify/commander/pkg/columns"
 	"github.com/codemodify/commander/pkg/icons"
 	client "goframework.io/app-plugin/client"
-	"goframework.io/graphics-fonts/webfonts"
 	_ "goframework.io/app-spec/protocol/transport/websocket" // Daemon is a ws:// address
+	"goframework.io/graphics-fonts/webfonts"
 	httpserver "goframework.io/networking-http-server"
+	termweb "goframework.io/terminal-web"
 )
 
 // Policy is the page's Content-Security-Policy: httpserver.PagePolicy with
@@ -112,6 +119,8 @@ type Server struct {
 	note    atomic.Pointer[DaemonNote]
 	// local: the daemon's address is on this machine's loopback
 	local bool
+	// terminals: the terminal tabs' WebSockets
+	terminals *termweb.Server
 }
 
 // loopback tells whether a host name or address is this machine's
@@ -163,7 +172,7 @@ func New(config Config) (_ *Server, err error) {
 	}
 	origins := httpserver.Origins(httpserver.OriginsOf(config.Listen, config.Hosts...)...)
 	mux := httpserver.NewMux(httpserver.Hosts(names...), httpserver.SecurityHeaders(Policy), httpserver.Recover(nil), thisRef.launch.Require)
-	mux.Handle("GET /", page) // index.html, app.js, vendor/
+	mux.Handle("GET /", page) // index.html, app.js, daemon.js
 	// the page's typefaces, GoFramework UI and Code (goframework's
 	// graphics-fonts/webfonts): each face's WOFF2 under /fonts/, and
 	// /fonts/fonts.css, their @font-face rules, which the page links
@@ -194,6 +203,10 @@ func New(config Config) (_ *Server, err error) {
 	// "GET /clients", not "/clients": beside "GET /" the latter panics (the
 	// two patterns overlap without one being more specific)
 	mux.Handle("GET /clients", origins(thisRef.proxy(target)))
+	// the terminal tabs: goframework's web terminal, a WebSocket a tab
+	mux.Handle("GET /terminal.js", termweb.ScriptHandler())
+	thisRef.terminals = termweb.Handler(thisRef.Terminal, termweb.MaxSessions(256))
+	mux.Handle("GET /terminal", origins(thisRef.terminals))
 	mux.Handle("POST /logout", origins(thisRef.launch.Logout()))
 	mux.HandleFunc("GET /files", thisRef.serveFile)
 	mux.HandleFunc("GET /daemon.json", func(w http.ResponseWriter, _ *http.Request) {

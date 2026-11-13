@@ -613,11 +613,10 @@
        area (no hardcoded chrome offset). position:relative anchors
        the absolute term-host to this wrapper. */
     .pane-body { position: relative; flex: 1 1 auto; min-height: 0; display: flex; flex-direction: column; }
-    /* Terminal host never uses display:none — xterm's renderer goes
-       stale when its element has no layout box, and htop/vim/less on
-       re-reveal would paint corrupt diffs onto the empty canvas.
-       visibility:hidden + position:absolute keeps the layout live and
-       the renderer happy while the tab is inactive. */
+    /* Terminal host never uses display:none: a terminal keeps its size
+       (its columns and rows, which the shell has) while its tab is in
+       the background. visibility:hidden + position:absolute keeps the
+       layout live while the tab is inactive. */
     .term-host { position: absolute; inset: 0; padding: 4px 6px; background: #000; z-index: 5; visibility: hidden; pointer-events: none; }
     .term-host.active { visibility: visible; pointer-events: auto; }
     /* Pane-blocking overlay shown during long-running ops (Search). Sits
@@ -721,27 +720,21 @@
        above its bytes in hex. */
     .qv-info-summary { font-size: calc(14px * var(--text-scale)); font-weight: 600; color: var(--fg); margin-bottom: 14px; line-height: 1.4; }
     .qv-info-details { margin: 0; font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: calc(12px * var(--text-scale)); line-height: 1.6; color: var(--fg-dim); white-space: pre; }
-    /* Per-session wrapper: one xterm instance lives inside each. All
-       wrappers stack at the same spot; only the one whose tab is
-       active carries the `active` class and shows. visibility:hidden
-       (not display:none) keeps each xterm's renderer happy while in
-       the background. */
+    /* Per-session wrapper: one terminal (goframework's terminal-web,
+       /terminal.js) lives inside each. All wrappers stack at the same
+       spot; only the one whose tab is active carries the `active` class
+       and shows. visibility:hidden (not display:none) keeps each
+       terminal's size while in the background. */
     .term-wrap { position: absolute; inset: 0; visibility: hidden; pointer-events: none; display: flex; flex-direction: column; }
     .term-wrap.active { visibility: visible; pointer-events: auto; }
-    .term-wrap .term-canvas { flex: 1 1 auto; min-height: 0; outline: none; }
-    .term-wrap .xterm-viewport::-webkit-scrollbar { width: 8px; }
-    .term-wrap .xterm-viewport::-webkit-scrollbar-thumb { background: var(--panel-active); border-radius: 3px; }
+    .term-wrap .term-canvas { position: relative; flex: 1 1 auto; min-height: 0; outline: none; }
+    .term-wrap .term-canvas > .gft-terminal { position: absolute !important; inset: 0; }
     /* Banner overlays the terminal when the WebSocket drops or the
        session ends. Kept flush at the bottom so the shell's last
        output stays readable above it. */
     .term-banner { flex: 0 0 auto; padding: 4px 8px; font: 600 11px/1.4 "GoFramework Code", monospace; color: var(--on-hot); background: var(--hot); text-align: center; letter-spacing: 0.5px; }
   </style>
-  <link rel="stylesheet" href="/vendor/xterm/xterm.css">
-  <script src="/vendor/xterm/xterm.js"></script>
-  <script src="/vendor/xterm/xterm-addon-fit.js"></script>
-  <script src="/vendor/xterm/xterm-addon-webgl.js"></script>
-  <script src="/vendor/xterm/xterm-addon-unicode11.js"></script>
-  <script src="/vendor/xterm/xterm-addon-web-links.js"></script>
+  <script src="/terminal.js"></script>
 </head>
 <body>
   <header data-where="header">

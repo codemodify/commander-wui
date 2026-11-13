@@ -110,6 +110,7 @@ func main() {
 
 	var listener net.Listener
 	var httpServer *http.Server
+	var web *server.Server
 	stopConnecting := func() {}
 	app.Run(app.App[Config]{
 		Name:    "commander-wui",
@@ -135,7 +136,7 @@ func main() {
 			if startsDaemon {
 				serving.Ensure = ensureDaemon(places, settings.Daemon)
 			}
-			web, err := server.New(serving)
+			web, err = server.New(serving)
 			if err != nil {
 				return err
 			}
@@ -169,7 +170,12 @@ func main() {
 		},
 		Stop: func(ctx context.Context, a *app.Context[Config]) error {
 			stopConnecting()
-			return httpServer.Shutdown(ctx)
+			// the terminal tabs' WebSockets are not http.Server's once upgraded
+			var closing error
+			if web != nil {
+				closing = web.CloseTerminals(ctx)
+			}
+			return errors.Join(closing, httpServer.Shutdown(ctx))
 		},
 	})
 }
