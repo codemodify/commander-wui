@@ -113,6 +113,8 @@ export function initPanes(app: App): void {
 			archives = null;
 			formats = null;
 			sources = null;
+			// the kinds written known before a menu asks (menus cannot wait)
+			actions.packable();
 		}
 		if (changed.whole || changed.activePane) {
 			pending = null;
