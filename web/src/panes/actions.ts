@@ -332,7 +332,7 @@ export class Actions {
 		}
 	}
 
-	/** clone copies each entry beside itself ("report (2).pdf"). */
+	/** clone copies each entry beside itself as its clone (the daemon names it: report-clone.txt, report-clone-01.txt when taken). */
 	async clone(id: PaneID, items = this.pane(id).targets()): Promise<void> {
 		const pane = this.pane(id);
 		if (pane.readOnly()) return;

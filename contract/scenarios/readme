@@ -79,6 +79,7 @@ dialog's, a menu's, a menu item's "menu.item" (a listed entry's
 | tabs-overflow | All tabs only while the tabs overflow; its list; Ctrl+Shift+Alt+W |
 | tab-drag | a tab dragged onto the other pane's strip (after its last tab, before its first), within its own strip; the source pane keeps its other tab |
 | paging-and-selection | PageDown / PageUp (ten rows), End / Home, in code/src's 41 rows; Insert on ".." (nothing selected, the cursor on), Shift+Down / Shift+PageDown / Shift+Up extending from where the cursor started, Shift from ".." (never selected), Ctrl+A (all but "..") |
+| clone | Ctrl+Shift+F C L: hello-clone.txt, then hello-clone-01.txt; a folder photos-clone |
 | letters-bookmarks, letters-go, letters-commands | Ctrl+B B/R; Ctrl+G H, C; Ctrl+Shift+F ., S N, N |
 | list-icons | the rows' icons by kind (folders, a link to one, "..", files, an archive's entries), a link's target after its mark |
 | stash | Ctrl+Shift+F M S stashes the cursor's entry; M V lists the stash: an entry picked shows its place (its folder, the cursor on it), clear the stash empties it |

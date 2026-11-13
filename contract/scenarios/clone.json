@@ -1,0 +1,21 @@
+{
+	"about": "Ctrl+Shift+F then C then L clones the cursor's entry beside it: \"-clone\" before the extension, numbered by Rename auto's rule when taken (the owner, 2026-11-13); a folder's whole name",
+	"steps": [
+		{ "cursor": "hello.txt" },
+		{ "press": "Ctrl+Shift+F" },
+		{ "press": "C" },
+		{ "press": "L" },
+		{ "expectFile": "hello-clone.txt" },
+		{ "expectRow": "hello-clone.txt" },
+		{ "cursor": "hello.txt" },
+		{ "press": "Ctrl+Shift+F" },
+		{ "press": "C" },
+		{ "press": "L" },
+		{ "expectFile": "hello-clone-01.txt", "note": "the clone's name taken: numbered" },
+		{ "cursor": "photos" },
+		{ "press": "Ctrl+Shift+F" },
+		{ "press": "C" },
+		{ "press": "L" },
+		{ "expectFile": "photos-clone/pixel.png" }
+	]
+}
