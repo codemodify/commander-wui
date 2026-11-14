@@ -49,6 +49,13 @@ func (thisRef *fakeTerminals) Resize(_ context.Context, size api.TerminalSize) e
 	return nil
 }
 
+// attached writes what a stream of Output begins with: the backlog's
+// length (api.OutputHeader), then the backlog.
+func attached(output io.Writer, backlog string) {
+	output.Write(api.OutputHeader(len(backlog)))
+	io.WriteString(output, backlog)
+}
+
 // terminalPage is a page's terminal tab in Go: its hello, then what comes.
 type terminalPage struct {
 	t        *testing.T
@@ -159,6 +166,7 @@ func TestATerminalTab(t *testing.T) {
 	if size := receive(t, fake.sizes, "the size"); size != [2]int{40, 8} {
 		t.Errorf("the size told %v, want the page's 40x8", size)
 	}
+	attached(output, "")
 	io.WriteString(output, "\x1b[1mhello\x1b[m from the shell\r\n$ ")
 	page.shows("from the shell")
 	page.send(`{"t":"key","c":108,"x":"l","m":0,"a":0}`)
@@ -184,7 +192,7 @@ func TestATerminalTab(t *testing.T) {
 	// The stream breaks (the page fell behind): attached again.
 	output.CloseWithError(errors.New("too slow"))
 	output = receive(t, fake.outputs, "the output attached again")
-	io.WriteString(output, "backlog again")
+	attached(output, "backlog again")
 	page.shows("backlog again")
 
 	// The terminal exits: the session ends, status 0, nothing said.
@@ -208,8 +216,10 @@ func TestATerminalTab(t *testing.T) {
 // stream begins with holds the requests vim, top or less made long ago
 // (device attributes, the cursor's position, the colours, a mode); drawn
 // again on a reload or after a dropped stream, they were answered again,
-// and the shell got `2RR1;10;0c10;rgb:...` typed at its prompt. Requests
-// written after the backlog are answered.
+// and the shell got `2RR1;10;0c10;rgb:...` typed at its prompt. The stream
+// tells the backlog's length, so exactly the backlog is replayed: a request
+// written right after it, even in the same read, is answered (the old
+// guess, 100 ms of quiet, left it unanswered).
 func TestAnAttachedTerminalAnswersOnlyNewRequests(t *testing.T) {
 	fake := newFakeTerminals()
 	server := &Server{config: Config{Log: t.Logf}}
@@ -222,33 +232,64 @@ func TestAnAttachedTerminalAnswersOnlyNewRequests(t *testing.T) {
 		web.Close()
 	})
 	const backlog = "$ vim\r\n\x1b[c\x1b[6n\x1b]10;?\x07\x1b]11;?\x1b\\\x1b[?2004$p~\r\n$ "
-	answered := func(what string) string {
+	answered := func(what string) {
 		t.Helper()
 		answer := receive(t, fake.writes, what)
 		if !strings.HasSuffix(answer, "R") || strings.Contains(answer, "c") || strings.Contains(answer, "rgb") {
 			t.Errorf("%s: the shell got %q, want only the new request's answer", what, answer)
 		}
-		return answer
+	}
+	nothingMore := func() {
+		t.Helper()
+		select {
+		case more := <-fake.writes:
+			t.Errorf("the shell got %q besides", more)
+		case <-time.After(300 * time.Millisecond):
+		}
 	}
 
 	page := openTerminal(t, web.URL) // a page loaded (again): the stream starts with the backlog
 	output := receive(t, fake.outputs, "the output attached")
-	io.WriteString(output, backlog)
+	// the header, the backlog and a request asked now, in one write
+	output.Write(append(append(api.OutputHeader(len(backlog)), backlog...), "\x1b[6n"...))
 	page.shows("$ vim")
-	time.Sleep(3 * replayQuiet)
-	io.WriteString(output, "\x1b[6n") // asked now
 	answered("after the page loaded")
+	nothingMore()
 
 	output.CloseWithError(errors.New("too slow")) // attached again, the backlog again
 	output = receive(t, fake.outputs, "the output attached again")
-	io.WriteString(output, backlog)
-	time.Sleep(3 * replayQuiet)
+	attached(output, backlog)
+	nothingMore()
 	io.WriteString(output, "\x1b[6n")
 	answered("after attaching again")
+	nothingMore()
+}
+
+// TestAnOlderDaemonIsSaid: a commanderd whose Output does not tell its
+// backlog's length (older than R194's header) ends the tab's session,
+// saying so, and is not attached again and again.
+func TestAnOlderDaemonIsSaid(t *testing.T) {
+	fake := newFakeTerminals()
+	server := &Server{config: Config{Log: t.Logf}}
+	handler := termweb.Handler(func(ctx context.Context, session *termweb.Session) error {
+		return server.relay(ctx, session, session.Request().URL.Query().Get("id"), fake, make(chan struct{}))
+	})
+	web := httptest.NewServer(handler)
+	t.Cleanup(func() {
+		handler.Close()
+		web.Close()
+	})
+	page := openTerminal(t, web.URL)
+	output := receive(t, fake.outputs, "the output attached")
+	io.WriteString(output, "$ ls\r\nfile\r\n$ ")
+	page.waitFor("the end", func() bool { return page.end != nil })
+	if page.end.Status != 1 || !strings.Contains(page.end.Text, "older") {
+		t.Errorf("an older daemon told %+v", page.end)
+	}
 	select {
-	case more := <-fake.writes:
-		t.Errorf("the shell got %q besides", more)
-	case <-time.After(2 * replayQuiet):
+	case <-fake.outputs:
+		t.Error("attached again to a daemon that cannot tell its backlog")
+	default:
 	}
 }
 

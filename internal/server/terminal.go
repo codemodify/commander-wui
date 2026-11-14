@@ -93,6 +93,8 @@ func (thisRef *Server) relay(ctx context.Context, session *termweb.Session, id s
 			return nil // the terminal exited
 		case work.Err() != nil:
 			return errLost
+		case errors.Is(err, api.ErrOutputHeader):
+			return err // a commanderd older than this server: attaching again cannot help
 		}
 		thisRef.config.Log("terminal %s's output: %v; attached again", id, err)
 		select {
@@ -103,87 +105,30 @@ func (thisRef *Server) relay(ctx context.Context, session *termweb.Session, id s
 	}
 }
 
-// The backlog a stream begins with is replayed (drawn, its requests not
-// answered again: R194) until the stream is quiet for replayQuiet, or
-// replayMost bytes or replayLongest went by. Terminals.Output does not
-// say where its backlog ends; when it does, this guess goes.
-const (
-	replayQuiet   = 100 * time.Millisecond
-	replayLongest = 2 * time.Second
-	replayMost    = 256 << 10 // the daemon's backlog
-)
-
-// copyOutput carries out a terminal's stream on the session, as io.Copy
-// would, but its backlog with session.Replay: the requests vim, top or
-// less made long ago (device attributes, the cursor's position, colours)
-// are drawn and not answered, or the answers would reach the shell as
-// typed text. nil at io.EOF.
+// copyOutput carries out a terminal's stream on the session: the backlog
+// it begins with (its length told first, api.ReadOutputHeader) with
+// session.Replay, so the requests vim, top or less made long ago (device
+// attributes, the cursor's position, colours) are drawn and not answered,
+// or the answers would reach the shell as typed text (R194); what follows
+// with session.Write, its requests answered. nil at io.EOF.
 func copyOutput(session *termweb.Session, stream io.Reader) error {
-	type chunk struct {
-		data []byte
-		err  error
+	backlog, err := api.ReadOutputHeader(stream)
+	if err == nil {
+		_, err = io.CopyN(writer(session.Replay), stream, backlog)
 	}
-	chunks, taken, stop := make(chan chunk), make(chan struct{}), make(chan struct{})
-	defer close(stop)
-	go func() {
-		buffer := make([]byte, 32<<10)
-		for {
-			count, err := stream.Read(buffer)
-			select {
-			case chunks <- chunk{buffer[:count], err}:
-			case <-stop:
-				return
-			}
-			if err != nil {
-				return
-			}
-			select {
-			case <-taken:
-			case <-stop:
-				return
-			}
-		}
-	}()
-	replaying, replayed, until := true, 0, time.Now().Add(replayLongest)
-	quiet := time.NewTimer(replayQuiet)
-	defer quiet.Stop()
-	for {
-		var next chunk
-		if replaying {
-			select {
-			case next = <-chunks:
-			case <-quiet.C:
-				replaying = false
-				continue
-			}
-		} else {
-			next = <-chunks
-		}
-		if len(next.data) > 0 {
-			write := session.Write
-			if replaying {
-				write, replayed = session.Replay, replayed+len(next.data)
-			}
-			if _, err := write(next.data); err != nil {
-				return err
-			}
-		}
-		switch {
-		case next.err == io.EOF:
-			return nil
-		case next.err != nil:
-			return next.err
-		}
-		taken <- struct{}{}
-		if replaying {
-			if replayed >= replayMost || time.Now().After(until) {
-				replaying = false
-			} else {
-				quiet.Reset(replayQuiet)
-			}
-		}
+	if err == nil {
+		_, err = io.Copy(writer(session.Write), stream)
 	}
+	if err == io.EOF {
+		return nil
+	}
+	return err
 }
+
+// writer is a Write method as an io.Writer.
+type writer func([]byte) (int, error)
+
+func (thisRef writer) Write(data []byte) (int, error) { return thisRef(data) }
 
 // terminalEnd is how a terminal's session ends when Output fails.
 func terminalEnd(ctx context.Context, gone <-chan struct{}, err error) error {
