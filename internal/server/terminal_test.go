@@ -204,6 +204,54 @@ func TestATerminalTab(t *testing.T) {
 	}
 }
 
+// TestAnAttachedTerminalAnswersOnlyNewRequests is R194: the backlog a
+// stream begins with holds the requests vim, top or less made long ago
+// (device attributes, the cursor's position, the colours, a mode); drawn
+// again on a reload or after a dropped stream, they were answered again,
+// and the shell got `2RR1;10;0c10;rgb:...` typed at its prompt. Requests
+// written after the backlog are answered.
+func TestAnAttachedTerminalAnswersOnlyNewRequests(t *testing.T) {
+	fake := newFakeTerminals()
+	server := &Server{config: Config{Log: t.Logf}}
+	handler := termweb.Handler(func(ctx context.Context, session *termweb.Session) error {
+		return server.relay(ctx, session, session.Request().URL.Query().Get("id"), fake, make(chan struct{}))
+	})
+	web := httptest.NewServer(handler)
+	t.Cleanup(func() {
+		handler.Close()
+		web.Close()
+	})
+	const backlog = "$ vim\r\n\x1b[c\x1b[6n\x1b]10;?\x07\x1b]11;?\x1b\\\x1b[?2004$p~\r\n$ "
+	answered := func(what string) string {
+		t.Helper()
+		answer := receive(t, fake.writes, what)
+		if !strings.HasSuffix(answer, "R") || strings.Contains(answer, "c") || strings.Contains(answer, "rgb") {
+			t.Errorf("%s: the shell got %q, want only the new request's answer", what, answer)
+		}
+		return answer
+	}
+
+	page := openTerminal(t, web.URL) // a page loaded (again): the stream starts with the backlog
+	output := receive(t, fake.outputs, "the output attached")
+	io.WriteString(output, backlog)
+	page.shows("$ vim")
+	time.Sleep(3 * replayQuiet)
+	io.WriteString(output, "\x1b[6n") // asked now
+	answered("after the page loaded")
+
+	output.CloseWithError(errors.New("too slow")) // attached again, the backlog again
+	output = receive(t, fake.outputs, "the output attached again")
+	io.WriteString(output, backlog)
+	time.Sleep(3 * replayQuiet)
+	io.WriteString(output, "\x1b[6n")
+	answered("after attaching again")
+	select {
+	case more := <-fake.writes:
+		t.Errorf("the shell got %q besides", more)
+	case <-time.After(2 * replayQuiet):
+	}
+}
+
 // TestTheTerminalNeedsAName: /terminal without an id ends at once, told why.
 func TestTheTerminalNeedsAName(t *testing.T) {
 	server := &Server{config: Config{Log: t.Logf}}

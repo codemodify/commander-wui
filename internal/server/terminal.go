@@ -21,7 +21,8 @@ var errLost = errors.New("the connection to commanderd was lost")
 
 // Terminal runs a terminal tab's session (GET /terminal?id=<terminal>): the
 // terminal's output, from Terminals.Output (what it wrote lately first, so
-// the screen is drawn again), carried out on the session's screen; the
+// the screen is drawn again, its requests not answered again: copyOutput),
+// carried out on the session's screen; the
 // page's input sent to Terminals.Write in order, one call at a time; its
 // size to Terminals.Resize. A stream that ends with an error (the page's
 // screen fell behind, ErrTooSlow) is attached again, the screen blank
@@ -82,7 +83,7 @@ func (thisRef *Server) relay(ctx context.Context, session *termweb.Session, id s
 		}
 		columns, rows := session.Size()
 		terminals.Resize(work, api.TerminalSize{Terminal: id, Columns: columns, Rows: rows})
-		_, err = io.Copy(session, stream)
+		err = copyOutput(session, stream)
 		stop()
 		stream.Close()
 		switch {
@@ -98,6 +99,88 @@ func (thisRef *Server) relay(ctx context.Context, session *termweb.Session, id s
 		case <-work.Done():
 			return terminalEnd(ctx, gone, work.Err())
 		case <-time.After(200 * time.Millisecond):
+		}
+	}
+}
+
+// The backlog a stream begins with is replayed (drawn, its requests not
+// answered again: R194) until the stream is quiet for replayQuiet, or
+// replayMost bytes or replayLongest went by. Terminals.Output does not
+// say where its backlog ends; when it does, this guess goes.
+const (
+	replayQuiet   = 100 * time.Millisecond
+	replayLongest = 2 * time.Second
+	replayMost    = 256 << 10 // the daemon's backlog
+)
+
+// copyOutput carries out a terminal's stream on the session, as io.Copy
+// would, but its backlog with session.Replay: the requests vim, top or
+// less made long ago (device attributes, the cursor's position, colours)
+// are drawn and not answered, or the answers would reach the shell as
+// typed text. nil at io.EOF.
+func copyOutput(session *termweb.Session, stream io.Reader) error {
+	type chunk struct {
+		data []byte
+		err  error
+	}
+	chunks, taken, stop := make(chan chunk), make(chan struct{}), make(chan struct{})
+	defer close(stop)
+	go func() {
+		buffer := make([]byte, 32<<10)
+		for {
+			count, err := stream.Read(buffer)
+			select {
+			case chunks <- chunk{buffer[:count], err}:
+			case <-stop:
+				return
+			}
+			if err != nil {
+				return
+			}
+			select {
+			case <-taken:
+			case <-stop:
+				return
+			}
+		}
+	}()
+	replaying, replayed, until := true, 0, time.Now().Add(replayLongest)
+	quiet := time.NewTimer(replayQuiet)
+	defer quiet.Stop()
+	for {
+		var next chunk
+		if replaying {
+			select {
+			case next = <-chunks:
+			case <-quiet.C:
+				replaying = false
+				continue
+			}
+		} else {
+			next = <-chunks
+		}
+		if len(next.data) > 0 {
+			write := session.Write
+			if replaying {
+				write, replayed = session.Replay, replayed+len(next.data)
+			}
+			if _, err := write(next.data); err != nil {
+				return err
+			}
+		}
+		switch {
+		case next.err == io.EOF:
+			return nil
+		case next.err != nil:
+			return next.err
+		}
+		taken <- struct{}{}
+		if replaying {
+			if replayed >= replayMost || time.Now().After(until) {
+				replaying = false
+			} else {
+				quiet.Reset(replayQuiet)
+			}
 		}
 	}
 }
