@@ -2,7 +2,10 @@
 // UI drew them: items with an icon, a label, an optional subtitle, a
 // submenu, buttons at their right edge. An item may carry a letter, shown
 // before it: the letter picks it from the keyboard (menuLetter, for every
-// menu shown in #ctx-menu, the features' too).
+// menu shown in #ctx-menu, the features' too). Every menu has a cursor, as
+// the desktop's and the terminal's menus: on its first item as it opens,
+// moved by the arrows, Home and End (menuKey), Enter picks its item; the
+// pointer moves it too, so that one row is lit.
 
 export interface RightAction {
 	/** id is the button's in uitable.ts, on it as data-ui. */
@@ -173,6 +176,7 @@ function openSubmenu(anchor: HTMLElement, children: MenuItem[]): void {
 	const anyIcon = hasIcon(children);
 	const anyKey = hasKey(children);
 	submenu.replaceChildren(...children.map((child) => buildItem(child, anyIcon, anyKey, () => {})));
+	cursorAtFirst(submenu);
 	// measured away from the screen first: it opens to the right of its
 	// item, or flips to the left of the menu when it would not fit
 	submenu.style.display = "block";
@@ -203,6 +207,7 @@ export function showMenu(x: number, y: number, items: MenuItem[]): void {
 			return row;
 		}),
 	);
+	cursorAtFirst(menu);
 	place(menu, x, y);
 }
 
@@ -235,6 +240,105 @@ export function menuLetter(letter: string): void {
 	const wanted = letter.toUpperCase();
 	const row = Array.from(scope.querySelectorAll<HTMLElement>(":scope > .item[data-key]")).find((found) => found.dataset.key === wanted);
 	if (row && !row.classList.contains("disabled")) row.click();
+}
+
+/** CursorKey is a key that moves a menu's cursor. */
+export type CursorKey = "ArrowUp" | "ArrowDown" | "Home" | "End";
+
+/**
+ * stepCursor is the row a menu's cursor goes to on a key, as the desktop's
+ * and the terminal's menus move theirs: Up and Down to the row before or
+ * after that can take it, around the ends; Home and End to the first and
+ * the last. selectable says which rows can take it (no separator, dimmed,
+ * inert or header row can); at is where the cursor is, -1 for nowhere (Down
+ * then lands on the first, Up on the last). It is -1 when no row can.
+ */
+export function stepCursor(selectable: readonly boolean[], at: number, key: CursorKey): number {
+	const first = selectable.indexOf(true);
+	if (first < 0) return -1;
+	const last = selectable.lastIndexOf(true);
+	if (key === "Home") return first;
+	if (key === "End") return last;
+	const n = selectable.length;
+	if (at < 0 || at >= n) return key === "ArrowDown" ? first : last;
+	const step = key === "ArrowDown" ? 1 : -1;
+	for (let i = at, k = 0; k < n; k++) {
+		i = (i + step + n) % n;
+		if (selectable[i]) return i;
+	}
+	return at;
+}
+
+/** canTake tells whether a menu's row can take the cursor: an item, not dimmed, inert or a section's header. */
+function canTake(row: Element): boolean {
+	const list = row.classList;
+	return list.contains("item") && !list.contains("disabled") && !list.contains("inert") && !list.contains("header");
+}
+
+function rowsOf(scope: HTMLElement): HTMLElement[] {
+	return Array.from(scope.children) as HTMLElement[];
+}
+
+function setCursor(scope: HTMLElement, index: number): void {
+	const rows = rowsOf(scope);
+	rows.forEach((row, i) => row.classList.toggle("cursor", i === index));
+	rows[index]?.scrollIntoView?.({ block: "nearest" });
+}
+
+/** followed are the menus whose cursor follows the pointer already. */
+const followed = new WeakSet<HTMLElement>();
+
+/**
+ * cursorAtFirst puts the cursor of a menu just shown (#ctx-menu, or
+ * #ctx-submenu) on its first row that can take it, and has it follow the
+ * pointer. Both of the page's menu builders call it (features/menu.ts too).
+ */
+export function cursorAtFirst(scope: HTMLElement): void {
+	setCursor(scope, stepCursor(rowsOf(scope).map(canTake), -1, "Home"));
+	if (followed.has(scope)) return;
+	followed.add(scope);
+	scope.addEventListener("mouseover", (event) => {
+		const row = (event.target as Element | null)?.closest?.(".item");
+		if (row && row.parentElement === scope && canTake(row)) setCursor(scope, rowsOf(scope).indexOf(row as HTMLElement));
+	});
+}
+
+/** menuChord tells whether a chord is one of menuKey's. */
+export function menuChord(chord: string): boolean {
+	return chord === "ArrowUp" || chord === "ArrowDown" || chord === "Home" || chord === "End" || chord === "Enter" || chord === "ArrowRight" || chord === "ArrowLeft";
+}
+
+/**
+ * menuKey moves through the menu showing (its submenu, when that shows)
+ * from the keyboard: Up, Down, Home and End move the cursor (stepCursor),
+ * Enter picks the cursor's item (it runs, or opens its submenu), Right
+ * opens the cursor's submenu, Left closes the submenu. Escape stays the
+ * page's (it closes the menu, as the desktop's closes its whole chain). It
+ * tells whether it took the key.
+ */
+export function menuKey(chord: string): boolean {
+	const scope = letterScope();
+	if (!scope || !menuChord(chord)) return false;
+	const rows = rowsOf(scope);
+	const at = rows.findIndex((row) => row.classList.contains("cursor") && canTake(row));
+	switch (chord) {
+		case "ArrowUp":
+		case "ArrowDown":
+		case "Home":
+		case "End":
+			setCursor(scope, stepCursor(rows.map(canTake), at, chord));
+			break;
+		case "Enter":
+			if (at >= 0) rows[at]!.click();
+			break;
+		case "ArrowRight":
+			if (at >= 0 && rows[at]!.classList.contains("has-children")) rows[at]!.click();
+			break;
+		case "ArrowLeft":
+			if (scope === submenuElement()) scope.style.display = "none";
+			break;
+	}
+	return true;
 }
 
 /** wireMenu closes the menu on a click elsewhere, on blur, and keeps the browser's own menu off the page (inputs keep it). */

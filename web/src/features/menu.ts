@@ -1,9 +1,11 @@
 // The page's context menu (#ctx-menu, #ctx-submenu): items with an icon,
 // a label, a subtitle, a submenu, and buttons flush right, as the old UI's;
 // an item may carry a letter, shown before it, that picks it from the
-// keyboard (the panes' menuLetter, for every menu in #ctx-menu).
+// keyboard (the panes' menuLetter, for every menu in #ctx-menu); the
+// panes' menuKey moves its cursor.
 
 import { glyph, svgIcon } from "./dom.ts";
+import { cursorAtFirst } from "../panes/menu.ts";
 
 export interface RightAction {
 	/** id is the button's in uitable.ts, on it as data-ui. */
@@ -151,6 +153,7 @@ function openSubmenu(anchor: HTMLElement, children: MenuItem[]): void {
 	const anyIcon = hasIcon(children);
 	const anyKey = children.some((child) => child.key);
 	sub.replaceChildren(...children.map((child) => build(child, anyIcon, anyKey, hideMenu)));
+	cursorAtFirst(sub);
 	sub.style.display = "block";
 	sub.style.left = "-9999px";
 	sub.style.top = "-9999px";
@@ -176,6 +179,7 @@ export function showMenu(x: number, y: number, items: MenuItem[]): void {
 	const anyKey = items.some((item) => item.key);
 	main.replaceChildren(...items.map((item) => build(item, anyIcon, anyKey, hideMenu)));
 	shown = main.firstElementChild;
+	cursorAtFirst(main);
 	for (const child of Array.from(main.children)) {
 		if (!child.classList.contains("has-children")) child.addEventListener("mouseenter", hideSubmenu);
 	}

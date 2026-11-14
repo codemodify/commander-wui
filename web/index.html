@@ -302,9 +302,11 @@
     #ctx-menu .item .glyph-placeholder { width: 14px; height: 14px; flex: 0 0 auto; }
     /* an item's letter (it picks the item from the keyboard), before its icon */
     #ctx-menu .item .ctx-key, #ctx-submenu .item .ctx-key { flex: 0 0 auto; width: 1.2em; margin-right: 2px; text-align: center; font-family: "GoFramework Code", ui-monospace, monospace; font-weight: bold; color: var(--accent); }
-    #ctx-menu .item:hover .ctx-key, #ctx-submenu .item:hover .ctx-key { color: var(--on-accent); }
+    #ctx-menu .item:hover .ctx-key, #ctx-submenu .item:hover .ctx-key,
+    #ctx-menu .item.cursor .ctx-key, #ctx-submenu .item.cursor .ctx-key { color: var(--on-accent); }
     #ctx-menu .item .glyph-emoji { display: inline-flex; align-items: center; justify-content: center; width: 14px; height: 14px; font-size: calc(12px * var(--text-scale)); line-height: 1; flex: 0 0 auto; }
-    #ctx-menu .item:hover { background: var(--accent); color: var(--on-accent); }
+    /* .cursor is the keyboard's row (arrows, Home/End, Enter), lit as a hovered one */
+    #ctx-menu .item:hover, #ctx-menu .item.cursor { background: var(--accent); color: var(--on-accent); }
     #ctx-menu .item.disabled { opacity: 0.4; cursor: default; }
     #ctx-menu .item.disabled:hover { background: transparent; color: var(--fg); }
     /* .inert rows: label is informational, not clickable (action lives
@@ -360,7 +362,9 @@
     #ctx-menu .item .ctx-subtitle,
     #ctx-submenu .item .ctx-subtitle { margin-left: auto; padding-left: 18px; color: var(--fg-dim); font-size: calc(11px * var(--text-scale)); font-style: italic; }
     #ctx-menu .item:hover .ctx-subtitle,
-    #ctx-submenu .item:hover .ctx-subtitle { color: var(--on-accent); opacity: 0.85; }
+    #ctx-submenu .item:hover .ctx-subtitle,
+    #ctx-menu .item.cursor .ctx-subtitle,
+    #ctx-submenu .item.cursor .ctx-subtitle { color: var(--on-accent); opacity: 0.85; }
     #ctx-menu .item.has-children .submenu-caret { margin-left: auto; display: inline-flex; width: 12px; height: 12px; opacity: 0.8; }
     #ctx-menu .item.has-children .submenu-caret svg { width: 12px; height: 12px; }
     #ctx-menu .item.has-children { padding-right: 8px; }
@@ -374,7 +378,7 @@
     #ctx-menu .ctx-right-action:hover { background: var(--hot); color: var(--on-hot); opacity: 1; }
     #ctx-submenu { position: fixed; z-index: 101; background: var(--panel); border: 1px solid var(--border); border-radius: 4px; box-shadow: 0 4px 12px var(--shadow); padding: 4px 0; min-width: 160px; display: none; color: var(--fg); }
     #ctx-submenu .item { display: flex; align-items: center; gap: 8px; padding: 4px 12px; font-size: calc(12px * var(--text-scale)); color: var(--fg); user-select: none; white-space: nowrap; }
-    #ctx-submenu .item:hover { background: var(--accent); color: var(--on-accent); }
+    #ctx-submenu .item:hover, #ctx-submenu .item.cursor { background: var(--accent); color: var(--on-accent); }
     #ctx-submenu .item.disabled { opacity: 0.4; }
     /* Submenu-scoped clones of the main-menu affordances: .inert rows
        stay un-highlighted, and .ctx-right-action buttons flush right

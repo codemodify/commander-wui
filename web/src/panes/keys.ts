@@ -1,11 +1,12 @@
 // The page's one keydown dispatcher: a key event is a chord (keytable.ts's
 // chordOf), the chord an action (keytable.ts's bindings, the help's list),
 // the action a handler here; a printable key is type-to-search's, or the
-// letter of the letter menu showing. It listens in the capture phase and,
+// letter of the letter menu showing; while a menu shows, the arrows, Home,
+// End and Enter are its cursor's (menu.ts's menuKey). It listens in the capture phase and,
 // while the page captures the keys (the header's toggle), takes every key
 // it sees from the browser. Keys pass through while a dialog is open, while
 // a text field has the focus, and while a terminal has it in a pane showing
-// a terminal (but Ctrl+Shift+F, and the letters of the menu it opens); with
+// a terminal (but Ctrl+Shift+F, and the keys of the menu it opens); with
 // the capture off, the browser keeps its shortcuts (Ctrl, Alt, Meta
 // combinations and F-keys) and the panes keep the plain keys.
 
@@ -15,7 +16,7 @@ import * as places from "../places.ts";
 import type { Actions } from "./actions.ts";
 import type { Chrome } from "./chrome.ts";
 import { bindings, chordOf, filesOnly, inTerminal, letterMenus, printable, type Action, type LetterItem, type MenuAction } from "./keytable.ts";
-import { hideMenu, menuHasLetters, menuLetter, menuOpen, separator, showMenu, type MenuItem } from "./menu.ts";
+import { hideMenu, menuChord, menuHasLetters, menuKey, menuLetter, menuOpen, separator, showMenu, type MenuItem } from "./menu.ts";
 import { apply, type Shared } from "./shared.ts";
 import { letterItemID, menuItems, rightAction } from "../uitable.ts";
 import { webRenderer } from "../features/themes.ts";
@@ -40,20 +41,23 @@ export function wireKeys(shared: Shared, actions: Actions, chrome: (pane: PaneID
 		const chord = chordOf(event);
 		// a letter menu showing takes the printable keys, from a terminal too
 		const letter = printable(event) && menuHasLetters();
+		// a menu showing takes its cursor's keys, from a terminal too
+		const inMenu = menuOpen() && menuChord(chord);
 		if (inTerminalHost(target)) {
 			// the terminal's own keys, unless the active pane shows files: then the keys are the panes'
-			if (showsTerminal(active) && !letter && !inTerminal.has(chord) && !(chord === "Escape" && menuOpen())) return;
+			if (showsTerminal(active) && !letter && !inMenu && !inTerminal.has(chord) && !(chord === "Escape" && menuOpen())) return;
 			if (!showsTerminal(active)) target!.blur();
 		} else if (target && (target.tagName === "INPUT" || target.tagName === "TEXTAREA" || target.tagName === "SELECT" || target.isContentEditable)) {
 			return;
 		}
 		const browsers = event.ctrlKey || event.altKey || event.metaKey || /^F\d{1,2}$/.test(event.key);
 		if (!app.keysCaptured() && browsers) return;
-		if (app.keysCaptured() || letter || inTerminalHost(target)) {
+		if (app.keysCaptured() || letter || inMenu || inTerminalHost(target)) {
 			event.preventDefault();
 			event.stopPropagation();
 		}
 		if (letter) return menuLetter(event.key);
+		if (inMenu) return void menuKey(chord);
 		if (printable(event) || (chord === "Space" && showsTerminal(active))) {
 			// type-to-search; a pane showing a terminal gives it the keyboard
 			if (showsTerminal(active)) app.hooks.focusTerminal?.(active);
