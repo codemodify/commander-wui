@@ -51,6 +51,7 @@ test("session: the probe refused ends the page once; the server away or answerin
 	let away = false;
 	const stand = page(() => (away ? Promise.reject(new TypeError("failed to fetch")) : Promise.resolve(answer)));
 	const session = await load();
+	session.setSignIn(true);
 	let stops = 0;
 	const it = session.initSession(() => stops++);
 
@@ -79,6 +80,7 @@ test("session: the probe refused ends the page once; the server away or answerin
 test("session: Sign out posts /logout and shows the notice at once, whatever the answer", async () => {
 	const stand = page(() => new Promise(() => {})); // the answer never comes
 	const session = await load();
+	session.setSignIn(true);
 	let stops = 0;
 	session.initSession(() => stops++);
 	for (const listener of stand.elements["sign-out"].listeners) listener();
@@ -90,6 +92,7 @@ test("session: Sign out posts /logout and shows the notice at once, whatever the
 test("session: daemon.js's refusal ends the page, told or found flagged", async () => {
 	const stand = page(() => Promise.resolve({ status: 200, type: "basic" }));
 	let session = await load();
+	session.setSignIn(true);
 	let stops = 0;
 	session.initSession(() => stops++);
 	for (const listener of stand.windowListeners[session.EndedEvent]) listener();
@@ -98,7 +101,44 @@ test("session: daemon.js's refusal ends the page, told or found flagged", async 
 	const flagged = page(() => Promise.resolve({ status: 200, type: "basic" }));
 	((globalThis as Record<string, unknown>).document as { documentElement: { dataset: Record<string, string> } }).documentElement.dataset.sessionRefused = "true";
 	session = await load();
+	session.setSignIn(true);
 	session.initSession(() => stops++);
 	assert.equal(stops, 2);
 	assert.equal(flagged.elements["session-ended"].hidden, false);
+});
+
+test("session, sign-in off (the default): nothing ends the page, no probe, Sign out hidden", async () => {
+	const stand = page(() => Promise.resolve({ status: 401, type: "basic" }));
+	// daemon.js's flag set: with sign-in off it ends nothing
+	((globalThis as Record<string, unknown>).document as { documentElement: { dataset: Record<string, string> } }).documentElement.dataset.sessionRefused = "true";
+	const session = await load();
+	assert.equal(session.signInOn(), false);
+	let stops = 0;
+	const it = session.initSession(() => stops++);
+	await it.check();
+	for (const listener of stand.windowListeners[session.EndedEvent]) listener();
+	it.end();
+	assert.equal(stops, 0);
+	assert.equal(session.sessionEnded(), false);
+	assert.equal(stand.elements["session-ended"].hidden, true);
+	assert.equal(stand.fetched.length, 0, "no probe with sign-in off");
+});
+
+test("askSignIn: off hides Sign out, on shows it, a 401 ends the page", async () => {
+	for (const [answer, on, ended] of [
+		[{ status: 200, type: "basic", json: async () => ({ on: false }) }, false, false],
+		[{ status: 200, type: "basic", json: async () => ({ on: true }) }, true, false],
+		[{ status: 401, type: "basic" }, true, true],
+	] as const) {
+		const stand = page(() => Promise.resolve({ ok: answer.status === 200, ...answer }));
+		const session = await load();
+		let stops = 0;
+		const it = session.initSession(() => stops++);
+		await session.askSignIn(it);
+		assert.equal(stand.fetched[0].url, "/sign-in");
+		assert.equal(session.signInOn(), on);
+		assert.equal(stand.elements["sign-out"].hidden, !on);
+		assert.equal(session.sessionEnded(), ended);
+		assert.equal(stops, ended ? 1 : 0);
+	}
 });

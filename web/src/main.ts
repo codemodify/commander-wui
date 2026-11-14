@@ -12,7 +12,7 @@ import { initFeatures } from "./features/features.ts";
 import { webRenderer, webTheme } from "./features/themes.ts";
 import { textSizeKey, textSizeOf } from "./features/textsize.ts";
 import { forgetCharWidth } from "./panes/shared.ts";
-import { initSession, sessionEnded } from "./features/session.ts";
+import { askSignIn, initSession, sessionEnded } from "./features/session.ts";
 
 /** Version is the web renderer's. */
 const Version = "0.0.1";
@@ -37,6 +37,7 @@ async function main(): Promise<void> {
 		dialling.abort();
 		void connection?.close();
 	});
+	void askSignIn(session);
 
 	let workspace: Workspace | null = null;
 	connection = await connect({

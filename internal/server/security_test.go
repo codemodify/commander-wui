@@ -69,6 +69,7 @@ func TestCrossOriginWebSocketsAreRefused(t *testing.T) {
 	}))
 	defer daemon.Close()
 	web, err := New(Config{
+		SignIn: true,
 		Daemon: "ws://" + daemon.Listener.Addr().String() + "/clients",
 		Page:   fstest.MapFS{"index.html": {Data: []byte("<!doctype html>")}},
 		Log:    func(string, ...any) {},
@@ -117,7 +118,7 @@ func TestCrossOriginWebSocketsAreRefused(t *testing.T) {
 func TestThePagesHeaders(t *testing.T) {
 	page := httptest.NewUnstartedServer(nil)
 	address := page.Listener.Addr().String()
-	web, err := New(Config{Daemon: "ws://127.0.0.1:1/clients", Page: frontend.Files, Log: func(string, ...any) {}, Listen: address})
+	web, err := New(Config{SignIn: true, Daemon: "ws://127.0.0.1:1/clients", Page: frontend.Files, Log: func(string, ...any) {}, Listen: address})
 	if err != nil {
 		t.Fatal(err)
 	}

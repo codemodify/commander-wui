@@ -23,6 +23,7 @@ func TestTheDaemonIsEnsured(t *testing.T) {
 	steps := make(chan func(starting func()) error)
 	var calls sync.WaitGroup
 	web, err := New(Config{
+		SignIn: true,
 		Daemon: "ws://127.0.0.1:1/clients", // nothing answers: the server only dials it after
 		Page:   fstest.MapFS{"index.html": {Data: []byte("<!doctype html>")}},
 		Log:    func(string, ...any) {},

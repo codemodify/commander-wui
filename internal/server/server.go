@@ -14,11 +14,15 @@
 // page is served by httpserver.Page (ETags, 304s), and every answer carries
 // httpserver.SecurityHeaders: the page loads, runs and connects to its own
 // origin only (Policy), no other site may frame it or take its answers in
-// (R38, the owner lifted the pin, 2026-11-12). Every request needs a
-// session (httpserver.Launch): the person opens a link carrying a launch
-// token (Link), good once, which the browser exchanges for a session cookie
-// (HttpOnly, SameSite=Strict); POST /logout ends it, and the page's
-// WebSocket with it. The page's WebSocket goes on to the daemon with the
+// (R38, the owner lifted the pin, 2026-11-12). Sign-in (httpserver.Launch)
+// is off by default (the owner, 2026-11-14; goframework R216): every
+// request goes on, and any user account on the machine reaches the page;
+// Hosts and Origins stay on either way. With Config.SignIn every request
+// needs a session: the person opens a link carrying a launch token (Link),
+// good once, which the browser exchanges for a session cookie (HttpOnly,
+// SameSite=Strict); POST /logout ends it, and the page's WebSocket with
+// it. GET /sign-in tells the page which ({"on": bool}), so that it offers
+// Sign out only with a session. The page's WebSocket goes on to the daemon with the
 // token the daemon admits WebSocket clients by (Config.Token), never the
 // session cookie.
 //
@@ -88,6 +92,9 @@ type Config struct {
 	// (commanderd.token), read at each connection made: the server's own,
 	// and each page's passed on.
 	Token func() (string, error)
+	// SignIn turns the launch link's sign-in on: off by default, every
+	// request goes on without a session (Hosts and Origins still checked).
+	SignIn bool
 	// Ensure, when given, makes sure the daemon runs before the first
 	// connection (goframework R115's ensure.Daemon: started when it is
 	// not), calling starting when it starts it; its error is what the page
@@ -166,7 +173,7 @@ func New(config Config) (_ *Server, err error) {
 	// the cookie named after the port: cookies are not kept to a port, so
 	// two commander-wui (two users') on one machine keep apart
 	_, port, _ := net.SplitHostPort(config.Listen)
-	thisRef.launch, err = httpserver.NewLaunch(httpserver.LaunchSettings{Cookie: "commander-wui-" + port, Key: config.Key})
+	thisRef.launch, err = httpserver.NewLaunch(httpserver.LaunchSettings{Off: !config.SignIn, Cookie: "commander-wui-" + port, Key: config.Key})
 	if err != nil {
 		return nil, err
 	}
@@ -202,6 +209,11 @@ func New(config Config) (_ *Server, err error) {
 	mux.Handle("GET /terminal.js", termweb.ScriptHandler())
 	thisRef.terminals = termweb.Handler(thisRef.Terminal, termweb.MaxSessions(256))
 	mux.Handle("GET /terminal", origins(thisRef.terminals))
+	mux.HandleFunc("GET /sign-in", func(w http.ResponseWriter, _ *http.Request) {
+		w.Header().Set("Content-Type", "application/json")
+		w.Header().Set("Cache-Control", "no-store")
+		fmt.Fprintf(w, "{\"on\":%t}\n", !thisRef.launch.Off())
+	})
 	mux.Handle("POST /logout", origins(thisRef.launch.Logout()))
 	mux.HandleFunc("GET /files", thisRef.serveFile)
 	mux.HandleFunc("GET /daemon.json", func(w http.ResponseWriter, _ *http.Request) {
@@ -216,7 +228,8 @@ func New(config Config) (_ *Server, err error) {
 }
 
 // Link returns the page's address base ("http://127.0.0.1:50001/") with a
-// new launch token, good once, for ten minutes.
+// new launch token, good once, for ten minutes; base itself with sign-in
+// off.
 func (thisRef *Server) Link(base string) (string, error) { return thisRef.launch.Link(base) }
 
 // ServeHTTP serves a request.

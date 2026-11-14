@@ -57,6 +57,7 @@ func TestTheSession(t *testing.T) {
 	}))
 	defer daemon.Close()
 	web, err := New(Config{
+		SignIn: true,
 		Daemon: "ws://" + daemon.Listener.Addr().String() + "/clients",
 		Page:   fstest.MapFS{"index.html": {Data: []byte("<!doctype html>")}},
 		Log:    func(string, ...any) {},
@@ -159,7 +160,7 @@ func TestTheSession(t *testing.T) {
 func TestThePageSignsOut(t *testing.T) {
 	page := httptest.NewUnstartedServer(nil)
 	address := page.Listener.Addr().String()
-	web, err := New(Config{Daemon: "ws://127.0.0.1:1/clients", Page: frontend.Files, Log: func(string, ...any) {}, Listen: address})
+	web, err := New(Config{SignIn: true, Daemon: "ws://127.0.0.1:1/clients", Page: frontend.Files, Log: func(string, ...any) {}, Listen: address})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -185,7 +186,9 @@ func TestThePageSignsOut(t *testing.T) {
 		t.Fatalf("the page: %d", status)
 	}
 	signOut := regexp.MustCompile(`<button type="button" id="sign-out"[^>]*>Sign out</button>`).FindString(index)
-	if signOut == "" || strings.Contains(signOut, "aria-label") || strings.Contains(signOut, " hidden") || !strings.Contains(signOut, `data-uis="web"`) {
+	// hidden until GET /sign-in says sign-in is on (off by default, the
+	// owner 2026-11-14), and its CSS lets hidden win over the header's
+	if signOut == "" || strings.Contains(signOut, "aria-label") || !strings.Contains(signOut, " hidden>") || !strings.Contains(signOut, `data-uis="web"`) {
 		t.Errorf("the page's Sign out: %q", signOut)
 	}
 	notice := regexp.MustCompile(`(?s)<div id="session-ended"[^>]*>.*?</div>\s*</div>`).FindString(index)
@@ -197,11 +200,14 @@ func TestThePageSignsOut(t *testing.T) {
 			t.Errorf("the ended notice has no %s: %q", want, notice)
 		}
 	}
+	if !strings.Contains(index, `header .header-btn.sign-out-btn[hidden] { display: none; }`) {
+		t.Error("the page's CSS does not hide a hidden Sign out")
+	}
 	if !strings.Contains(index, `body[data-session="ended"] > :not(#session-ended)`) {
 		t.Error("the page's CSS does not leave the notice alone once the session ended")
 	}
 	_, app := get("/app.js")
-	for _, want := range []string{`"/logout"`, `"session-ended"`, `"sign-out"`, `"commander:session-ended"`, `"/daemon.json"`} {
+	for _, want := range []string{`"/logout"`, `"session-ended"`, `"sign-out"`, `"commander:session-ended"`, `"/daemon.json"`, `"/sign-in"`} {
 		if !strings.Contains(app, want) {
 			t.Errorf("app.js has no %s", want)
 		}

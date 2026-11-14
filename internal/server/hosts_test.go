@@ -20,6 +20,7 @@ func TestOnlyTheServersNamesAreAnswered(t *testing.T) {
 	address := page.Listener.Addr().String()
 	_, port, _ := net.SplitHostPort(address)
 	web, err := New(Config{
+		SignIn: true,
 		Daemon: "ws://127.0.0.1:1/clients",
 		Page:   fstest.MapFS{"index.html": {Data: []byte("<!doctype html>")}},
 		Log:    func(string, ...any) {},
@@ -84,11 +85,11 @@ func TestNamesAreChecked(t *testing.T) {
 		{"192.0.2.1:50001", nil},
 		{"127.0.0.1:50001", []string{"http://files.example.lan"}},
 	} {
-		if _, err := New(Config{Daemon: "ws://127.0.0.1:1/clients", Page: page, Listen: c.listen, Hosts: c.hosts}); err == nil {
+		if _, err := New(Config{SignIn: true, Daemon: "ws://127.0.0.1:1/clients", Page: page, Listen: c.listen, Hosts: c.hosts}); err == nil {
 			t.Errorf("listen %q, hosts %q: accepted", c.listen, c.hosts)
 		}
 	}
-	if _, err := New(Config{Daemon: "ws://127.0.0.1:1/clients", Page: page, Listen: "192.0.2.1:50001", Hosts: []string{"files.example.lan:50001"}}); err != nil {
+	if _, err := New(Config{SignIn: true, Daemon: "ws://127.0.0.1:1/clients", Page: page, Listen: "192.0.2.1:50001", Hosts: []string{"files.example.lan:50001"}}); err != nil {
 		t.Errorf("off the loopback interface with hosts: %v", err)
 	}
 }

@@ -120,6 +120,7 @@
     /* commanderd starting, or why it could not be started (daemon.js, goframework R115) */
     #daemon-bar { padding: 6px 10px; border-bottom: 1px solid var(--border); color: var(--fg); background: var(--panel); white-space: pre-wrap; }
     #daemon-bar[data-problem="true"] { color: #d13838; }
+    header .header-btn.sign-out-btn[hidden] { display: none; } /* shown when sign-in is on (GET /sign-in) */
     header .header-btn.sign-out-btn { width: auto; padding: 3px 8px; font: inherit; font-size: calc(12px * var(--text-scale)); white-space: nowrap; }
     /* The page's session has ended (features/session.ts): the notice
        alone, in place of the app. */
@@ -759,7 +760,7 @@
     <button type="button" id="help-btn" data-ui="header.help" data-action="help" class="header-btn" title="Help"><svg class="glyph"><use href="#icon-help"/></svg></button>
     <button type="button" id="request-feature-btn" data-ui="header.requestFeature" data-action="requestFeature" class="header-btn" title="Request Feature"><svg class="glyph"><use href="#icon-megaphone"/></svg></button>
     <button type="button" id="settings-btn" data-ui="header.settings" data-action="settings" class="header-btn" title="Settings"><svg class="glyph"><use href="#icon-gear"/></svg></button>
-    <button type="button" id="sign-out" data-ui="header.signOut" data-action="signOut" data-uis="web" class="header-btn sign-out-btn" title="Sign out">Sign out</button>
+    <button type="button" id="sign-out" data-ui="header.signOut" data-action="signOut" data-uis="web" class="header-btn sign-out-btn" title="Sign out" hidden>Sign out</button>
   </header>
   <div id="daemon-bar" role="status" aria-live="polite" hidden></div>
   <main>

@@ -6,17 +6,23 @@
 // (goframework.io/vfs-source-disk's UserPlaces) configures it (Config), the
 // environment's COMMANDER_WUI_* override that.
 //
-// The page is for the person given its link: a launch link, good once, for
-// ten minutes, which the browser exchanges for a session
-// (goframework.io/networking-http-server's Launch). commander-wui prints
-// one at start when its output is a terminal; while it runs,
+// Sign-in is off by default (the owner, 2026-11-14): the page is at
+// http://127.0.0.1:50001/ for every user account on the machine, while
+// the Hosts and Origins checks keep other sites' pages out.
 //
-//	commander-wui link   prints a new one
-//	commander-wui open   opens a new one in the default browser
+//	commander-wui link   prints the page's address
+//	commander-wui open   opens it in the default browser
 //
-// (the links are signed with the key in commander-wui.key, in the user's
-// runtime folder, which only the user may read). It reaches commanderd over
-// its WebSocket with the token in commanderd.token beside it.
+// With "signIn": true in commander-wui.json (COMMANDER_WUI_SIGNIN=true),
+// or --sign-in on the command line, the page is for the person given its
+// link: a launch link, good once, for ten minutes, which the browser
+// exchanges for a session (goframework.io/networking-http-server's
+// Launch), with Sign out on the page. commander-wui prints one at start
+// when its output is a terminal, and link and open give a new one (give
+// them --sign-in too when the server was given it; the links are signed
+// with the key in commander-wui.key, in the user's runtime folder, which
+// only the user may read). It reaches commanderd over its WebSocket with
+// the token in commanderd.token beside it.
 package main
 
 import (
@@ -72,11 +78,33 @@ type Config struct {
 	// another machine, a token of its Config.Tokens); by default that
 	// file's.
 	Token string `json:"token,omitempty"`
+	// SignIn turns on the launch link's sign-in (--sign-in does too): off
+	// by default, any user account on this machine reaches the page; on,
+	// only the person given a link, who can sign out. Turn it on where
+	// the machine's other accounts are not trusted.
+	SignIn bool `json:"signIn,omitempty"`
+}
+
+// SignInFlag is the command line's switch turning sign-in on.
+const SignInFlag = "--sign-in"
+
+// signInFlag returns args without SignInFlag, and whether it was there.
+func signInFlag(args []string) ([]string, bool) {
+	rest, found := make([]string, 0, len(args)), false
+	for _, arg := range args {
+		if arg == SignInFlag {
+			found = true
+			continue
+		}
+		rest = append(rest, arg)
+	}
+	return rest, found
 }
 
 func main() {
 	// --version answers before the configuration is read (goframework R105).
 	app.AnswerVersion("commander-wui", Version)
+	args, signIn := signInFlag(os.Args[1:])
 	places, err := disk.UserPlaces("commander")
 	if err != nil {
 		fail(err)
@@ -88,6 +116,7 @@ func main() {
 	); err != nil {
 		fail(err)
 	}
+	settings.SignIn = settings.SignIn || signIn
 	if settings.Listen == "" {
 		settings.Listen = "127.0.0.1:50001"
 	}
@@ -101,8 +130,8 @@ func main() {
 	if settings.Token != "" {
 		token = func() (string, error) { return settings.Token, nil }
 	}
-	if len(os.Args) == 2 && (os.Args[1] == "link" || os.Args[1] == "open") {
-		if err := giveLink(os.Args[1], places, settings); err != nil {
+	if len(args) == 1 && (args[0] == "link" || args[0] == "open") {
+		if err := giveLink(args[0], places, settings); err != nil {
 			fail(err)
 		}
 		return
@@ -132,6 +161,7 @@ func main() {
 				Version: Version,
 				Key:     key,
 				Token:   token,
+				SignIn:  settings.SignIn,
 			}
 			if startsDaemon {
 				serving.Ensure = ensureDaemon(places, settings.Daemon)
@@ -162,7 +192,11 @@ func main() {
 				if err != nil {
 					return err
 				}
-				fmt.Printf("commander-wui: open %s (good once, for ten minutes; commander-wui link gives another)\n", link)
+				if settings.SignIn {
+					fmt.Printf("commander-wui: open %s (good once, for ten minutes; commander-wui link gives another)\n", link)
+				} else {
+					fmt.Printf("commander-wui: open %s\n", link)
+				}
 			} else {
 				a.Log.Infof("for the page's link, run commander-wui link (or commander-wui open)")
 			}
@@ -210,8 +244,17 @@ func launchKey(places disk.Places) ([]byte, error) {
 // giveLink prints a new launch link ("link"), or opens it in the default
 // browser ("open") through a page in the runtime folder that sends the
 // browser on, so that the link is never on a command line other users of
-// the machine may read (xdg-open's, the browser's).
+// the machine may read (xdg-open's, the browser's). With sign-in off, the
+// page's plain address, printed or opened as it is: it holds no secret.
 func giveLink(how string, places disk.Places, settings Config) error {
+	if !settings.SignIn {
+		address := pageAddress(settings.Listen)
+		if how == "link" {
+			fmt.Println(address)
+			return nil
+		}
+		return openAddress(address)
+	}
 	key, err := launchKey(places)
 	if err != nil {
 		return err
@@ -241,6 +284,10 @@ func giveLink(how string, places disk.Places, settings Config) error {
 	}
 	return open.File(page)
 }
+
+// openAddress opens the page's plain address in the default browser; a
+// variable, for tests.
+var openAddress = func(address string) error { return open.URI(address, "http") }
 
 // pageAddress is the page's address for a link, from where the server
 // listens: an address of every interface (0.0.0.0, ::, none) is reached at
