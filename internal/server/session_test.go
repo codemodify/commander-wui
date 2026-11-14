@@ -150,14 +150,14 @@ func TestTheSession(t *testing.T) {
 	}
 }
 
-// The page signs out and says when its session has ended: the header's
-// Sign out (id sign-out, its words its name, no key), the notice
-// (id session-ended, role alert, hidden until then) naming the command
-// that opens a new session, "commander-wui open" (main.go's giveLink);
-// app.js posts /logout and shows the notice, daemon.js tells it of a
-// refused poll. The session's probe of /daemon.json answers 200 while the
-// session lasts.
-func TestThePageSignsOut(t *testing.T) {
+// The page says when its session has ended, and has no Sign out (the
+// owner, 2026-11-14: a session, with sign-in on, ends by idle and
+// lifetime): the notice (id session-ended, role alert, hidden until then)
+// naming the command that opens a new session, "commander-wui open"
+// (main.go's giveLink); app.js shows the notice, daemon.js tells it of a
+// refused poll, and nothing in the page posts /logout. The session's probe
+// of /daemon.json answers 200 while the session lasts.
+func TestThePageSaysTheSessionEnded(t *testing.T) {
 	page := httptest.NewUnstartedServer(nil)
 	address := page.Listener.Addr().String()
 	web, err := New(Config{SignIn: true, Daemon: "ws://127.0.0.1:1/clients", Page: frontend.Files, Log: func(string, ...any) {}, Listen: address})
@@ -185,11 +185,8 @@ func TestThePageSignsOut(t *testing.T) {
 	if status != http.StatusOK {
 		t.Fatalf("the page: %d", status)
 	}
-	signOut := regexp.MustCompile(`<button type="button" id="sign-out"[^>]*>Sign out</button>`).FindString(index)
-	// hidden until GET /sign-in says sign-in is on (off by default, the
-	// owner 2026-11-14), and its CSS lets hidden win over the header's
-	if signOut == "" || strings.Contains(signOut, "aria-label") || !strings.Contains(signOut, " hidden>") || !strings.Contains(signOut, `data-uis="web"`) {
-		t.Errorf("the page's Sign out: %q", signOut)
+	if strings.Contains(index, `id="sign-out"`) || strings.Contains(index, "header.signOut") || strings.Contains(index, ">Sign out<") {
+		t.Error("the page still has a Sign out")
 	}
 	notice := regexp.MustCompile(`(?s)<div id="session-ended"[^>]*>.*?</div>\s*</div>`).FindString(index)
 	for _, want := range []string{
@@ -200,16 +197,18 @@ func TestThePageSignsOut(t *testing.T) {
 			t.Errorf("the ended notice has no %s: %q", want, notice)
 		}
 	}
-	if !strings.Contains(index, `header .header-btn.sign-out-btn[hidden] { display: none; }`) {
-		t.Error("the page's CSS does not hide a hidden Sign out")
-	}
 	if !strings.Contains(index, `body[data-session="ended"] > :not(#session-ended)`) {
 		t.Error("the page's CSS does not leave the notice alone once the session ended")
 	}
 	_, app := get("/app.js")
-	for _, want := range []string{`"/logout"`, `"session-ended"`, `"sign-out"`, `"commander:session-ended"`, `"/daemon.json"`, `"/sign-in"`} {
+	for _, want := range []string{`"session-ended"`, `"commander:session-ended"`, `"/daemon.json"`, `"/sign-in"`} {
 		if !strings.Contains(app, want) {
 			t.Errorf("app.js has no %s", want)
+		}
+	}
+	for _, unwanted := range []string{`"/logout"`, `"sign-out"`} {
+		if strings.Contains(app, unwanted) {
+			t.Errorf("app.js still has %s", unwanted)
 		}
 	}
 	_, daemon := get("/daemon.js")

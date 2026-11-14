@@ -859,17 +859,6 @@
 			"action": "settings"
 		},
 		{
-			"id": "header.signOut",
-			"where": "header",
-			"kind": "button",
-			"title": "Sign out",
-			"text": "Sign out",
-			"action": "signOut",
-			"uis": [
-				"web"
-			]
-		},
-		{
 			"id": "tabRow.allTabs",
 			"where": "tabRow",
 			"kind": "button",

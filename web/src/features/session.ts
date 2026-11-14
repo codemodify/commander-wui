@@ -1,11 +1,11 @@
 // The page's session (goframework's httpserver.Launch, behind every path):
-// Sign out (the header's #sign-out) and the notice when the session has
-// ended (#session-ended): signed out here or in another tab, the server
-// restarted (the cookie unknown to it), or the session expired. The page
-// then stops: no reconnecting, no polling, no "connecting…" left showing;
-// a new session is opened from a terminal, with `commander-wui open`.
-// Sign-in is off by default (GET /sign-in says, askSignIn): no session, so
-// no Sign out, and nothing ends the page.
+// the notice when the session has ended (#session-ended): the server
+// restarted (the cookie unknown to it), or the session expired (idle,
+// lifetime). The page then stops: no reconnecting, no polling, no
+// "connecting…" left showing; a new session is opened from a terminal,
+// with `commander-wui open`. No Sign out (the owner, 2026-11-14). Sign-in
+// is off by default (GET /sign-in says, askSignIn): no session, and
+// nothing ends the page.
 
 /** EndedEvent is what daemon.js dispatches on window when its poll is refused (401/403), after setting html's data-session-refused for a page not listening yet. */
 export const EndedEvent = "commander:session-ended";
@@ -23,11 +23,9 @@ export function signInOn(): boolean {
 	return signIn;
 }
 
-/** setSignIn records whether sign-in is on, and shows Sign out only then. */
+/** setSignIn records whether sign-in is on. */
 export function setSignIn(on: boolean): void {
 	signIn = on;
-	const button = document.getElementById("sign-out");
-	if (button) button.hidden = !on;
 }
 
 /** sessionEnded tells whether the page's session has ended: the page's loops stop polling then. */
@@ -43,7 +41,7 @@ export interface Session {
 	end(): void;
 }
 
-/** initSession wires Sign out and the ended notice; stop is told once, when the session ends, to stop the connection's reconnecting. */
+/** initSession wires the ended notice; stop is told once, when the session ends, to stop the connection's reconnecting. */
 export function initSession(stop: () => void): Session {
 	const end = () => {
 		if (over || !signIn) return;
@@ -83,11 +81,6 @@ export function initSession(stop: () => void): Session {
 	};
 	window.addEventListener(EndedEvent, end);
 	if (document.documentElement.dataset.sessionRefused === "true") end();
-	document.getElementById("sign-out")?.addEventListener("click", () => {
-		// the session is over whatever the answer: the notice at once
-		void fetch("/logout", { method: "POST", cache: "no-store", redirect: "manual", credentials: "same-origin" }).catch(() => {});
-		end();
-	});
 	return { check, end };
 }
 
@@ -103,6 +96,6 @@ export async function askSignIn(session: Session): Promise<void> {
 		if (!response.ok) return;
 		setSignIn(((await response.json()) as { on: boolean }).on === true);
 	} catch {
-		// the server is away: Sign out stays hidden
+		// the server is away: sign-in taken as off
 	}
 }

@@ -80,7 +80,7 @@ type Config struct {
 	Token string `json:"token,omitempty"`
 	// SignIn turns on the launch link's sign-in (--sign-in does too): off
 	// by default, any user account on this machine reaches the page; on,
-	// only the person given a link, who can sign out. Turn it on where
+	// only the person given a link. Turn it on where
 	// the machine's other accounts are not trusted.
 	SignIn bool `json:"signIn,omitempty"`
 }
