@@ -178,12 +178,7 @@ func New(config Config) (_ *Server, err error) {
 	// /fonts/fonts.css, their @font-face rules, which the page links
 	faces := webfonts.Default()
 	mux.Handle("GET /fonts/", http.StripPrefix("/fonts/", webfonts.Handler(faces)))
-	fontsCSS := []byte(webfonts.CSS("/fonts/", faces))
-	mux.HandleFunc("GET /fonts/fonts.css", func(w http.ResponseWriter, _ *http.Request) {
-		w.Header().Set("Content-Type", "text/css; charset=utf-8")
-		w.Header().Set("Cache-Control", "no-cache")
-		w.Write(fontsCSS)
-	})
+	mux.Handle("GET /fonts/fonts.css", webfonts.Stylesheet("/fonts/", faces))
 	sprite := []byte(icons.Sprite())
 	mux.HandleFunc("GET /icons.sprite.svg", func(w http.ResponseWriter, _ *http.Request) {
 		w.Header().Set("Content-Type", "image/svg+xml")
