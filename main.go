@@ -17,7 +17,8 @@
 // or --sign-in on the command line, the page is for the person given its
 // link: a launch link, good once, for ten minutes, which the browser
 // exchanges for a session (goframework.io/networking-http-server's
-// Launch), with Sign out on the page. commander-wui prints one at start
+// Launch), which ends unused for 12 hours or after 7 days (no Sign out on
+// the page). commander-wui prints one at start
 // when its output is a terminal, and link and open give a new one (give
 // them --sign-in too when the server was given it; the links are signed
 // with the key in commander-wui.key, in the user's runtime folder, which

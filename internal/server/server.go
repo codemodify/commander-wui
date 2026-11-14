@@ -21,8 +21,9 @@
 // needs a session: the person opens a link carrying a launch token (Link),
 // good once, which the browser exchanges for a session cookie (HttpOnly,
 // SameSite=Strict); POST /logout ends it, and the page's WebSocket with
-// it. GET /sign-in tells the page which ({"on": bool}), so that it offers
-// Sign out only with a session. The page's WebSocket goes on to the daemon with the
+// it (unlinked: no page has Sign out, the owner 2026-11-14; a session
+// ends by idle and lifetime). GET /sign-in tells the page which
+// ({"on": bool}), so that it shows Session ended only with a session. The page's WebSocket goes on to the daemon with the
 // token the daemon admits WebSocket clients by (Config.Token), never the
 // session cookie.
 //
