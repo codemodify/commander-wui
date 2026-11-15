@@ -88,4 +88,5 @@ dialog's, a menu's, a menu item's "menu.item" (a listed entry's
 | themes | Settings' theme applied as picked, kept for the UI's kind (values per UI: each UI's own themes) |
 | text-size | Ctrl+= / Ctrl+- / Ctrl+0 and Ctrl+Shift+= / - / 0 step the interface's and the terminals' text sizes, Settings' Text size and Terminal text size pick and reset them, kept per kind of renderer (web and desktop; the terminal UI has none) |
 | terminal-tab | Ctrl+Shift+T, a command typed, its output |
+| terminal-folder | a terminal tab's path row: the shell's folder, the tab named by it; Back, Forward, Up typing a cd at the prompt, following a cd typed; dimmed while a program runs |
 | quit-f12 | F12's question (desktop and terminal; the web has no F12) |

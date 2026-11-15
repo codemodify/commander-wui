@@ -6,24 +6,24 @@ import { readFileSync } from "node:fs";
 import { applyTheme, defaultTheme, label, setTheme, themes, webRenderer, webTheme } from "./themes.ts";
 
 test("the list is index.html's palettes, the default first and marked", () => {
-	assert.deepEqual(themes.map((theme) => theme.name), ["dark", "light", "high-contrast-dark", "high-contrast-light"]);
-	assert.equal(defaultTheme, "dark");
-	assert.deepEqual(themes.map(label), ["Dark (default)", "Light", "High Contrast · Dark", "High Contrast · Light"]);
+	assert.deepEqual(themes.map((theme) => theme.name), ["light", "dark", "high-contrast-dark", "high-contrast-light"]);
+	assert.equal(defaultTheme, "light"); // the owner, 2026-11-14
+	assert.deepEqual(themes.map(label), ["Light (default)", "Dark", "High Contrast · Dark", "High Contrast · Light"]);
 	const page = readFileSync(new URL("../../index.html", import.meta.url), "utf8");
-	assert.match(page, /:root \{ \/\* dark \(default\) \*\//);
+	assert.match(page, /:root \{ \/\* light \(default\) \*\//);
 	for (const theme of themes) {
 		if (theme.name !== defaultTheme) assert.ok(page.includes(`body[data-theme="${theme.name}"]`), theme.name);
 	}
 });
 
 test("webTheme reads only the web's entry; none or an unknown name is the default", () => {
-	assert.equal(webTheme(null), "dark");
-	assert.equal(webTheme({}), "dark");
-	assert.equal(webTheme({ web: "light" }), "light");
+	assert.equal(webTheme(null), "light");
+	assert.equal(webTheme({}), "light");
+	assert.equal(webTheme({ web: "dark" }), "dark");
 	assert.equal(webTheme({ web: "high-contrast-light", desktop: "Dark", terminal: "mono" }), "high-contrast-light");
-	assert.equal(webTheme({ desktop: "light", terminal: "light" }), "dark");
-	assert.equal(webTheme({ web: "Solarized" }), "dark");
-	assert.equal(webTheme({ web: "" }), "dark");
+	assert.equal(webTheme({ desktop: "dark", terminal: "dark" }), "light");
+	assert.equal(webTheme({ web: "Solarized" }), "light");
+	assert.equal(webTheme({ web: "" }), "light");
 });
 
 test("setTheme sets the web's theme", () => {
@@ -39,5 +39,5 @@ test("applyTheme sets one kind's entry; an empty theme removes it", () => {
 	assert.equal(webTheme(byRenderer), "high-contrast-dark");
 	applyTheme(byRenderer, { renderer: "web", theme: "" });
 	assert.deepEqual(byRenderer, { terminal: "mono", desktop: "Dark" });
-	assert.equal(webTheme(byRenderer), "dark");
+	assert.equal(webTheme(byRenderer), "light");
 });

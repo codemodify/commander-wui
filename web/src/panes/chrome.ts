@@ -15,6 +15,7 @@ import { confirmDrop } from "./opdialogs.ts";
 import type { PaneView } from "./pane.ts";
 import { expandHome, history, moveIndex } from "./rules.ts";
 import { apply, type Shared } from "./shared.ts";
+import { terminalButtons, terminalFolder, terminalHistory, terminalTarget, type TerminalTo } from "./termnav.ts";
 
 /** PathsType carries dragged entries: a JSON array of Places. */
 export const PathsType = "application/x-commander-paths";
@@ -50,6 +51,11 @@ export class Chrome {
 	/** render draws the chrome from the workspace. */
 	render(): void {
 		this.renderTabs();
+		const shown = this.app.workspace.activeTab(this.id);
+		if (shown?.kind === "terminal") {
+			this.renderTerminalPath(shown);
+			return;
+		}
 		const tab = this.pane.folderTab();
 		if (!tab) return;
 		this.renderPath(tab);
@@ -302,10 +308,67 @@ export class Chrome {
 		el.back.classList.toggle("nav-inactive", at <= 0);
 		el.forward.classList.toggle("nav-inactive", at >= (tab.history?.length ?? 0) - 1);
 		el.up.classList.toggle("nav-inactive", places.parent(tab.place) === null);
+		el.refresh.classList.remove("nav-inactive");
+	}
+
+	/** renderTerminalPath draws a terminal tab's path row: its shell's folder, the buttons it has enabled. */
+	private renderTerminalPath(tab: Tab): void {
+		const el = this.pane.el;
+		const display = terminalFolder(tab.terminal);
+		if (el.header.textContent !== display) {
+			el.header.textContent = display;
+			el.header.scrollLeft = el.header.scrollWidth;
+		}
+		el.pathRow.classList.remove("read-only");
+		const enabled = terminalButtons(tab.terminal);
+		el.back.classList.toggle("nav-inactive", !enabled.back);
+		el.forward.classList.toggle("nav-inactive", !enabled.forward);
+		el.up.classList.toggle("nav-inactive", !enabled.up);
+		el.refresh.classList.toggle("nav-inactive", !enabled.refresh);
+	}
+
+	/** shownTerminal is the terminal tab the pane shows, if it shows one. */
+	private shownTerminal(): Tab | undefined {
+		const tab = this.app.workspace.activeTab(this.id);
+		return tab?.kind === "terminal" && tab.terminal ? tab : undefined;
+	}
+
+	/** terminalGo asks commanderd to take the terminal's shell somewhere (a cd typed at its prompt; Refresh types nothing). */
+	private terminalGo(tab: Tab, to: TerminalTo, extra: { path?: string; index?: number } = {}): void {
+		const terminal = tab.terminal?.id;
+		if (!terminal) return;
+		const words: Record<TerminalTo, string> = { back: "Back", forward: "Forward", history: "Back", up: "Up", folder: "CD", refresh: "Refresh" };
+		this.app.api.terminals.Navigate({ terminal, to, ...extra }).catch((error) => failed(words[to], error));
+	}
+
+	/** go runs a path row button: in a folder tab the tab's own navigation, in a terminal tab its shell's. */
+	private go(to: "back" | "forward" | "up" | "refresh"): void {
+		const terminal = this.shownTerminal();
+		if (terminal) {
+			this.shared.activate(this.id);
+			this.terminalGo(terminal, to);
+			return;
+		}
+		if (to === "refresh") this.pane.refresh();
+		else this.actions[to](this.id);
 	}
 
 	/** historyMenu lists where Back or Forward go (under the Back button: Ctrl+H). */
 	historyMenu(anchor: HTMLElement = this.pane.el.back, direction: "back" | "forward" = "back"): void {
+		const terminal = this.shownTerminal();
+		if (terminal) {
+			const ready = !!terminal.terminal?.ready && !terminal.terminal?.exited;
+			const items: MenuItem[] = terminalHistory(terminal.terminal, direction).map((step) => ({
+				id: "history.entry",
+				label: step.folder || "/",
+				icon: "icon-folder",
+				disabled: !ready,
+				run: () => this.terminalGo(terminal, "history", { index: step.index }),
+			}));
+			if (items.length === 0) items.push({ label: "(no entries)", disabled: true });
+			showMenuBelow(anchor, items);
+			return;
+		}
 		const tab = this.pane.folderTab();
 		if (!tab) return;
 		const items: MenuItem[] = history(tab, direction).map((step) => ({
@@ -324,10 +387,10 @@ export class Chrome {
 			button.addEventListener("click", () => {
 				if (!button.classList.contains("nav-inactive")) run();
 			});
-		gate(el.back, () => this.actions.back(this.id));
-		gate(el.forward, () => this.actions.forward(this.id));
-		gate(el.up, () => this.actions.up(this.id));
-		el.refresh.addEventListener("click", () => this.pane.refresh());
+		gate(el.back, () => this.go("back"));
+		gate(el.forward, () => this.go("forward"));
+		gate(el.up, () => this.go("up"));
+		gate(el.refresh, () => this.go("refresh"));
 		for (const [button, direction] of [[el.back, "back"], [el.forward, "forward"]] as const) {
 			// a right-click, or holding the button, lists the history
 			button.addEventListener("contextmenu", (event) => {
@@ -355,6 +418,16 @@ export class Chrome {
 		el.header.addEventListener("contextmenu", (event) => {
 			event.preventDefault();
 			this.shared.activate(this.id);
+			const terminal = this.shownTerminal();
+			if (terminal) {
+				const folder = terminal.terminal?.folder ?? "";
+				const ready = !!terminal.terminal?.ready && !terminal.terminal?.exited;
+				showMenu(event.clientX, event.clientY, menuItems<"path", MenuItem>("path", {
+					copy: { disabled: !folder, run: () => void this.actions.copyText(folder) },
+					cdInto: { disabled: !ready, run: () => void this.cdInto() },
+				}, separator));
+				return;
+			}
 			const folder = this.pane.folder();
 			showMenu(event.clientX, event.clientY, menuItems<"path", MenuItem>("path", {
 				copy: { disabled: !folder, run: () => void this.actions.copyText(this.actions.pathText(this.id, null)) },
@@ -365,6 +438,15 @@ export class Chrome {
 
 	/** cdInto shows a folder typed in a dialog ("~" the home folder). */
 	async cdInto(): Promise<void> {
+		const terminal = this.shownTerminal();
+		if (terminal) {
+			// a terminal's: its shell taken there by a cd typed at its prompt
+			const folder = terminal.terminal?.folder ?? "";
+			const typed = await inputFor("input.cdInto", { path: folder });
+			const target = typed ? terminalTarget(folder, typed) : null;
+			if (target) this.terminalGo(terminal, "folder", { path: target });
+			return;
+		}
 		const current = this.pane.folder();
 		const typed = await inputFor("input.cdInto", { path: current && places.onDisk(current) ? current.path : "" });
 		if (!typed) return;

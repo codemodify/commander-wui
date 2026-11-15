@@ -1,0 +1,26 @@
+{
+	"about": "a terminal tab shows its shell's folder in the path row and is named by it; Back, Forward and Up type a cd into the shell at its prompt, following a cd typed; they are dimmed while a program runs (the runner's shell is bash, which commander hooks)",
+	"steps": [
+		{ "go": "docs" },
+		{ "press": "Ctrl+Shift+T" },
+		{ "expectTabs": 2, "active": "docs" },
+		{ "expectButton": "pathRow.up", "shown": true, "dimmed": false, "timeout": 10000, "note": "dimmed until the shell's first prompt" },
+		{ "expectButton": "pathRow.back", "shown": true, "dimmed": true },
+		{ "type": "cd notes\n" },
+		{ "expectTabs": 2, "active": "notes", "note": "named by the folder the shell went to" },
+		{ "expectButton": "pathRow.back", "dimmed": false },
+		{ "click": "pathRow.back" },
+		{ "expectTabs": 2, "active": "docs" },
+		{ "expectButton": "pathRow.forward", "dimmed": false },
+		{ "click": "pathRow.forward" },
+		{ "expectTabs": 2, "active": "notes" },
+		{ "expectButton": "pathRow.up", "dimmed": false },
+		{ "click": "pathRow.up" },
+		{ "expectTabs": 2, "active": "docs" },
+		{ "expectTerminal": "cd '" },
+		{ "type": "cat\n" },
+		{ "expectButton": "pathRow.up", "dimmed": true, "note": "a program runs: nothing is typed into it" },
+		{ "press": "Ctrl+C" },
+		{ "expectButton": "pathRow.up", "dimmed": false }
+	]
+}

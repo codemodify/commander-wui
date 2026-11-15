@@ -14,30 +14,7 @@
   <style>
     /* Palette — every theme overrides only the variables; no hex literals
        should ever appear outside of these blocks. */
-    :root { /* dark (default) */
-      color-scheme: dark;
-      --bg: #1a1c20;
-      --panel: #232630;
-      --panel-active: #2d3140;
-      --fg: #d6dae0;
-      --fg-dim: #8a90a0;
-      --accent: #6ca6ff;
-      --on-accent: #000;
-      --row-hover: #2c3040;
-      --row-selected: #2f4a7d;
-      --row-alt: #1f2229;
-      --header-bg: #15171d;
-      --tab-bar-bg: #1b1d25;
-      --tab-bg: #2a2d38;
-      --input-bg: #15171d;
-      --input-bg-focus: #1e2029;
-      --border: #000;
-      --border-subtle: #000;
-      --shadow: rgba(0,0,0,0.4);
-      --hot: #ff8c1a;
-      --on-hot: #1a0f00;
-    }
-    body[data-theme="light"] {
+    :root { /* light (default) */
       color-scheme: light;
       --bg: #f5f5f5;
       --panel: #ececec;
@@ -57,6 +34,29 @@
       --border: #bbb;
       --border-subtle: #ccc;
       --shadow: rgba(0,0,0,0.15);
+      --hot: #ff8c1a;
+      --on-hot: #1a0f00;
+    }
+    body[data-theme="dark"] {
+      color-scheme: dark;
+      --bg: #1a1c20;
+      --panel: #232630;
+      --panel-active: #2d3140;
+      --fg: #d6dae0;
+      --fg-dim: #8a90a0;
+      --accent: #6ca6ff;
+      --on-accent: #000;
+      --row-hover: #2c3040;
+      --row-selected: #2f4a7d;
+      --row-alt: #1f2229;
+      --header-bg: #15171d;
+      --tab-bar-bg: #1b1d25;
+      --tab-bg: #2a2d38;
+      --input-bg: #15171d;
+      --input-bg-focus: #1e2029;
+      --border: #000;
+      --border-subtle: #000;
+      --shadow: rgba(0,0,0,0.4);
       --hot: #ff8c1a;
       --on-hot: #1a0f00;
     }
@@ -771,9 +771,9 @@
       </div>
       <div class="path-row" id="path-row-left" data-where="pathRow">
         <div class="pane-header" id="hdr-left" data-ui="pathRow.path" data-kind="mark" data-right-menu="path" data-title="the folder's path">—</div>
-        <button type="button" class="nav" id="nav-back-left" data-ui="pathRow.back" data-action="back" data-dimmed="noBack" data-right-menu="history" title="Back (Alt+Left)"><svg class="glyph"><use href="#icon-arrow-left"/></svg></button>
-        <button type="button" class="nav" id="nav-forward-left" data-ui="pathRow.forward" data-action="forward" data-dimmed="noForward" data-right-menu="history" title="Forward (Alt+Right)"><svg class="glyph"><use href="#icon-arrow-right"/></svg></button>
-        <button type="button" class="nav" id="nav-up-left" data-ui="pathRow.up" data-action="up" data-dimmed="atRoot" title="Up (Alt+Up)"><svg class="glyph"><use href="#icon-arrow-up"/></svg></button>
+        <button type="button" class="nav" id="nav-back-left" data-ui="pathRow.back" data-action="back" data-dimmed="noBack shellBusy" data-right-menu="history" title="Back (Alt+Left)"><svg class="glyph"><use href="#icon-arrow-left"/></svg></button>
+        <button type="button" class="nav" id="nav-forward-left" data-ui="pathRow.forward" data-action="forward" data-dimmed="noForward shellBusy" data-right-menu="history" title="Forward (Alt+Right)"><svg class="glyph"><use href="#icon-arrow-right"/></svg></button>
+        <button type="button" class="nav" id="nav-up-left" data-ui="pathRow.up" data-action="up" data-dimmed="atRoot shellBusy" title="Up (Alt+Up)"><svg class="glyph"><use href="#icon-arrow-up"/></svg></button>
         <button type="button" class="nav" id="nav-refresh-left" data-ui="pathRow.refresh" data-action="refresh" title="Refresh"><svg class="glyph"><use href="#icon-refresh"/></svg></button>
       </div>
       <div class="pane-toolbar" id="toolbar-left" data-where="toolbar"></div>
@@ -818,9 +818,9 @@
       </div>
       <div class="path-row" id="path-row-right" data-where="pathRow">
         <div class="pane-header" id="hdr-right" data-ui="pathRow.path" data-kind="mark" data-right-menu="path" data-title="the folder's path">—</div>
-        <button type="button" class="nav" id="nav-back-right" data-ui="pathRow.back" data-action="back" data-dimmed="noBack" data-right-menu="history" title="Back (Alt+Left)"><svg class="glyph"><use href="#icon-arrow-left"/></svg></button>
-        <button type="button" class="nav" id="nav-forward-right" data-ui="pathRow.forward" data-action="forward" data-dimmed="noForward" data-right-menu="history" title="Forward (Alt+Right)"><svg class="glyph"><use href="#icon-arrow-right"/></svg></button>
-        <button type="button" class="nav" id="nav-up-right" data-ui="pathRow.up" data-action="up" data-dimmed="atRoot" title="Up (Alt+Up)"><svg class="glyph"><use href="#icon-arrow-up"/></svg></button>
+        <button type="button" class="nav" id="nav-back-right" data-ui="pathRow.back" data-action="back" data-dimmed="noBack shellBusy" data-right-menu="history" title="Back (Alt+Left)"><svg class="glyph"><use href="#icon-arrow-left"/></svg></button>
+        <button type="button" class="nav" id="nav-forward-right" data-ui="pathRow.forward" data-action="forward" data-dimmed="noForward shellBusy" data-right-menu="history" title="Forward (Alt+Right)"><svg class="glyph"><use href="#icon-arrow-right"/></svg></button>
+        <button type="button" class="nav" id="nav-up-right" data-ui="pathRow.up" data-action="up" data-dimmed="atRoot shellBusy" title="Up (Alt+Up)"><svg class="glyph"><use href="#icon-arrow-up"/></svg></button>
         <button type="button" class="nav" id="nav-refresh-right" data-ui="pathRow.refresh" data-action="refresh" title="Refresh"><svg class="glyph"><use href="#icon-refresh"/></svg></button>
       </div>
       <div class="pane-toolbar" id="toolbar-right" data-where="toolbar"></div>

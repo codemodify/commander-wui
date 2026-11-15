@@ -231,7 +231,13 @@ func newRun(t *testing.T) *run {
 	makeHome(t, fixture)
 
 	daemonPort, ports := ports(t)
-	places.Set("SHELL", "/bin/sh")
+	// bash, which commander hooks (terminal-folder follows its folder and
+	// prompt); /bin/sh where there is none
+	shell := "/bin/sh"
+	if bash, err := exec.LookPath("bash"); err == nil {
+		shell = bash
+	}
+	places.Set("SHELL", shell)
 	places.Set("LANG", "C.UTF-8")
 	places.Set("TERM", "xterm-256color")
 	socket := filepath.Join(places.Runtime, "commander", "commanderd.sock")

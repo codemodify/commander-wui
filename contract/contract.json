@@ -910,7 +910,8 @@
 			"action": "back",
 			"rightMenu": "history",
 			"dimmed": [
-				"noBack"
+				"noBack",
+				"shellBusy"
 			]
 		},
 		{
@@ -922,7 +923,8 @@
 			"action": "forward",
 			"rightMenu": "history",
 			"dimmed": [
-				"noForward"
+				"noForward",
+				"shellBusy"
 			]
 		},
 		{
@@ -933,7 +935,8 @@
 			"icon": "icon-arrow-up",
 			"action": "up",
 			"dimmed": [
-				"atRoot"
+				"atRoot",
+				"shellBusy"
 			]
 		},
 		{
@@ -4924,12 +4927,12 @@
 	"themes": {
 		"web": {
 			"names": [
-				"dark",
 				"light",
+				"dark",
 				"high-contrast-dark",
 				"high-contrast-light"
 			],
-			"default": "dark"
+			"default": "light"
 		}
 	},
 	"conditions": {
@@ -4940,6 +4943,7 @@
 		"noBack": "the tab's history has nothing behind",
 		"noForward": "the tab's history has nothing ahead",
 		"atRoot": "the folder has no parent",
+		"shellBusy": "the pane shows a terminal whose shell is not waiting at its prompt with nothing typed on it (a program runs, a line is typed), or tells no prompt (a shell commander does not hook): Back, Forward and Up type a cd into it only then",
 		"pinned": "the tab is pinned",
 		"notPinned": "the tab is not pinned",
 		"folder": "the place is a folder",

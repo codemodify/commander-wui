@@ -9,6 +9,11 @@ The daemon, its API and the source plugins are in
 [commander](https://github.com/codemodify/commander); the desktop UI is
 commander-gui, the terminal UI commander-tui.
 
+The page is Light unless Settings picks another theme. A terminal tab
+keeps the path row: its shell's folder, as commanderd follows it, with
+Back, Forward, Up and Refresh, which type a cd at the shell's prompt
+(`web/src/panes/termnav.ts`); the tab is named by its folder.
+
 # layout
 - `web/`: the page in TypeScript (`src/`: `panes/`, `features/`, the
   workspace mirror; `commanderapi.ts` generated from commander's Go API,
@@ -81,6 +86,7 @@ another machine.
 The page ships no third-party code. Its terminal tabs are goframework's
 web terminal (terminal-web: the screen runs in the server, its component
 `terminal.js` draws it), served under `/terminal.js` and `/terminal`.
+
 
 The page's typefaces, GoFramework UI and GoFramework Code, come from
 goframework (graphics-fonts/webfonts), served under `/fonts/`.

@@ -367,6 +367,13 @@ export interface TerminalInput {
 	data: string | null;
 }
 
+export interface TerminalNavigate {
+	terminal: string;
+	to: string;
+	path?: string;
+	index?: number;
+}
+
 export interface TerminalRequest {
 	pane: string;
 	host?: string;
@@ -386,6 +393,10 @@ export interface TerminalState {
 	host?: string;
 	exited?: boolean;
 	exitCode?: number;
+	folder?: string;
+	ready?: boolean;
+	history?: string[] | null;
+	historyIndex?: number;
 }
 
 export interface TerminalUpload {
@@ -492,6 +503,7 @@ export const TerminalsVersion = "1.0.0";
 
 export interface Terminals {
 	Close(input: string, options?: CallOptions): Promise<void>;
+	Navigate(input: TerminalNavigate, options?: CallOptions): Promise<void>;
 	Open(input: TerminalRequest, options?: CallOptions): Promise<string>;
 	Output(input: string, options?: CallOptions): Promise<ByteStream>;
 	Resize(input: TerminalSize, options?: CallOptions): Promise<void>;
@@ -504,6 +516,7 @@ export function newTerminals(caller: Caller): Terminals {
 	caller.use(TerminalsAPI, TerminalsVersion);
 	return {
 		Close: (input: string, options?: CallOptions) => caller.call(TerminalsAPI + ".Close", { value: input }, "none", options) as Promise<void>,
+		Navigate: (input: TerminalNavigate, options?: CallOptions) => caller.call(TerminalsAPI + ".Navigate", { value: input }, "none", options) as Promise<void>,
 		Open: (input: TerminalRequest, options?: CallOptions) => caller.call(TerminalsAPI + ".Open", { value: input }, "value", options) as Promise<string>,
 		Output: (input: string, options?: CallOptions) => caller.call(TerminalsAPI + ".Output", { value: input }, "bytes", options) as Promise<ByteStream>,
 		Resize: (input: TerminalSize, options?: CallOptions) => caller.call(TerminalsAPI + ".Resize", { value: input }, "none", options) as Promise<void>,
@@ -659,6 +672,7 @@ export function implementJobs(implementation: JobsImplementation): Implementatio
 // TerminalsImplementation is Terminals as a client implements it, to offer it.
 export interface TerminalsImplementation {
 	Close(input: string, context: HandlerContext): Promise<void> | void;
+	Navigate(input: TerminalNavigate, context: HandlerContext): Promise<void> | void;
 	Open(input: TerminalRequest, context: HandlerContext): Promise<string> | string;
 	Output(input: string, context: HandlerContext): Promise<ByteSource> | ByteSource;
 	Resize(input: TerminalSize, context: HandlerContext): Promise<void> | void;
@@ -673,6 +687,7 @@ export function implementTerminals(implementation: TerminalsImplementation): Imp
 		version: TerminalsVersion,
 		functions: {
 			Close: { input: true, result: "none", call: (input: unknown, stream: unknown, context: HandlerContext) => implementation.Close(input as string, context) },
+			Navigate: { input: true, result: "none", call: (input: unknown, stream: unknown, context: HandlerContext) => implementation.Navigate(input as TerminalNavigate, context) },
 			Open: { input: true, result: "value", call: (input: unknown, stream: unknown, context: HandlerContext) => implementation.Open(input as TerminalRequest, context) },
 			Output: { input: true, result: "bytes", call: (input: unknown, stream: unknown, context: HandlerContext) => implementation.Output(input as string, context) },
 			Resize: { input: true, result: "none", call: (input: unknown, stream: unknown, context: HandlerContext) => implementation.Resize(input as TerminalSize, context) },

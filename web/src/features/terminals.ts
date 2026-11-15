@@ -52,7 +52,7 @@ export interface TermOptions {
 	label: string;
 	keys(event: KeyboardEvent): boolean;
 	copy(text: string, source: "selection" | "program"): void;
-	onTitle(title: string): void;
+	onTitle?(title: string): void;
 	onEnd(status: number, why: string): void;
 	onState(state: "connecting" | "connected" | "disconnected" | "ended"): void;
 }
@@ -84,8 +84,6 @@ interface Entry {
 	exited: boolean;
 	/** attaching: waiting to connect again. */
 	attaching: boolean;
-	titleTimer: ReturnType<typeof setTimeout> | undefined;
-	title: string;
 }
 
 /** initTerminals sets the terminal hooks. */
@@ -218,14 +216,8 @@ export function initTerminals(app: App): void {
 				}
 				navigator.clipboard?.writeText(text).catch(() => {});
 			},
-			onTitle: (title) => {
-				if (!title || title === entry.title) return;
-				clearTimeout(entry.titleTimer);
-				entry.titleTimer = setTimeout(() => {
-					entry.title = title;
-					void app.workspace.apply({ setTab: { tab: entry.tab, title } }).catch(() => {});
-				}, 300);
-			},
+			// no onTitle: the tab is named by commanderd, by its shell's folder (the owner, 2026-11-14), not the title the
+			// shell sets
 			// the end: the terminal exited (status 0, nothing said: its tab tells, showExited), or the server lost
 			// the daemon or is going away (connect again)
 			onEnd: (status, why) => {
@@ -240,7 +232,7 @@ export function initTerminals(app: App): void {
 		});
 		entry = {
 			tab: tab.id, terminal, pane: tab.pane, wrap, host, banner: bannerElement, term, ended: false, exited: false,
-			attaching: false, titleTimer: undefined, title: tab.title ?? "",
+			attaching: false,
 		};
 		wrap.addEventListener("mousedown", () => {
 			if (app.workspace.state?.activePane !== entry.pane) void app.workspace.apply({ activatePane: entry.pane }).catch(() => {});
@@ -320,7 +312,6 @@ export function initTerminals(app: App): void {
 	const dispose = (entry: Entry) => {
 		entry.ended = true;
 		entries.delete(entry.tab);
-		clearTimeout(entry.titleTimer);
 		try {
 			entry.term.dispose();
 		} catch (error) {

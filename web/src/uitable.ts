@@ -47,6 +47,7 @@ export const conditions: Readonly<Record<string, string>> = {
 	noBack: "the tab's history has nothing behind",
 	noForward: "the tab's history has nothing ahead",
 	atRoot: "the folder has no parent",
+	shellBusy: "the pane shows a terminal whose shell is not waiting at its prompt with nothing typed on it (a program runs, a line is typed), or tells no prompt (a shell commander does not hook): Back, Forward and Up type a cd into it only then",
 	pinned: "the tab is pinned",
 	notPinned: "the tab is not pinned",
 	folder: "the place is a folder",

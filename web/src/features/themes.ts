@@ -9,12 +9,12 @@ import type { Command, Theme } from "../commanderapi.ts";
 export const webRenderer = "web";
 
 /** defaultTheme is what a workspace with no web entry, or one this page does not know, shows. */
-export const defaultTheme = "dark";
+export const defaultTheme = "light";
 
 /** themes are the web's themes, in the order Settings lists them, with their labels. */
 export const themes: readonly { readonly name: string; readonly label: string }[] = [
-	{ name: "dark", label: "Dark" },
 	{ name: "light", label: "Light" },
+	{ name: "dark", label: "Dark" },
 	{ name: "high-contrast-dark", label: "High Contrast · Dark" },
 	{ name: "high-contrast-light", label: "High Contrast · Light" },
 ];

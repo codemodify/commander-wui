@@ -266,7 +266,9 @@ export class PaneView {
 		const el = this.el;
 		const terminal = tab !== null;
 		el.terminal.classList.toggle("active", terminal);
-		for (const element of [el.list, el.columns, el.pathRow, el.toolbar]) element.hidden = terminal;
+		// a terminal keeps the path row: its shell's folder, Back, Forward, Up, Refresh (termnav.ts)
+		for (const element of [el.list, el.columns, el.toolbar]) element.hidden = terminal;
+		el.pathRow.hidden = false;
 		if (terminal) {
 			el.filterRow.hidden = true;
 			el.searchRow.hidden = true;

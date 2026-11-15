@@ -39,7 +39,7 @@ test("themes: the snapshot's, then each kind's change", async () => {
 	assert.deepEqual([...seen[2].themes], ["web"]);
 	assert.deepEqual([...seen[3].themes], ["web"]);
 	assert.deepEqual(workspace.state?.themes, { terminal: "amber" });
-	assert.equal(webTheme(workspace.state?.themes), "dark");
+	assert.equal(webTheme(workspace.state?.themes), "light");
 	assert.equal(workspace.state?.version, 4);
 });
 
