@@ -46,6 +46,17 @@ export interface Clipboard {
 	text?: string;
 }
 
+export interface Colours {
+	spans?: number[] | null;
+	exact?: boolean;
+}
+
+export interface ColoursRequest {
+	view: string;
+	offset?: number;
+	limit?: number;
+}
+
 export interface Command {
 	openTab?: OpenTab | null;
 	closeTab?: string;
@@ -268,6 +279,7 @@ export interface ReadRequest {
 	place: Place;
 	offset?: number;
 	limit?: number;
+	view?: string;
 }
 
 export interface RenameRequest {
@@ -415,6 +427,23 @@ export interface Update {
 	changes?: Change[] | null;
 }
 
+export interface ViewRequest {
+	place: Place;
+	language?: string;
+	format?: boolean;
+}
+
+export interface ViewUpdate {
+	id: string;
+	language?: string;
+	languages?: string[] | null;
+	formats?: boolean;
+	done?: number;
+	total?: number;
+	ready?: boolean;
+	size?: number;
+}
+
 export interface Volume {
 	place: Place;
 	label?: string;
@@ -424,7 +453,7 @@ export interface Volume {
 }
 
 export const WorkspaceAPI = "github.com/codemodify/commander/commanderapi.Workspace";
-export const WorkspaceVersion = "1.0.0";
+export const WorkspaceVersion = "1.1.0";
 
 export interface Workspace {
 	Apply(input: Command[] | null, options?: CallOptions): Promise<number>;
@@ -441,9 +470,10 @@ export function newWorkspace(caller: Caller): Workspace {
 }
 
 export const FilesAPI = "github.com/codemodify/commander/commanderapi.Files";
-export const FilesVersion = "1.0.0";
+export const FilesVersion = "1.1.0";
 
 export interface Files {
+	Colours(input: ColoursRequest, options?: CallOptions): Promise<Colours>;
 	CreateFile(input: Place, options?: CallOptions): Promise<void>;
 	Duplicate(input: Place, options?: CallOptions): Promise<Place>;
 	Home(options?: CallOptions): Promise<Place>;
@@ -457,12 +487,14 @@ export interface Files {
 	Size(input: Place, options?: CallOptions): Promise<Size>;
 	Stat(input: Place, options?: CallOptions): Promise<Entry>;
 	Symlink(input: SymlinkRequest, options?: CallOptions): Promise<void>;
+	View(input: ViewRequest, options?: CallOptions): Promise<AsyncIterable<ViewUpdate>>;
 }
 
 // newFiles returns a Files whose methods call the side that offers it.
 export function newFiles(caller: Caller): Files {
 	caller.use(FilesAPI, FilesVersion);
 	return {
+		Colours: (input: ColoursRequest, options?: CallOptions) => caller.call(FilesAPI + ".Colours", { value: input }, "value", options) as Promise<Colours>,
 		CreateFile: (input: Place, options?: CallOptions) => caller.call(FilesAPI + ".CreateFile", { value: input }, "none", options) as Promise<void>,
 		Duplicate: (input: Place, options?: CallOptions) => caller.call(FilesAPI + ".Duplicate", { value: input }, "value", options) as Promise<Place>,
 		Home: (options?: CallOptions) => caller.call(FilesAPI + ".Home", {}, "value", options) as Promise<Place>,
@@ -476,11 +508,12 @@ export function newFiles(caller: Caller): Files {
 		Size: (input: Place, options?: CallOptions) => caller.call(FilesAPI + ".Size", { value: input }, "value", options) as Promise<Size>,
 		Stat: (input: Place, options?: CallOptions) => caller.call(FilesAPI + ".Stat", { value: input }, "value", options) as Promise<Entry>,
 		Symlink: (input: SymlinkRequest, options?: CallOptions) => caller.call(FilesAPI + ".Symlink", { value: input }, "none", options) as Promise<void>,
+		View: (input: ViewRequest, options?: CallOptions) => caller.call(FilesAPI + ".View", { value: input }, "items", options) as Promise<AsyncIterable<ViewUpdate>>,
 	};
 }
 
 export const JobsAPI = "github.com/codemodify/commander/commanderapi.Jobs";
-export const JobsVersion = "1.0.0";
+export const JobsVersion = "1.1.0";
 
 export interface Jobs {
 	Answer(input: Answer, options?: CallOptions): Promise<void>;
@@ -499,7 +532,7 @@ export function newJobs(caller: Caller): Jobs {
 }
 
 export const TerminalsAPI = "github.com/codemodify/commander/commanderapi.Terminals";
-export const TerminalsVersion = "1.0.0";
+export const TerminalsVersion = "1.1.0";
 
 export interface Terminals {
 	Close(input: string, options?: CallOptions): Promise<void>;
@@ -526,7 +559,7 @@ export function newTerminals(caller: Caller): Terminals {
 }
 
 export const ConnectionsAPI = "github.com/codemodify/commander/commanderapi.Connections";
-export const ConnectionsVersion = "1.0.0";
+export const ConnectionsVersion = "1.1.0";
 
 export interface Connections {
 	Hosts(options?: CallOptions): Promise<Host[] | null>;
@@ -545,7 +578,7 @@ export function newConnections(caller: Caller): Connections {
 }
 
 export const DesktopAPI = "github.com/codemodify/commander/commanderapi.Desktop";
-export const DesktopVersion = "1.0.0";
+export const DesktopVersion = "1.1.0";
 
 export interface Desktop {
 	Launch(input: LaunchRequest, options?: CallOptions): Promise<void>;
@@ -560,7 +593,7 @@ export function newDesktop(caller: Caller): Desktop {
 }
 
 export const DaemonAPI = "github.com/codemodify/commander/commanderapi.Daemon";
-export const DaemonVersion = "1.0.0";
+export const DaemonVersion = "1.1.0";
 
 export interface Daemon {
 	Info(options?: CallOptions): Promise<DaemonInfo>;
@@ -611,6 +644,7 @@ export function implementWorkspace(implementation: WorkspaceImplementation): Imp
 
 // FilesImplementation is Files as a client implements it, to offer it.
 export interface FilesImplementation {
+	Colours(input: ColoursRequest, context: HandlerContext): Promise<Colours> | Colours;
 	CreateFile(input: Place, context: HandlerContext): Promise<void> | void;
 	Duplicate(input: Place, context: HandlerContext): Promise<Place> | Place;
 	Home(context: HandlerContext): Promise<Place> | Place;
@@ -624,6 +658,7 @@ export interface FilesImplementation {
 	Size(input: Place, context: HandlerContext): Promise<Size> | Size;
 	Stat(input: Place, context: HandlerContext): Promise<Entry> | Entry;
 	Symlink(input: SymlinkRequest, context: HandlerContext): Promise<void> | void;
+	View(input: ViewRequest, context: HandlerContext): Promise<AsyncIterable<ViewUpdate>> | AsyncIterable<ViewUpdate>;
 }
 
 // implementFiles offers implementation as Files, to the side that calls it.
@@ -632,6 +667,7 @@ export function implementFiles(implementation: FilesImplementation): Implementat
 		api: FilesAPI,
 		version: FilesVersion,
 		functions: {
+			Colours: { input: true, result: "value", call: (input: unknown, stream: unknown, context: HandlerContext) => implementation.Colours(input as ColoursRequest, context) },
 			CreateFile: { input: true, result: "none", call: (input: unknown, stream: unknown, context: HandlerContext) => implementation.CreateFile(input as Place, context) },
 			Duplicate: { input: true, result: "value", call: (input: unknown, stream: unknown, context: HandlerContext) => implementation.Duplicate(input as Place, context) },
 			Home: { input: false, result: "value", call: (input: unknown, stream: unknown, context: HandlerContext) => implementation.Home(context) },
@@ -645,6 +681,7 @@ export function implementFiles(implementation: FilesImplementation): Implementat
 			Size: { input: true, result: "value", call: (input: unknown, stream: unknown, context: HandlerContext) => implementation.Size(input as Place, context) },
 			Stat: { input: true, result: "value", call: (input: unknown, stream: unknown, context: HandlerContext) => implementation.Stat(input as Place, context) },
 			Symlink: { input: true, result: "none", call: (input: unknown, stream: unknown, context: HandlerContext) => implementation.Symlink(input as SymlinkRequest, context) },
+			View: { input: true, result: "items", call: (input: unknown, stream: unknown, context: HandlerContext) => implementation.View(input as ViewRequest, context) },
 		},
 	};
 }
@@ -750,3 +787,11 @@ export function implementDaemon(implementation: DaemonImplementation): Implement
 		},
 	};
 }
+
+// The values of the API's package (-constants, -values), as encoding/json
+// writes them.
+export const SyntaxKinds = ["plain","keyword","type","function","constant","number","string","escape","comment","operator","punctuation","heading","emphasis","strong","code","link","quote","marker","invalid","inserted","deleted"];
+export const ColoursLimit = 262144;
+export const ColoursLine = 1048576;
+export const FormatLimit = 2147483648;
+export const FormatGrowth = 4;

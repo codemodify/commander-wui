@@ -11,10 +11,21 @@
 // web's keymap is unchanged): the viewer is driven by its menu, the wheel
 // and its bar. Images and PDFs come from the web server's /files;
 // Markdown is the daemon's HTML (Files.Markdown, safe to show).
+//
+// A text is held by commanderd as a view (Files.View, open while the file
+// shows): its language, found from its name and first bytes or chosen in
+// the ☰'s language, is in the status line. Two toggles in the header, off
+// until asked (the owner, 2026-11-14: on demand): the syntax colours
+// (viewercolours.ts: commanderd lexes what shows, the page draws each kind
+// in its theme's colour) and, for JSON and XML, the format for reading: a
+// second view, the file laid out by commanderd into a temporary file as it
+// reads it (its progress in the status line, Stop), which the viewer then
+// pages through as a file of its own; the file itself is never changed.
+// Hex ignores both. No keys: the buttons and the menu only.
 
 import type { App } from "../app.ts";
 import { other, panes } from "../app.ts";
-import type { Place } from "../commanderapi.ts";
+import type { Place, ViewUpdate } from "../commanderapi.ts";
 import { failed, inputFor, viewerSearch, type ViewerSearchAnswer } from "../dialogs.ts";
 import { hideMenu, separator, showMenuBelow, type MenuItem } from "../panes/menu.ts";
 import { base, same } from "../places.ts";
@@ -24,6 +35,7 @@ import { byId, make, messageOf } from "./dom.ts";
 import { humanSize } from "./format.ts";
 import { FileView, Stopped, formatCount, hexDigits, hexOffset, hexPerRow, parseLine, parseOffset, parsePercent, type Frame, type Search } from "./viewerfile.ts";
 import { filesURL, kindOf, looksBinary } from "./viewerkind.ts";
+import { Colouring, kindName, pieces, statusMode } from "./viewercolours.ts";
 
 const kinds = ["binary", "qv-text", "qv-md", "qv-image", "qv-pdf"];
 const rowHeight = 17;
@@ -34,6 +46,8 @@ const wholeLimit = 64 << 20;
 interface Prefs {
 	wrap: boolean;
 	numbers: boolean;
+	/** colours: the syntax colours were asked for, kept on for the next file with a language. */
+	colours: boolean;
 }
 
 /**
@@ -68,6 +82,13 @@ class TextView {
 	private frame: Frame | null = null;
 	/** revealMark has the next frame scroll the cut lines sideways to show the match, as reveal does. */
 	private revealMark = false;
+	/** colouring colours the text (null: plain); language and formatted are what the status line tells. */
+	private colouring: Colouring | null = null;
+	language = "";
+	formatted = false;
+	/** onHex is told when hex turns on or off (the header's toggles dim). */
+	onHex: () => void = () => {};
+	private readonly parts: HTMLElement[];
 
 	readonly body: HTMLElement;
 	readonly prefs: Prefs;
@@ -93,10 +114,11 @@ class TextView {
 		this.stop.hidden = true;
 		this.stop.onclick = () => this.stopBusy("Search stopped");
 		this.mode = make("span", { className: "qv-mode" });
-		body.append(
+		this.parts = [
 			make("div", { className: "qv-view" }, this.lines, this.bar),
 			make("div", { className: "qv-status" }, this.where, this.busyText, this.messageText, this.stop, this.mode),
-		);
+		];
+		body.append(...this.parts);
 		this.lines.addEventListener("wheel", (event) => this.wheel(event), { passive: false });
 		this.bar.addEventListener("pointerdown", (event) => this.barDown(event));
 		this.observer = new ResizeObserver(() => this.measure());
@@ -111,6 +133,48 @@ class TextView {
 		this.busy?.control.abort();
 		this.view.stopCount();
 		clearTimeout(this.countTimer);
+		this.colouring?.close();
+	}
+
+	/** remove closes the view and takes it out of the body. */
+	remove(): void {
+		this.close();
+		for (const part of this.parts) part.remove();
+	}
+
+	/** setShown shows or hides the view (a layout for reading shows over the file's own). */
+	setShown(shown: boolean): void {
+		for (const part of this.parts) part.hidden = !shown;
+		if (shown) this.measure();
+	}
+
+	/** setColouring colours the text by colouring (null: plain), the one before closed. */
+	setColouring(colouring: Colouring | null): void {
+		this.colouring?.close();
+		this.colouring = colouring;
+		this.paint();
+	}
+
+	get coloured(): boolean {
+		return this.colouring !== null;
+	}
+
+	/** busyWith shows a long job of the viewer's own (a layout for reading) in the status line, with Stop; null: none. */
+	busyWith(text: string | null, progress = 0, stop?: () => void): void {
+		if (text === null) {
+			this.busy = null;
+		} else {
+			const control = this.busy?.control ?? new AbortController();
+			if (stop && !this.busy) control.signal.addEventListener("abort", stop);
+			this.busy = { text, progress, control };
+		}
+		this.status();
+	}
+
+	/** say puts a message in the status line. */
+	say(message: string): void {
+		this.message = message;
+		this.status();
 	}
 
 	/** run runs a change of the view after the ones before it, then paints. */
@@ -203,7 +267,15 @@ class TextView {
 					line.appendChild(make("span", { className: "qv-num", text: shown, style: `min-width:${width + 1}ch` }));
 				}
 				const text = make("span", { className: "qv-txt" });
-				if (match && match[0] < row.end && match[1] > row.start) {
+				const spans = this.colouring && !view.hex ? this.colouring.spans(row.start, row.end) : null;
+				if (spans && spans.length > 0) {
+					const shown = match && match[0] < row.end && match[1] > row.start ? match : null;
+					for (const piece of pieces(row.parts, row.starts, spans, shown)) {
+						if (piece.marked) text.append(make("span", { className: "qv-mark", text: piece.text }));
+						else if (piece.kind === 0) text.append(piece.text);
+						else text.append(make("span", { className: "syn-" + kindName(piece.kind), text: piece.text }));
+					}
+				} else if (match && match[0] < row.end && match[1] > row.start) {
 					let before = "", inside = "", after = "";
 					row.parts.forEach((part, at) => {
 						const offset = row.starts[at]!;
@@ -273,7 +345,7 @@ class TextView {
 		this.stop.hidden = !busy;
 		this.messageText.textContent = this.message;
 		const percent = view.size ? Math.floor((Math.min(frame?.bottom ?? 0, view.size) / view.size) * 100) : 100;
-		this.mode.textContent = `${percent}% ${view.hex ? "hex" : view.wrap ? "wrap" : "cut"}`;
+		this.mode.textContent = statusMode(percent, view.hex ? "hex" : view.wrap ? "wrap" : "cut", this.language, this.coloured, this.formatted);
 	}
 
 	/** countMoved repaints a while after the count moved (the line numbers and the status). */
@@ -430,7 +502,7 @@ class TextView {
 	}
 
 	setHex(on: boolean): Promise<void> {
-		return this.run(() => this.view.setHex(on));
+		return this.run(() => this.view.setHex(on)).then(() => this.onHex());
 	}
 
 	setNumbers(on: boolean): void {
@@ -440,25 +512,183 @@ class TextView {
 	}
 }
 
+/** Layout is a text laid out for reading: its view's ID and text view once ready; control ends it. */
+interface Layout {
+	control: AbortController;
+	id?: string;
+	text?: TextView;
+}
+
+/** Entry is what a pane's viewer shows: the place, its load's control, its text view, commanderd's view of it, a layout for reading. */
+interface Entry {
+	place: Place;
+	control: AbortController;
+	text?: TextView;
+	view?: ViewUpdate;
+	viewControl?: AbortController;
+	layout?: Layout;
+}
+
 /** initViewer sets openViewer, closeViewer and cursorMoved (the open viewer follows the other pane's cursor). */
 export function initViewer(app: App): void {
 	/** shown is what each pane's viewer shows; its load is aborted when another replaces it; text its text view. */
-	const shown = new Map<string, { place: Place; control: AbortController; text?: TextView }>();
-	const prefs = new Map<string, Prefs>(panes.map((pane) => [pane, { wrap: true, numbers: false }]));
+	const shown = new Map<string, Entry>();
+	const prefs = new Map<string, Prefs>(panes.map((pane) => [pane, { wrap: true, numbers: false, colours: false }]));
 	/** answers are the search dialog's last answers, as the terminal UI's form keeps them. */
 	let answers: ViewerSearchAnswer | null = null;
 
 	const menuButton = (pane: string) => byId<HTMLButtonElement>(`qv-menu-${pane}`);
+	const coloursButton = (pane: string) => byId<HTMLButtonElement>(`qv-colours-${pane}`);
+	const formatButton = (pane: string) => byId<HTMLButtonElement>(`qv-format-${pane}`);
+
+	/** current is the text view a pane's viewer shows: the layout for reading over the file's own. */
+	const current = (entry: Entry | undefined): TextView | undefined => entry?.layout?.text ?? entry?.text;
+
+	/** tools sets the header's toggles: shown with a text, dimmed without a language (a layout), lit while on. */
+	const tools = (pane: string) => {
+		const entry = shown.get(pane);
+		const text = current(entry);
+		const raw = entry?.text;
+		const colours = coloursButton(pane);
+		const format = formatButton(pane);
+		colours.hidden = format.hidden = !text;
+		if (!text || !raw) return;
+		const language = entry.view?.language ?? "";
+		colours.disabled = !language || text.view.hex;
+		colours.classList.toggle("active", text.coloured);
+		colours.setAttribute("aria-pressed", String(text.coloured));
+		colours.title = language ? `Syntax colours (${language})` : "Syntax colours";
+		format.disabled = !entry.view?.formats || raw.view.hex;
+		format.classList.toggle("active", !!entry.layout);
+		format.setAttribute("aria-pressed", String(!!entry.layout));
+	};
+
+	/** colour colours the text shown by its view's language, or not. */
+	const colour = (pane: string, on: boolean) => {
+		const entry = shown.get(pane);
+		const text = current(entry);
+		if (!entry || !text) return;
+		const id = entry.layout?.id ?? entry.view?.id;
+		if (on && id && entry.view?.language) {
+			const control = entry.control;
+			text.setColouring(new Colouring(
+				(offset, limit, signal) => app.api.files.Colours({ view: id, offset, limit }, { signal: AbortSignal.any([signal, control.signal]) }),
+				text.view.size, () => text.paint()));
+		} else {
+			text.setColouring(null);
+		}
+		tools(pane);
+	};
+
+	/**
+	 * openView holds the shown text as a view of commanderd's, by language
+	 * ("" found by commanderd), the one before dropped: its first update
+	 * tells the language, which colours the text when the colours are on.
+	 */
+	const openView = (pane: string, entry: Entry, language: string) => {
+		entry.viewControl?.abort();
+		const control = new AbortController();
+		entry.viewControl = control;
+		const signal = AbortSignal.any([control.signal, entry.control.signal]);
+		void (async () => {
+			try {
+				const stream = await app.api.files.View({ place: entry.place, language }, { signal });
+				for await (const update of stream) {
+					if (signal.aborted || shown.get(pane) !== entry) return;
+					if (!update.ready) continue;
+					entry.view = update;
+					if (entry.text) entry.text.language = update.language ?? "";
+					colour(pane, prefs.get(pane)!.colours && !!update.language);
+				}
+			} catch (error) {
+				if (signal.aborted || shown.get(pane) !== entry) return;
+				entry.text?.say("View: " + messageOf(error));
+			}
+		})();
+	};
+
+	/** format lays the file out for reading in a view of its own (a temporary file of commanderd's), or goes back to the file's own. */
+	const format = (pane: string, on: boolean) => {
+		const entry = shown.get(pane);
+		const raw = entry?.text;
+		if (!entry || !raw) return;
+		if (!on) {
+			const layout = entry.layout;
+			entry.layout = undefined;
+			layout?.control.abort();
+			layout?.text?.remove();
+			raw.busyWith(null);
+			raw.setShown(true);
+			const want = prefs.get(pane)!;
+			if (raw.view.wrap !== want.wrap) void raw.setWrap(want.wrap);
+			if (raw.view.numbers !== want.numbers) raw.setNumbers(want.numbers);
+			colour(pane, want.colours);
+			tools(pane);
+			return;
+		}
+		if (entry.layout || !entry.view?.formats) return;
+		const control = new AbortController();
+		const layout: Layout = { control };
+		entry.layout = layout;
+		const signal = AbortSignal.any([control.signal, entry.control.signal]);
+		const live = () => !signal.aborted && entry.layout === layout && shown.get(pane) === entry;
+		raw.busyWith("formatting 0%", 0, () => {
+			if (entry.layout !== layout) return;
+			format(pane, false);
+			raw.say("Format stopped");
+		});
+		tools(pane);
+		const body = byId(`qv-body-${pane}`);
+		void (async () => {
+			try {
+				const stream = await app.api.files.View({ place: entry.place, language: entry.view?.language ?? "", format: true }, { signal });
+				for await (const update of stream) {
+					if (!live()) return;
+					if (!update.ready) {
+						const done = update.total ? (update.done ?? 0) / update.total : 0;
+						raw.busyWith(`formatting ${Math.floor(done * 100)}%`, done);
+						continue;
+					}
+					raw.busyWith(null);
+					const id = update.id;
+					const read = async (offset: number, limit: number, more?: AbortSignal): Promise<Uint8Array> => {
+						const both = more ? AbortSignal.any([more, signal]) : signal;
+						const bytes = await app.api.files.Read({ place: entry.place, view: id, offset, limit }, { signal: both });
+						return bytes.readAll();
+					};
+					const text = new TextView(body, read, update.size ?? 0, prefs.get(pane)!, false);
+					text.language = update.language ?? "";
+					text.formatted = true;
+					text.onHex = () => tools(pane);
+					layout.id = id;
+					layout.text = text;
+					raw.setShown(false);
+					colour(pane, prefs.get(pane)!.colours);
+				}
+			} catch (error) {
+				if (!live()) return;
+				entry.layout = undefined;
+				raw.busyWith(null);
+				raw.say("Format: " + messageOf(error));
+				tools(pane);
+			}
+		})();
+	};
 
 	const close = (pane: string) => {
-		const current = shown.get(pane);
-		current?.control.abort();
-		current?.text?.close();
+		const entry = shown.get(pane);
+		entry?.control.abort();
+		entry?.text?.close();
+		entry?.layout?.text?.close();
 		shown.delete(pane);
 		const root = document.getElementById(`quick-viewer-${pane}`);
 		if (root) root.hidden = true;
 		const menu = document.getElementById(`qv-menu-${pane}`);
 		if (menu) menu.hidden = true;
+		for (const tool of [`qv-colours-${pane}`, `qv-format-${pane}`]) {
+			const button = document.getElementById(tool);
+			if (button) button.hidden = true;
+		}
 		const body = document.getElementById(`qv-body-${pane}`);
 		if (body) {
 			for (const media of Array.from(body.querySelectorAll<HTMLImageElement | HTMLEmbedElement>("img, embed"))) media.src = "";
@@ -472,7 +702,7 @@ export function initViewer(app: App): void {
 	const show = async (pane: string, place: Place) => {
 		close(pane);
 		const control = new AbortController();
-		const entry: { place: Place; control: AbortController; text?: TextView } = { place, control };
+		const entry: Entry = { place, control };
 		shown.set(pane, entry);
 		const live = () => !control.signal.aborted && shown.get(pane)?.control === control;
 		const root = byId(`quick-viewer-${pane}`);
@@ -563,7 +793,10 @@ export function initViewer(app: App): void {
 			if (binary) describe(place, body, live);
 			const text = new TextView(body, read, total, prefs.get(pane)!, binary);
 			entry.text = text;
+			text.onHex = () => tools(pane);
 			menuButton(pane).hidden = false;
+			tools(pane);
+			if (!binary) openView(pane, entry, "");
 		} catch (error) {
 			if (!live()) return;
 			body.classList.remove("qv-text");
@@ -598,8 +831,9 @@ export function initViewer(app: App): void {
 
 	/** menu is the viewer's ☰: the terminal UI's rows, uitable.ts's viewer menu. */
 	const menu = (pane: string) => {
-		const text = shown.get(pane)?.text;
-		if (!text) return;
+		const entry = shown.get(pane);
+		const text = current(entry);
+		if (!entry || !text) return;
 		const view = text.view;
 		const search = (backward: boolean) => async () => {
 			const answer = await viewerSearch(backward, answers);
@@ -616,8 +850,28 @@ export function initViewer(app: App): void {
 			next: { disabled: !text.search, run: again(false) },
 			previous: { disabled: !text.search, run: again(true) },
 			wrap: { lit: view.wrap, run: () => void text.setWrap(!view.wrap) },
-			hex: { lit: view.hex, run: () => void text.setHex(!view.hex) },
+			hex: {
+				lit: view.hex,
+				run: () => {
+					// hex shows the file's own bytes: a layout for reading goes first
+					if (entry.layout) format(pane, false);
+					const raw = entry.text!;
+					void raw.setHex(!raw.view.hex);
+				},
+			},
 			numbers: { lit: view.numbers, run: () => text.setNumbers(!view.numbers) },
+			language: {
+				disabled: view.hex || !entry.view,
+				children: ["plain", ...(entry.view?.languages ?? [])].map((name): MenuItem => ({
+					id: "viewerLanguage.entry", label: name, lit: (entry.view?.language || "plain") === name,
+					run: () => {
+						// another language: the text coloured by it (plain: not), a layout for reading gone
+						if (entry.layout) format(pane, false);
+						prefs.get(pane)!.colours = name !== "plain";
+						openView(pane, entry, name);
+					},
+				})),
+			},
 			line: {
 				run: () => void goTo("input.goToLine", "Go to line", (answer) => {
 					const line = parseLine(answer);
@@ -677,6 +931,14 @@ export function initViewer(app: App): void {
 
 	for (const pane of panes) {
 		document.getElementById(`qv-close-${pane}`)?.addEventListener("click", () => close(pane));
+		document.getElementById(`qv-colours-${pane}`)?.addEventListener("click", () => {
+			const text = current(shown.get(pane));
+			if (!text) return;
+			const on = !text.coloured;
+			prefs.get(pane)!.colours = on;
+			colour(pane, on);
+		});
+		document.getElementById(`qv-format-${pane}`)?.addEventListener("click", () => format(pane, !shown.get(pane)?.layout));
 		document.getElementById(`qv-menu-${pane}`)?.addEventListener("click", (event) => {
 			event.stopPropagation();
 			hideMenu();

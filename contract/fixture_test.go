@@ -37,6 +37,8 @@ func makeHome(t *testing.T, folder string) {
 	file("hello.txt", []byte("hello world\n"))
 	file("docs/readme.md", []byte("# Readme\n\nSome *markdown* with `code` and a [link](https://example.com).\n\n- one\n- two\n"))
 	file("docs/notes/todo.txt", []byte("plain text\nsecond line\n"))
+	// a one-line JSON file, for the quick viewer's colours and format for reading
+	file("docs/notes/data.json", []byte(`{"name":"commander","list":[1,2,3],"nested":{"ok":true,"none":null}}`))
 	// a big text (50 000 lines, 4.5 MB: more than the 4 MiB the viewer once
 	// read whole), for the quick viewer's paging, search and go to
 	var big strings.Builder

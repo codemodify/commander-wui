@@ -110,6 +110,10 @@ export const conditions: Readonly<Record<string, string>> = {
 	viewerWrap: "the quick viewer wraps long lines (else it cuts them, scrolled sideways)",
 	viewerHex: "the quick viewer shows the bytes in hex",
 	viewerNumbers: "the quick viewer shows line numbers",
+	viewerNoLanguage: "the quick viewer has no language to colour its text by (none found from the file's name and first bytes, none chosen), or shows hex",
+	viewerColoured: "the quick viewer colours its text by its language (commanderd's lexers)",
+	viewerNoLayout: "the quick viewer's language has no layout for reading (JSON and XML have one), or it shows hex",
+	viewerFormatted: "the quick viewer shows the file laid out for reading (a virtual view: the file is not changed)",
 	alwaysHidden: "never shown (kept for the old UI's markup)",
 };
 
@@ -401,11 +405,16 @@ export const menus = {
 			{ id: "wrap", label: "wrap", lit: "viewerWrap" },
 			{ id: "hex", label: "hex", lit: "viewerHex" },
 			{ id: "numbers", label: "line numbers", lit: "viewerNumbers" },
+			{ id: "language", label: "language", dimmed: ["viewerHex"], submenu: "viewerLanguage" },
 			"-",
 			{ id: "line", label: "go to line…" },
 			{ id: "offset", label: "go to offset…" },
 			{ id: "percent", label: "go to percent…" },
 		],
+	},
+	viewerLanguage: {
+		title: "the quick viewer's language", opens: "the quick viewer menu's language",
+		items: [], entries: "\"plain\" then the languages commanderd colours (Files.View's languages), the one the viewer colours by checked; one colours the text by it (plain: none) and turns the colours on, a layout for reading off",
 	},
 	terminalPlaces: {
 		title: "places for a terminal", opens: "places dropped on a terminal; under the terminal's menu from Ctrl+Shift+F then X (the other pane's chosen entries)",

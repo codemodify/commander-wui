@@ -36,6 +36,10 @@
       --shadow: rgba(0,0,0,0.15);
       --hot: #ff8c1a;
       --on-hot: #1a0f00;
+      --syn-keyword: #8b1fa8; --syn-type: #0b6e8a; --syn-function: #795e26; --syn-constant: #b4232a;
+      --syn-number: #098658; --syn-string: #a31515; --syn-escape: #c2410c; --syn-comment: #6a737d;
+      --syn-operator: #3b3b3b; --syn-punctuation: #555; --syn-heading: #1964d0; --syn-link: #1964d0;
+      --syn-invalid: #c00000; --syn-inserted: #116329; --syn-deleted: #a40e26;
     }
     body[data-theme="dark"] {
       color-scheme: dark;
@@ -59,6 +63,10 @@
       --shadow: rgba(0,0,0,0.4);
       --hot: #ff8c1a;
       --on-hot: #1a0f00;
+      --syn-keyword: #c792ea; --syn-type: #4fc1c9; --syn-function: #dcdcaa; --syn-constant: #f78c6c;
+      --syn-number: #b5cea8; --syn-string: #ce9178; --syn-escape: #d7ba7d; --syn-comment: #7f8796;
+      --syn-operator: #c8ccd4; --syn-punctuation: #9aa1ae; --syn-heading: #6ca6ff; --syn-link: #6ca6ff;
+      --syn-invalid: #ff6b6b; --syn-inserted: #7ee787; --syn-deleted: #ff7b72;
     }
     body[data-theme="high-contrast-dark"] {
       color-scheme: dark;
@@ -82,6 +90,10 @@
       --shadow: rgba(0,0,0,0.8);
       --hot: #ff8c00;
       --on-hot: #000;
+      --syn-keyword: #ffff00; --syn-type: #00ffff; --syn-function: #ffffff; --syn-constant: #ff9eff;
+      --syn-number: #7fff7f; --syn-string: #ffb070; --syn-escape: #ffd700; --syn-comment: #c0c0c0;
+      --syn-operator: #ffffff; --syn-punctuation: #e0e0e0; --syn-heading: #ffff00; --syn-link: #00ffff;
+      --syn-invalid: #ff5050; --syn-inserted: #7fff7f; --syn-deleted: #ff7070;
     }
     body[data-theme="high-contrast-light"] {
       color-scheme: light;
@@ -105,6 +117,10 @@
       --shadow: rgba(0,0,0,0.2);
       --hot: #ff8c00;
       --on-hot: #000;
+      --syn-keyword: #0000cc; --syn-type: #005f5f; --syn-function: #000000; --syn-constant: #8b008b;
+      --syn-number: #005f00; --syn-string: #8b0000; --syn-escape: #8b4500; --syn-comment: #3a3a3a;
+      --syn-operator: #000000; --syn-punctuation: #222222; --syn-heading: #0000cc; --syn-link: #0000cc;
+      --syn-invalid: #cc0000; --syn-inserted: #005f00; --syn-deleted: #8b0000;
     }
     * { box-sizing: border-box; }
     /* the interface's text size (Settings, Ctrl+= / Ctrl+- / Ctrl+0): main.ts sets it, 1 = 100% */
@@ -692,6 +708,32 @@
     .qv-menu { flex: 0 0 auto; width: 22px; height: 22px; display: inline-flex; align-items: center; justify-content: center; border: 1px solid transparent; background: transparent; color: var(--fg-dim); border-radius: 3px; padding: 0; cursor: pointer; font-size: calc(14px * var(--text-scale)); }
     .qv-menu:hover { background: var(--panel-active); color: var(--fg); }
     .qv-menu[hidden] { display: none; }
+    .qv-tool { flex: 0 0 auto; width: 22px; height: 22px; display: inline-flex; align-items: center; justify-content: center; border: 1px solid transparent; background: transparent; color: var(--fg-dim); border-radius: 3px; padding: 0; cursor: pointer; }
+    .qv-tool:hover:not(:disabled) { background: var(--panel-active); color: var(--fg); }
+    .qv-tool.active { background: var(--accent); color: var(--on-accent); border-color: var(--accent); }
+    .qv-tool:disabled { opacity: 0.4; cursor: default; }
+    .qv-tool[hidden] { display: none; }
+    /* the quick viewer's syntax colours: a kind of token (commanderd's, codecs-text-syntax's) a class */
+    .syn-keyword { color: var(--syn-keyword); }
+    .syn-type { color: var(--syn-type); }
+    .syn-function { color: var(--syn-function); }
+    .syn-constant { color: var(--syn-constant); }
+    .syn-number { color: var(--syn-number); }
+    .syn-string { color: var(--syn-string); }
+    .syn-escape { color: var(--syn-escape); }
+    .syn-comment { color: var(--syn-comment); font-style: italic; }
+    .syn-operator { color: var(--syn-operator); }
+    .syn-punctuation { color: var(--syn-punctuation); }
+    .syn-heading { color: var(--syn-heading); font-weight: 600; }
+    .syn-emphasis { font-style: italic; }
+    .syn-strong { font-weight: 600; }
+    .syn-code { color: var(--syn-string); }
+    .syn-link { color: var(--syn-link); text-decoration: underline; }
+    .syn-quote { color: var(--syn-comment); }
+    .syn-marker { color: var(--syn-keyword); }
+    .syn-invalid { color: var(--syn-invalid); text-decoration: underline wavy; }
+    .syn-inserted { color: var(--syn-inserted); }
+    .syn-deleted { color: var(--syn-deleted); }
     #ctx-menu .item.lit .glyph-emoji, #ctx-submenu .item.lit .glyph-emoji { color: var(--accent); }
     /* Image branch: switch to flex centering + black background. */
     .qv-body.qv-image { display: flex; padding: 8px; align-items: center; justify-content: center; background: #000; }
@@ -802,6 +844,8 @@
         <div class="qv-header">
           <span class="qv-title" id="qv-title-left">—</span>
           <span class="qv-meta" id="qv-meta-left"></span>
+          <button type="button" class="qv-tool" id="qv-colours-left" data-ui="quickViewer.colours" data-action="viewerColours" data-kind="toggle" data-shows="viewerText" data-dimmed="viewerNoLanguage" data-lit="viewerColoured" title="Syntax colours" hidden><svg class="glyph"><use href="#icon-palette"/></svg></button>
+          <button type="button" class="qv-tool" id="qv-format-left" data-ui="quickViewer.format" data-action="viewerFormat" data-kind="toggle" data-shows="viewerText" data-dimmed="viewerNoLayout" data-lit="viewerFormatted" title="Format for reading (the file is not changed)" hidden><svg class="glyph"><use href="#icon-indent"/></svg></button>
           <button type="button" class="qv-menu" id="qv-menu-left" data-ui="quickViewer.menu" data-action="viewerMenu" data-menu="viewer" data-shows="viewerText" title="The viewer's menu" hidden>☰</button>
           <button type="button" class="qv-close" id="qv-close-left" data-ui="quickViewer.close" data-action="quickView" title="Close (Ctrl+Q)"><svg class="glyph"><use href="#icon-close"/></svg></button>
         </div>
@@ -849,6 +893,8 @@
         <div class="qv-header">
           <span class="qv-title" id="qv-title-right">—</span>
           <span class="qv-meta" id="qv-meta-right"></span>
+          <button type="button" class="qv-tool" id="qv-colours-right" data-ui="quickViewer.colours" data-action="viewerColours" data-kind="toggle" data-shows="viewerText" data-dimmed="viewerNoLanguage" data-lit="viewerColoured" title="Syntax colours" hidden><svg class="glyph"><use href="#icon-palette"/></svg></button>
+          <button type="button" class="qv-tool" id="qv-format-right" data-ui="quickViewer.format" data-action="viewerFormat" data-kind="toggle" data-shows="viewerText" data-dimmed="viewerNoLayout" data-lit="viewerFormatted" title="Format for reading (the file is not changed)" hidden><svg class="glyph"><use href="#icon-indent"/></svg></button>
           <button type="button" class="qv-menu" id="qv-menu-right" data-ui="quickViewer.menu" data-action="viewerMenu" data-menu="viewer" data-shows="viewerText" title="The viewer's menu" hidden>☰</button>
           <button type="button" class="qv-close" id="qv-close-right" data-ui="quickViewer.close" data-action="quickView" title="Close (Ctrl+Q)"><svg class="glyph"><use href="#icon-close"/></svg></button>
         </div>
