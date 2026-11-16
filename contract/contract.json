@@ -1411,14 +1411,6 @@
 			"action": "openFolder"
 		},
 		{
-			"id": "settings.web90",
-			"where": "dialog:settings",
-			"kind": "link",
-			"title": "https://web9dot0.net",
-			"text": "Web 9.0",
-			"action": "openLink"
-		},
-		{
 			"id": "settings.close",
 			"where": "dialog:settings",
 			"kind": "button",
@@ -3851,7 +3843,6 @@
 				"settings.addGroup",
 				"settings.configFolder",
 				"settings.dataFolder",
-				"settings.web90",
 				"settings.close",
 				"settings.removeGroup"
 			],
@@ -4073,11 +4064,6 @@
 					{
 						"text": "daemon's data …",
 						"link": "settings.dataFolder",
-						"side": "left"
-					},
-					{
-						"text": "powered by Web 9.0",
-						"link": "settings.web90",
 						"side": "left"
 					},
 					{
