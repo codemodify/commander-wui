@@ -78,3 +78,12 @@ test("Colouring asks a guessed block again until it is exact", async () => {
 	assert.deepEqual(colouring.spans(0, 10), [0, 1, 2]);
 	colouring.close();
 });
+
+test("one quick viewer: the format pages its layout in the same text view, never a second", async () => {
+	// the owner, 2026-11-15: F once opened the layout in a second view under the viewer
+	const { readFileSync } = await import("node:fs");
+	const source = readFileSync(new URL("./viewer.ts", import.meta.url), "utf8");
+	assert.equal(source.match(/new TextView\(/g)?.length, 1, "viewer.ts makes one TextView a file");
+	assert.match(source, /text\.setSource\(read, update\.size/, "the layout is paged by setSource");
+	assert.match(source, /text\.setSource\(entry\.raw\.read, entry\.raw\.size\)/, "F again pages the file's own bytes");
+});

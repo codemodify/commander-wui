@@ -60,7 +60,7 @@ interface Prefs {
  * show, the bar, the status line; the menu's commands.
  */
 class TextView {
-	readonly view: FileView;
+	view: FileView;
 	private readonly lines: HTMLElement;
 	private readonly bar: HTMLElement;
 	private readonly thumb: HTMLElement;
@@ -141,16 +141,26 @@ class TextView {
 		this.colouring?.close();
 	}
 
-	/** remove closes the view and takes it out of the body. */
-	remove(): void {
-		this.close();
-		for (const part of this.parts) part.remove();
-	}
-
-	/** setShown shows or hides the view (a layout for reading shows over the file's own). */
-	setShown(shown: boolean): void {
-		for (const part of this.parts) part.hidden = !shown;
-		if (shown) this.measure();
+	/**
+	 * setSource pages other bytes in this same view (the file's own, or its
+	 * layout for reading: the owner, 2026-11-15, one quick viewer, never a
+	 * second under it), from their top, wrap and line numbers kept, hex
+	 * off, the search and what runs dropped.
+	 */
+	setSource(read: (offset: number, limit: number, signal?: AbortSignal) => Promise<Uint8Array>, size: number): Promise<void> {
+		return this.run(async () => {
+			this.busy?.control.abort();
+			this.busy = null;
+			this.view.stopCount();
+			const old = this.view;
+			const view = new FileView(read, size);
+			view.wrap = old.wrap;
+			view.numbers = old.numbers;
+			view.onCount = () => this.countMoved();
+			this.view = view;
+			this.search = null;
+			this.frame = null;
+		}).then(() => this.measure());
 	}
 
 	/** setColouring colours the text by colouring (null: plain), the one before closed. */
@@ -527,11 +537,11 @@ class TextView {
 	}
 }
 
-/** Layout is a text laid out for reading: its view's ID and text view once ready; control ends it. */
+/** Layout is a text laid out for reading, paged in the viewer's one view once ready: its view's ID; control ends it. */
 interface Layout {
 	control: AbortController;
 	id?: string;
-	text?: TextView;
+	ready: boolean;
 }
 
 /** Entry is what a pane's viewer shows: the place, its load's control, its text view, commanderd's view of it, a layout for reading. */
@@ -542,6 +552,9 @@ interface Entry {
 	view?: ViewUpdate;
 	viewControl?: AbortController;
 	layout?: Layout;
+	/** raw reads the file's own bytes (what F goes back to); meta is the header's words for it. */
+	raw?: { read: (offset: number, limit: number, signal?: AbortSignal) => Promise<Uint8Array>; size: number };
+	meta?: string;
 }
 
 /** initViewer sets openViewer, closeViewer and cursorMoved (the open viewer follows the other pane's cursor). */
@@ -557,7 +570,7 @@ export function initViewer(app: App): void {
 	const formatButton = (pane: string) => byId<HTMLButtonElement>(`qv-format-${pane}`);
 
 	/** current is the text view a pane's viewer shows: the layout for reading over the file's own. */
-	const current = (entry: Entry | undefined): TextView | undefined => entry?.layout?.text ?? entry?.text;
+	const current = (entry: Entry | undefined): TextView | undefined => entry?.text;
 
 	/** tools sets the header's toggles: shown with a text, dimmed without a language (a layout), lit while on. */
 	const tools = (pane: string) => {
@@ -625,66 +638,70 @@ export function initViewer(app: App): void {
 	/** format lays the file out for reading in a view of its own (a temporary file of commanderd's), or goes back to the file's own. */
 	const format = (pane: string, on: boolean) => {
 		const entry = shown.get(pane);
-		const raw = entry?.text;
-		if (!entry || !raw) return;
+		const text = entry?.text;
+		if (!entry || !text || !entry.raw) return;
+		const meta = byId(`qv-meta-${pane}`);
 		if (!on) {
+			// back to the file as it is, in the same view
 			const layout = entry.layout;
 			entry.layout = undefined;
 			layout?.control.abort();
-			layout?.text?.remove();
-			raw.busyWith(null);
-			raw.setShown(true);
-			const want = prefs.get(pane)!;
-			if (raw.view.wrap !== want.wrap) void raw.setWrap(want.wrap);
-			if (raw.view.numbers !== want.numbers) raw.setNumbers(want.numbers);
-			colour(pane, want.colours);
+			text.busyWith(null);
+			meta.textContent = entry.meta ?? "";
+			if (layout?.ready) {
+				text.formatted = false;
+				void text.setSource(entry.raw.read, entry.raw.size).then(() => colour(pane, prefs.get(pane)!.colours));
+			}
 			tools(pane);
 			return;
 		}
 		if (entry.layout || !entry.view?.formats) return;
 		const control = new AbortController();
-		const layout: Layout = { control };
+		const layout: Layout = { control, ready: false };
 		entry.layout = layout;
 		const signal = AbortSignal.any([control.signal, entry.control.signal]);
 		const live = () => !signal.aborted && entry.layout === layout && shown.get(pane) === entry;
-		raw.busyWith("formatting 0%", 0, () => {
+		const progress = (done: number) => {
+			meta.textContent = `formatting ${Math.floor(done * 100)}%`;
+			text.busyWith(`formatting ${Math.floor(done * 100)}%`, done);
+		};
+		text.busyWith("formatting 0%", 0, () => {
 			if (entry.layout !== layout) return;
 			format(pane, false);
-			raw.say("Format stopped");
+			text.say("Format stopped");
 		});
+		progress(0);
 		tools(pane);
-		const body = byId(`qv-body-${pane}`);
 		void (async () => {
 			try {
 				const stream = await app.api.files.View({ place: entry.place, language: entry.view?.language ?? "", format: true }, { signal });
 				for await (const update of stream) {
 					if (!live()) return;
 					if (!update.ready) {
-						const done = update.total ? (update.done ?? 0) / update.total : 0;
-						raw.busyWith(`formatting ${Math.floor(done * 100)}%`, done);
+						progress(update.total ? (update.done ?? 0) / update.total : 0);
 						continue;
 					}
-					raw.busyWith(null);
+					text.busyWith(null);
+					meta.textContent = entry.meta ?? "";
 					const id = update.id;
 					const read = async (offset: number, limit: number, more?: AbortSignal): Promise<Uint8Array> => {
 						const both = more ? AbortSignal.any([more, signal]) : signal;
 						const bytes = await app.api.files.Read({ place: entry.place, view: id, offset, limit }, { signal: both });
 						return bytes.readAll();
 					};
-					const text = new TextView(body, read, update.size ?? 0, prefs.get(pane)!, false);
-					text.language = update.language ?? "";
-					text.formatted = true;
-					text.onHex = () => tools(pane);
+					// the layout paged in this same view, in place of the file's bytes
 					layout.id = id;
-					layout.text = text;
-					raw.setShown(false);
+					layout.ready = true;
+					text.formatted = true;
+					await text.setSource(read, update.size ?? 0);
 					colour(pane, prefs.get(pane)!.colours);
 				}
 			} catch (error) {
 				if (!live()) return;
 				entry.layout = undefined;
-				raw.busyWith(null);
-				raw.say("Format: " + messageOf(error));
+				text.busyWith(null);
+				meta.textContent = entry.meta ?? "";
+				text.say("Format: " + messageOf(error));
 				tools(pane);
 			}
 		})();
@@ -694,7 +711,6 @@ export function initViewer(app: App): void {
 		const entry = shown.get(pane);
 		entry?.control.abort();
 		entry?.text?.close();
-		entry?.layout?.text?.close();
 		shown.delete(pane);
 		const root = document.getElementById(`quick-viewer-${pane}`);
 		if (root) root.hidden = true;
@@ -808,6 +824,8 @@ export function initViewer(app: App): void {
 			if (binary) describe(place, body, live);
 			const text = new TextView(body, read, total, prefs.get(pane)!, binary);
 			entry.text = text;
+			entry.raw = { read, size: total };
+			entry.meta = meta.textContent ?? "";
 			text.onHex = () => tools(pane);
 			menuButton(pane).hidden = false;
 			tools(pane);
