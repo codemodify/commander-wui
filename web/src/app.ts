@@ -85,8 +85,10 @@ export class Progress {
 
 /** Hooks are what one part of the page asks of another, set by the part that does it. */
 export interface Hooks {
-	/** viewerToggle is the quick viewer's toggle (the letter menu's Y and R): whether it can act now (a text shown), whether it is on, and its click; null when no viewer shows a text. */
-	viewerToggle?: (which: "colours" | "format", pane: string) => { disabled: boolean; lit: boolean; run: () => void } | null;
+	/** viewerKey gives a key typed while a quick viewer has the focus to it (target inside it): true when it took it. */
+	viewerKey?: (event: KeyboardEvent, chord: string, target: HTMLElement) => boolean;
+	/** focusViewer gives the quick viewer over pane the keyboard, telling whether one shows there. */
+	focusViewer?: (pane: string) => boolean;
 	/** openViewer shows a file in the quick viewer, in the pane opposite to pane. */
 	openViewer?: (pane: string, place: Place) => void;
 	/** closeViewer closes a pane's quick viewer (Esc), and tells whether one was open. */

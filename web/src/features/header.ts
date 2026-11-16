@@ -300,8 +300,6 @@ export const keymap: [string, [string, string][]][] = [
 		["Ctrl+Shift+F then K", "capture keys on / off"],
 		["Ctrl+Shift+F then R", "leave a terminal tab for the panes"],
 		["Ctrl+Shift+F then X", "a terminal: clear scrollback, close, paste full path / name, upload file"],
-		["Ctrl+Shift+F then Y", "the quick viewer's syntax colours on / off (while it shows a text)"],
-		["Ctrl+Shift+F then R", "the quick viewer's format for reading on / off (JSON, XML; while it shows a text and no terminal has the keys)"],
 	]],
 	["Operations queue", [
 		["F9", "open Ops Q"],

@@ -713,6 +713,9 @@
     .qv-tool.active { background: var(--accent); color: var(--on-accent); border-color: var(--accent); }
     .qv-tool:disabled { opacity: 0.4; cursor: default; }
     .qv-tool[hidden] { display: none; }
+    /* the quick viewer with the keyboard (a click into it, Tab): the focus ring */
+    .quick-viewer:has(.qv-body:focus) { outline: 2px solid var(--accent); outline-offset: -2px; }
+    .qv-body:focus { outline: none; }
     /* the quick viewer's syntax colours: a kind of token (commanderd's, codecs-text-syntax's) a class */
     .syn-keyword { color: var(--syn-keyword); }
     .syn-type { color: var(--syn-type); }
@@ -844,12 +847,12 @@
         <div class="qv-header">
           <span class="qv-title" id="qv-title-left">—</span>
           <span class="qv-meta" id="qv-meta-left"></span>
-          <button type="button" class="qv-tool" id="qv-colours-left" data-ui="quickViewer.colours" data-action="viewerColours" data-kind="toggle" data-shows="viewerText" data-dimmed="viewerNoLanguage" data-lit="viewerColoured" title="Syntax colours (Ctrl+Shift+F then Y)" hidden><svg class="glyph"><use href="#icon-palette"/></svg></button>
-          <button type="button" class="qv-tool" id="qv-format-left" data-ui="quickViewer.format" data-action="viewerFormat" data-kind="toggle" data-shows="viewerText" data-dimmed="viewerNoLayout" data-lit="viewerFormatted" title="Format for reading, the file not changed (Ctrl+Shift+F then R)" hidden><svg class="glyph"><use href="#icon-indent"/></svg></button>
+          <button type="button" class="qv-tool" id="qv-colours-left" data-ui="quickViewer.colours" data-action="viewerColours" data-kind="toggle" data-shows="viewerText" data-dimmed="viewerNoLanguage" data-lit="viewerColoured" title="Syntax colours (S, viewer focused)" hidden><svg class="glyph"><use href="#icon-palette"/></svg></button>
+          <button type="button" class="qv-tool" id="qv-format-left" data-ui="quickViewer.format" data-action="viewerFormat" data-kind="toggle" data-shows="viewerText" data-dimmed="viewerNoLayout" data-lit="viewerFormatted" title="Format for reading (F, viewer focused)" hidden><svg class="glyph"><use href="#icon-indent"/></svg></button>
           <button type="button" class="qv-menu" id="qv-menu-left" data-ui="quickViewer.menu" data-action="viewerMenu" data-menu="viewer" data-shows="viewerText" title="The viewer's menu" hidden>☰</button>
           <button type="button" class="qv-close" id="qv-close-left" data-ui="quickViewer.close" data-action="quickView" title="Close (Ctrl+Q)"><svg class="glyph"><use href="#icon-close"/></svg></button>
         </div>
-        <div class="qv-body" id="qv-body-left"></div>
+        <div class="qv-body" id="qv-body-left" tabindex="0" aria-label="the quick viewer: arrows, pages, Home, End scroll; F format for reading; S syntax colours; Escape back to the panes"></div>
       </div>
     </section>
     <section class="pane" data-pane="right">
@@ -893,12 +896,12 @@
         <div class="qv-header">
           <span class="qv-title" id="qv-title-right">—</span>
           <span class="qv-meta" id="qv-meta-right"></span>
-          <button type="button" class="qv-tool" id="qv-colours-right" data-ui="quickViewer.colours" data-action="viewerColours" data-kind="toggle" data-shows="viewerText" data-dimmed="viewerNoLanguage" data-lit="viewerColoured" title="Syntax colours (Ctrl+Shift+F then Y)" hidden><svg class="glyph"><use href="#icon-palette"/></svg></button>
-          <button type="button" class="qv-tool" id="qv-format-right" data-ui="quickViewer.format" data-action="viewerFormat" data-kind="toggle" data-shows="viewerText" data-dimmed="viewerNoLayout" data-lit="viewerFormatted" title="Format for reading, the file not changed (Ctrl+Shift+F then R)" hidden><svg class="glyph"><use href="#icon-indent"/></svg></button>
+          <button type="button" class="qv-tool" id="qv-colours-right" data-ui="quickViewer.colours" data-action="viewerColours" data-kind="toggle" data-shows="viewerText" data-dimmed="viewerNoLanguage" data-lit="viewerColoured" title="Syntax colours (S, viewer focused)" hidden><svg class="glyph"><use href="#icon-palette"/></svg></button>
+          <button type="button" class="qv-tool" id="qv-format-right" data-ui="quickViewer.format" data-action="viewerFormat" data-kind="toggle" data-shows="viewerText" data-dimmed="viewerNoLayout" data-lit="viewerFormatted" title="Format for reading (F, viewer focused)" hidden><svg class="glyph"><use href="#icon-indent"/></svg></button>
           <button type="button" class="qv-menu" id="qv-menu-right" data-ui="quickViewer.menu" data-action="viewerMenu" data-menu="viewer" data-shows="viewerText" title="The viewer's menu" hidden>☰</button>
           <button type="button" class="qv-close" id="qv-close-right" data-ui="quickViewer.close" data-action="quickView" title="Close (Ctrl+Q)"><svg class="glyph"><use href="#icon-close"/></svg></button>
         </div>
-        <div class="qv-body" id="qv-body-right"></div>
+        <div class="qv-body" id="qv-body-right" tabindex="0" aria-label="the quick viewer: arrows, pages, Home, End scroll; F format for reading; S syntax colours; Escape back to the panes"></div>
       </div>
     </section>
   </main>

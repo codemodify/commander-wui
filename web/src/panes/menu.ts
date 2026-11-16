@@ -232,18 +232,14 @@ export function menuHasLetters(): boolean {
 /**
  * menuLetter picks the item of the menu showing (of its submenu, when that
  * shows) whose letter was typed: it runs, or opens its submenu. A dimmed
- * item's letter does nothing; of two items sharing a letter, the first not
- * dimmed is picked.
+ * item's letter does nothing.
  */
 export function menuLetter(letter: string): void {
 	const scope = letterScope();
 	if (!scope) return;
 	const wanted = letter.toUpperCase();
-	// two items may share a letter where they are never active together for long (R: leave a
-	// terminal, the quick viewer's format): the first not dimmed is picked
-	const row = Array.from(scope.querySelectorAll<HTMLElement>(":scope > .item[data-key]"))
-		.find((found) => found.dataset.key === wanted && !found.classList.contains("disabled"));
-	row?.click();
+	const row = Array.from(scope.querySelectorAll<HTMLElement>(":scope > .item[data-key]")).find((found) => found.dataset.key === wanted);
+	if (row && !row.classList.contains("disabled")) row.click();
 }
 
 /** CursorKey is a key that moves a menu's cursor. */

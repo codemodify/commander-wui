@@ -43,6 +43,12 @@ export function wireKeys(shared: Shared, actions: Actions, chrome: (pane: PaneID
 		const letter = printable(event) && menuHasLetters();
 		// a menu showing takes its cursor's keys, from a terminal too
 		const inMenu = menuOpen() && menuChord(chord);
+		// a quick viewer with the focus takes its keys (scrolling, F, S, Escape, Tab)
+		if (!letter && !inMenu && target?.closest?.(".quick-viewer") && app.hooks.viewerKey?.(event, chord, target)) {
+			event.preventDefault();
+			event.stopPropagation();
+			return;
+		}
 		if (inTerminalHost(target)) {
 			// the terminal's own keys, unless the active pane shows files: then the keys are the panes'
 			if (showsTerminal(active) && !letter && !inMenu && !inTerminal.has(chord) && !(chord === "Escape" && menuOpen())) return;
@@ -89,7 +95,10 @@ export function wireKeys(shared: Shared, actions: Actions, chrome: (pane: PaneID
 	};
 
 	const handlers: Record<Action, (id: PaneID, chord: string) => void> = {
-		switchPane: (id) => shared.activate(other(id)),
+		// a quick viewer over the other pane takes its place in the focus order
+		switchPane: (id) => {
+			if (!app.hooks.focusViewer?.(other(id))) shared.activate(other(id));
+		},
 		open: (id) => void actions.open(id, shared.pane(id).cursorItem()),
 		up: (id) => actions.up(id),
 		back: (id) => actions.back(id),
@@ -228,10 +237,6 @@ export function wireKeys(shared: Shared, actions: Actions, chrome: (pane: PaneID
 			};
 		};
 		const click = (element: string) => () => document.getElementById(element)?.click();
-		const viewerToggle = (which: "colours" | "format"): MenuItem => {
-			const toggle = app.hooks.viewerToggle?.(which, id) ?? null;
-			return { disabled: !toggle || toggle.disabled, lit: toggle ? toggle.lit : undefined, run: () => toggle?.run() };
-		};
 		return {
 			home: { disabled: !tab, run: () => void actions.home(id) },
 			cdInto: { disabled: !tab, run: () => void chrome(id).cdInto() },
@@ -286,8 +291,6 @@ export function wireKeys(shared: Shared, actions: Actions, chrome: (pane: PaneID
 					app.hooks.focusPane?.(other(id));
 				},
 			},
-			viewerColours: viewerToggle("colours"),
-			viewerFormat: viewerToggle("format"),
 			terminalMenu: {
 				disabled: !showsTerminal(id),
 				run: () => {

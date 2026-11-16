@@ -637,7 +637,10 @@ export class Chrome {
 		const el = this.pane.el;
 		const list = el.list;
 		// any press in the pane makes it the active one
-		el.section.addEventListener("pointerdown", () => this.shared.activate(this.id), true);
+		// a click into a quick viewer gives it the focus and leaves the active pane as it is
+		el.section.addEventListener("pointerdown", (event) => {
+			if (!(event.target as Element | null)?.closest?.(".quick-viewer")) this.shared.activate(this.id);
+		}, true);
 		// A double click is the second click's count (event.detail), not a
 		// dblclick event: the first click may draw the rows again (the pane
 		// becoming the active one), and a browser sends dblclick only when

@@ -21,13 +21,18 @@
 // second view, the file laid out by commanderd into a temporary file as it
 // reads it (its progress in the status line, Stop), which the viewer then
 // pages through as a file of its own; the file itself is never changed.
-// Hex ignores both. No keys: the buttons and the menu only.
+// Hex ignores both. The viewer takes the focus by a click into it or by Tab
+// (it takes the covered pane's place in the focus order; the owner,
+// 2026-11-15): then the arrows, the pages, Home and End scroll it, F
+// toggles the format and S the colours (or the status line says why not),
+// Escape and Tab give the keys back to the pane whose file it shows; a pane
+// with the keys keeps its own F and S (type-to-search).
 
 import type { App } from "../app.ts";
 import { other, panes } from "../app.ts";
 import type { Place, ViewUpdate } from "../commanderapi.ts";
 import { failed, inputFor, viewerSearch, type ViewerSearchAnswer } from "../dialogs.ts";
-import { hideMenu, separator, showMenuBelow, type MenuItem } from "../panes/menu.ts";
+import { hideMenu, menuOpen, separator, showMenuBelow, type MenuItem } from "../panes/menu.ts";
 import { base, same } from "../places.ts";
 import { button, menuItems } from "../uitable.ts";
 import { displayOf } from "./display.ts";
@@ -505,6 +510,16 @@ class TextView {
 		return this.run(() => this.view.setHex(on)).then(() => this.onHex());
 	}
 
+	/** scrollBy scrolls the view by rows (the focused viewer's arrows and pages). */
+	scrollBy(rows: number): Promise<void> {
+		return this.run(() => this.view.scroll(rows));
+	}
+
+	/** page is how many rows a page key scrolls. */
+	get pageRows(): number {
+		return Math.max(1, this.view.rows - 1);
+	}
+
 	setNumbers(on: boolean): void {
 		this.prefs.numbers = on;
 		this.view.numbers = on;
@@ -557,7 +572,7 @@ export function initViewer(app: App): void {
 		colours.disabled = !language || text.view.hex;
 		colours.classList.toggle("active", text.coloured);
 		colours.setAttribute("aria-pressed", String(text.coloured));
-		colours.title = language ? `Syntax colours: ${language} (Ctrl+Shift+F then Y)` : "Syntax colours (Ctrl+Shift+F then Y)";
+		colours.title = language ? `Syntax colours: ${language} (S, viewer focused)` : "Syntax colours (S, viewer focused)";
 		format.disabled = !entry.view?.formats || raw.view.hex;
 		format.classList.toggle("active", !!entry.layout);
 		format.setAttribute("aria-pressed", String(!!entry.layout));
@@ -929,12 +944,60 @@ export function initViewer(app: App): void {
 		return true;
 	};
 
-	app.hooks.viewerToggle = (which, pane) => {
-		// the viewer the pane's file shows in (over the other pane), else the one over this pane
-		const target = [other(pane), pane].find((each) => current(shown.get(each)));
-		if (!target) return null;
-		const button = which === "colours" ? coloursButton(target) : formatButton(target);
-		return { disabled: button.hidden === true || button.disabled, lit: button.classList.contains("active"), run: () => button.click() };
+	app.hooks.focusViewer = (pane) => {
+		const root = document.getElementById(`quick-viewer-${pane}`);
+		if (!shown.has(pane) || !root || root.hidden) return false;
+		byId(`qv-body-${pane}`).focus();
+		return true;
+	};
+
+	app.hooks.viewerKey = (event, chord, target) => {
+		const pane = target.closest<HTMLElement>(".quick-viewer")?.id.replace("quick-viewer-", "") ?? "";
+		const entry = shown.get(pane);
+		if (!entry) return false;
+		const text = current(entry);
+		const back = () => {
+			(document.activeElement as HTMLElement | null)?.blur?.();
+			app.hooks.focusPane?.(other(pane));
+		};
+		const plain = !event.ctrlKey && !event.altKey && !event.metaKey;
+		// a header button with the focus keeps its Space and Enter
+		if (!target.classList.contains("qv-body") && (chord === "Space" || chord === "Enter")) return false;
+		switch (chord) {
+			case "Escape":
+			case "Tab":
+				if (menuOpen()) return false;
+				back();
+				return true;
+			case "ArrowUp": void text?.scrollBy(-1); return !!text;
+			case "ArrowDown": void text?.scrollBy(1); return !!text;
+			case "PageUp": void text?.scrollBy(-(text?.pageRows ?? 1)); return !!text;
+			case "PageDown":
+			case "Space": void text?.scrollBy(text?.pageRows ?? 1); return !!text;
+			case "Home": void text?.goToOffset(0); return !!text;
+			case "End": void text?.goToPercent(100); return !!text;
+		}
+		if (!plain || event.key.length !== 1) return false;
+		const key = event.key.toLowerCase();
+		if (key === "f") {
+			const why = !entry.text ? "F: only a text has a layout for reading"
+				: entry.text.view.hex ? "F: hex shows the file's own bytes"
+					: !entry.view?.formats ? "F: no layout for reading for this file (JSON and XML have one)" : "";
+			if (why) text?.say(why);
+			else format(pane, !entry.layout);
+		} else if (key === "s") {
+			const why = !text ? "S: only a text is coloured"
+				: text.view.hex ? "S: hex shows the file's own bytes"
+					: !entry.view?.language ? "S: no language to colour by (choose one in the ☰'s language)" : "";
+			if (why) text?.say(why);
+			else {
+				const on = !text!.coloured;
+				prefs.get(pane)!.colours = on;
+				colour(pane, on);
+			}
+		}
+		// every other letter is the viewer's, never the pane's type-to-search
+		return true;
 	};
 
 	for (const pane of panes) {
