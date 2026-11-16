@@ -228,6 +228,10 @@ export function wireKeys(shared: Shared, actions: Actions, chrome: (pane: PaneID
 			};
 		};
 		const click = (element: string) => () => document.getElementById(element)?.click();
+		const viewerToggle = (which: "colours" | "format"): MenuItem => {
+			const toggle = app.hooks.viewerToggle?.(which, id) ?? null;
+			return { disabled: !toggle || toggle.disabled, lit: toggle ? toggle.lit : undefined, run: () => toggle?.run() };
+		};
 		return {
 			home: { disabled: !tab, run: () => void actions.home(id) },
 			cdInto: { disabled: !tab, run: () => void chrome(id).cdInto() },
@@ -282,6 +286,8 @@ export function wireKeys(shared: Shared, actions: Actions, chrome: (pane: PaneID
 					app.hooks.focusPane?.(other(id));
 				},
 			},
+			viewerColours: viewerToggle("colours"),
+			viewerFormat: viewerToggle("format"),
 			terminalMenu: {
 				disabled: !showsTerminal(id),
 				run: () => {

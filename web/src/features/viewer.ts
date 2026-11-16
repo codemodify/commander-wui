@@ -557,7 +557,7 @@ export function initViewer(app: App): void {
 		colours.disabled = !language || text.view.hex;
 		colours.classList.toggle("active", text.coloured);
 		colours.setAttribute("aria-pressed", String(text.coloured));
-		colours.title = language ? `Syntax colours (${language})` : "Syntax colours";
+		colours.title = language ? `Syntax colours: ${language} (Ctrl+Shift+F then Y)` : "Syntax colours (Ctrl+Shift+F then Y)";
 		format.disabled = !entry.view?.formats || raw.view.hex;
 		format.classList.toggle("active", !!entry.layout);
 		format.setAttribute("aria-pressed", String(!!entry.layout));
@@ -927,6 +927,14 @@ export function initViewer(app: App): void {
 		if (!shown.has(pane)) return false;
 		close(pane);
 		return true;
+	};
+
+	app.hooks.viewerToggle = (which, pane) => {
+		// the viewer the pane's file shows in (over the other pane), else the one over this pane
+		const target = [other(pane), pane].find((each) => current(shown.get(each)));
+		if (!target) return null;
+		const button = which === "colours" ? coloursButton(target) : formatButton(target);
+		return { disabled: button.hidden === true || button.disabled, lit: button.classList.contains("active"), run: () => button.click() };
 	};
 
 	for (const pane of panes) {

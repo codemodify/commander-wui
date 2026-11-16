@@ -1,5 +1,5 @@
 {
-	"about": "The quick viewer's syntax colours and format for reading (the owner, 2026-11-14: on demand, no keys): a one-line JSON file (docs/notes/data.json) shows as it is, both toggles off; Format lays it out indented (a view of commanderd's, the file unchanged), the colours colour it; the ☰'s language shows JSON checked, plain turns the colours off and the layout goes; hex dims both. A plain text has no language: both dimmed.",
+	"about": "The quick viewer's syntax colours and format for reading (the owner, 2026-11-14: on demand, no keys): a one-line JSON file (docs/notes/data.json) shows as it is, both toggles off; Format lays it out indented (a view of commanderd's, the file unchanged), the colours colour it; the ☰'s language shows JSON checked, plain turns the colours off and the layout goes; hex dims both. A plain text has no language: both dimmed. The keys (the owner, 2026-11-15): Ctrl+Shift+F then Y toggles the colours, then R the format, dimmed in the letter menu while no viewer shows a text.",
 	"uis": ["web", "desktop", "terminal"],
 	"steps": [
 		{ "go": "docs/notes" },
@@ -37,7 +37,25 @@
 		{ "click": "quickViewer.menu" },
 		{ "pick": "viewer.hex" },
 		{ "expectButton": "quickViewer.format", "dimmed": false },
+		{ "press": "Ctrl+Shift+F" },
+		{ "expectMenu": "commands" },
+		{ "expectMenuItem": "commands.viewerFormat", "dimmed": false, "lit": false },
+		{ "expectMenuItem": "commands.viewerColours", "dimmed": false, "lit": true },
+		{ "press": "R", "note": "the format by its keys" },
+		{ "expectViewer": true, "text": "  \"name\": \"commander\",", "timeout": 10000 },
+		{ "expectButton": "quickViewer.format", "lit": true },
+		{ "press": "Ctrl+Shift+F" },
+		{ "press": "Y", "note": "the colours off by their keys" },
+		{ "expectButton": "quickViewer.colours", "lit": false },
+		{ "press": "Ctrl+Shift+F" },
+		{ "press": "R" },
+		{ "expectButton": "quickViewer.format", "lit": false },
+		{ "expectViewer": true, "text": "{\"name\":\"commander\",\"list\":[1,2,3]" },
 		{ "click": "quickViewer.close" },
-		{ "expectViewer": false }
+		{ "expectViewer": false },
+		{ "press": "Ctrl+Shift+F" },
+		{ "expectMenuItem": "commands.viewerColours", "dimmed": true },
+		{ "expectMenuItem": "commands.viewerFormat", "dimmed": true },
+		{ "press": "Escape" }
 	]
 }

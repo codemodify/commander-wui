@@ -756,6 +756,16 @@
 				"does": "a terminal: clear scrollback, close, paste full path / name, upload file"
 			},
 			{
+				"section": "Commands (Ctrl+Shift+F, then a letter)",
+				"keys": "Ctrl+Shift+F then Y",
+				"does": "the quick viewer's syntax colours on / off (while it shows a text)"
+			},
+			{
+				"section": "Commands (Ctrl+Shift+F, then a letter)",
+				"keys": "Ctrl+Shift+F then R",
+				"does": "the quick viewer's format for reading on / off (JSON, XML; while it shows a text and no terminal has the keys)"
+			},
+			{
 				"section": "Operations queue",
 				"keys": "F9",
 				"does": "open Ops Q"
@@ -987,7 +997,7 @@
 			"id": "quickViewer.colours",
 			"where": "quickViewer",
 			"kind": "toggle",
-			"title": "Syntax colours",
+			"title": "Syntax colours (Ctrl+Shift+F then Y)",
 			"icon": "icon-palette",
 			"action": "viewerColours",
 			"shows": "viewerText",
@@ -1000,7 +1010,7 @@
 			"id": "quickViewer.format",
 			"where": "quickViewer",
 			"kind": "toggle",
-			"title": "Format for reading (the file is not changed)",
+			"title": "Format for reading, the file not changed (Ctrl+Shift+F then R)",
 			"icon": "icon-indent",
 			"action": "viewerFormat",
 			"shows": "viewerText",
@@ -3138,6 +3148,22 @@
 					"path": "Ctrl+Shift+F X",
 					"icon": "icon-terminal",
 					"action": "terminalMenu"
+				},
+				{
+					"id": "viewerColours",
+					"label": "syntax colours in the quick viewer",
+					"key": "Y",
+					"path": "Ctrl+Shift+F Y",
+					"icon": "icon-palette",
+					"action": "viewerColours"
+				},
+				{
+					"id": "viewerFormat",
+					"label": "format for reading in the quick viewer",
+					"key": "R",
+					"path": "Ctrl+Shift+F R",
+					"icon": "icon-indent",
+					"action": "viewerFormat"
 				}
 			]
 		},

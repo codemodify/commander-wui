@@ -5,7 +5,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { bindingUIs, bindings, boundElsewhere, chordOf, filesOnly, inTerminal, letterMenus, notInWeb, printable, type LetterItem } from "./keytable.ts";
+import { bindingUIs, bindings, boundElsewhere, chordOf, filesOnly, inTerminal, letterMenus, sharedLetters, notInWeb, printable, type LetterItem } from "./keytable.ts";
 
 type Keymap = [string, [string, string][]][];
 
@@ -101,8 +101,12 @@ test("each X then Y row is a letter menu's item, and each item a row", () => {
 
 test("a letter menu's letters are one each, and each item does something or opens a submenu", () => {
 	const check = (where: string, items: readonly LetterItem[]) => {
-		const letters = items.map((item) => item.key.toUpperCase());
+		const shared = sharedLetters[where] ?? {};
+		const letters = items.filter((item) => !shared[item.key.toUpperCase()]).map((item) => item.key.toUpperCase());
 		assert.equal(new Set(letters).size, letters.length, `${where}: a letter twice`);
+		for (const [letter, actions] of Object.entries(shared)) {
+			assert.deepEqual(items.filter((item) => item.key.toUpperCase() === letter).map((item) => item.action), actions, `${where} ${letter}: the pair sharing it`);
+		}
 		for (const item of items) {
 			assert.ok(item.key.length === 1, `${where}: "${item.key}" is not one key`);
 			assert.ok(!!item.action !== !!item.children?.length, `${where} ${item.key}: an action or a submenu`);

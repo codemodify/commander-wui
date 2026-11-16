@@ -157,7 +157,7 @@ export type MenuAction =
 	| "home" | "cdInto"
 	| "newFile" | "clone" | "compare" | "copyPath" | "symlink" | "unpack" | "pack" | "openWith" | "openInTerminal"
 	| "stash" | "showStash" | "note" | "hidden" | "sortName" | "sortTime" | "sortSize" | "download"
-	| "settings" | "help" | "captureKeys" | "leaveTerminal" | "terminalMenu";
+	| "settings" | "help" | "captureKeys" | "leaveTerminal" | "terminalMenu" | "viewerColours" | "viewerFormat";
 
 /** LetterItem is a letter menu's item: its letter, its label, its icon, and what it does or the submenu it opens (a submenu's item has an id). */
 export interface LetterItem {
@@ -218,7 +218,23 @@ export const letterMenus: Readonly<Record<string, readonly LetterItem[]>> = {
 		{ key: "K", label: "capture keys", icon: "icon-keyboard", action: "captureKeys" },
 		{ key: "R", label: "leave the terminal for the panes", icon: "icon-arrow-right", action: "leaveTerminal" },
 		{ key: "X", label: "the terminal…", icon: "icon-terminal", action: "terminalMenu" },
+		// the quick viewer's toggles (the owner, 2026-11-15), active while it shows a text; R shares
+		// its letter with leaving a terminal, which is active only while a terminal has the keys:
+		// the letter picks the first of them not dimmed
+		{ key: "Y", label: "syntax colours in the quick viewer", icon: "icon-palette", action: "viewerColours" },
+		{ key: "R", label: "format for reading in the quick viewer", icon: "icon-indent", action: "viewerFormat" },
 	],
+};
+
+/**
+ * sharedLetters are the letters two items of a letter menu share, by chord,
+ * each pair's actions: never active together in practice (the owner,
+ * 2026-11-15: R leaves a terminal while a terminal has the keys, and is the
+ * quick viewer's format for reading otherwise); the first not dimmed is
+ * picked. Every other letter is one item's.
+ */
+export const sharedLetters: Readonly<Record<string, Readonly<Record<string, readonly MenuAction[]>>>> = {
+	"Ctrl+Shift+F": { R: ["leaveTerminal", "viewerFormat"] },
 };
 
 /** KeyEvent is what chordOf reads of a KeyboardEvent. */
