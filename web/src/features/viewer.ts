@@ -1001,6 +1001,10 @@ export function initViewer(app: App): void {
 	};
 
 	for (const pane of panes) {
+		// the header's buttons leave the keyboard where it was (a pane, or the viewer), as the desktop's
+		for (const id of [`qv-colours-${pane}`, `qv-format-${pane}`, `qv-menu-${pane}`, `qv-close-${pane}`]) {
+			document.getElementById(id)?.addEventListener("mousedown", (event) => event.preventDefault());
+		}
 		document.getElementById(`qv-close-${pane}`)?.addEventListener("click", () => close(pane));
 		document.getElementById(`qv-colours-${pane}`)?.addEventListener("click", () => {
 			const text = current(shown.get(pane));
