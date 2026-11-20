@@ -199,3 +199,6 @@ commander-tui and commander-wui, and its rows in goframework's ledger,
 
 ## 2026-11-20: R202/R194 checked in real use
 - The pre-try gate (commander/e2e/smoke/vm.py, commander 76b3d11) now checks it on every run: vim open in a terminal tab, the connection dropped and back, vim quit, dropped and back again, then nothing typed at the shell. For the GUI and TUI the connection goes through a relay that drops it; for the web the page is reloaded and the server restarted. It PASSES (the codemodify scratchpad cmdgate/pt-r202c/). No code changed here. Details: ../commander/handover.md.
+
+## 2026-11-20: R211, destructive questions default to Cancel
+- Delete (the menu's and F8's), Remove sync pairing and remove connection open with Cancel as the default and the focus. OK and Delete keep their look and place. The contract prompts' `default` holds the three UIs together. The gate PASSES at scale 1.75. Details: ../commander/handover.md.
