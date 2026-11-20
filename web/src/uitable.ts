@@ -637,14 +637,16 @@ export interface PromptDef {
 	readonly text?: string;
 	readonly initial?: string;
 	readonly buttons?: Readonly<Record<string, string>>;
+	/** default is the button Enter presses and the keys start on where it is not the bar's primary: a question that loses data (delete, remove) defaults to its Cancel (the owner, 2026-11-20, goframework R211); the primary keeps its look and place. */
+	readonly default?: string;
 	readonly asks: string;
 }
 
 /** prompts are the words the code puts in the dialogs, by "<dialog>.<name>"; the code says them from here (fill). */
 export const prompts = {
-	"confirm.delete": { text: "delete {what}?", asks: "the entry menu's delete ({what}: \"name\" or \"n items\")" },
-	"confirm.removeSync": { text: "remove sync pairing \"{name}\"?", asks: "a sync job's Remove" },
-	"confirm.removeConnection": { text: "remove the connection \"{name}\"?\nIts tabs go home; its bookmarks and sync jobs go.", asks: "a saved connection's remove, in the connections menu" },
+	"confirm.delete": { text: "delete {what}?", default: "confirm.cancel", asks: "the entry menu's delete ({what}: \"name\" or \"n items\")" },
+	"confirm.removeSync": { text: "remove sync pairing \"{name}\"?", default: "confirm.cancel", asks: "a sync job's Remove" },
+	"confirm.removeConnection": { text: "remove the connection \"{name}\"?\nIts tabs go home; its bookmarks and sync jobs go.", default: "confirm.cancel", asks: "a saved connection's remove, in the connections menu" },
 	"input.newFolder": { title: "New folder name", asks: "F7; Create folder" },
 	"input.newFile": { title: "New file name", asks: "Create file" },
 	"confirm.renameTaken": { title: "\"{name}\" is taken", text: "Rename to the next free numbered name instead ({example})?", asks: "a rename (F2) onto a name taken: OK renames automatically (RenameRequest.auto)" },
@@ -672,7 +674,7 @@ export const prompts = {
 	"info.badGroupName": { text: "Invalid group name: use lowercase letters/digits/underscore/dash, and don't reuse a built-in name", asks: "Add custom group with a name it cannot take" },
 	"info.groupExists": { text: "That group already exists", asks: "Add custom group with a name it has" },
 	"opConfirm.transfer": { text: "{Verb} {what} to {destination}?", buttons: { "opConfirm.ok": "{Verb}", "opConfirm.queue": "{Verb} Q" }, asks: "F5, F6, paste ({Verb}: Copy or Move)" },
-	"opConfirm.delete": { text: "{Verb} {what}?", buttons: { "opConfirm.ok": "{Verb}", "opConfirm.queue": "{Verb} Q" }, asks: "F8, Delete ({Verb}: Delete; no Exclude filter)" },
+	"opConfirm.delete": { text: "{Verb} {what}?", buttons: { "opConfirm.ok": "{Verb}", "opConfirm.queue": "{Verb} Q" }, default: "opConfirm.cancel", asks: "F8, Delete ({Verb}: Delete; no Exclude filter)" },
 	"drop.entries": { text: "{what} → {folder}", asks: "entries dragged onto a pane's list" },
 	"opProgress.job": { title: "{Verbing}…", asks: "a job started now (Copying, Moving, Deleting, Syncing, Unpacking, Packing, Downloading; else Working)" },
 	"overwrite.conflict": {
@@ -703,6 +705,8 @@ export interface Said {
 	text: string;
 	initial: string;
 	buttons: Record<string, string>;
+	/** default is the button the keys start on and Enter presses where it is not the primary ("" for the primary). */
+	default: string;
 }
 
 /** say is a prompt's words with values filled in (an absent part is ""). */
@@ -710,7 +714,7 @@ export function say(id: PromptID, values: Readonly<Record<string, string | numbe
 	const def: PromptDef = prompts[id];
 	const buttons: Record<string, string> = {};
 	for (const [button, words] of Object.entries(def.buttons ?? {})) buttons[button] = fill(words, values);
-	return { title: fill(def.title ?? "", values), text: fill(def.text ?? "", values), initial: fill(def.initial ?? "", values), buttons };
+	return { title: fill(def.title ?? "", values), text: fill(def.text ?? "", values), initial: fill(def.initial ?? "", values), buttons, default: def.default ?? "" };
 }
 
 /** LayoutItem is a part of a dialog's body, top to bottom: words, a labelled value, a field (with the buttons beside it), a list, a button, or a section with a heading. */

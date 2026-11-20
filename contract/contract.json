@@ -3452,16 +3452,19 @@
 					{
 						"id": "confirm.delete",
 						"text": "delete {what}?",
+						"default": "confirm.cancel",
 						"asks": "the entry menu's delete ({what}: \"name\" or \"n items\")"
 					},
 					{
 						"id": "confirm.removeSync",
 						"text": "remove sync pairing \"{name}\"?",
+						"default": "confirm.cancel",
 						"asks": "a sync job's Remove"
 					},
 					{
 						"id": "confirm.removeConnection",
 						"text": "remove the connection \"{name}\"?\nIts tabs go home; its bookmarks and sync jobs go.",
+						"default": "confirm.cancel",
 						"asks": "a saved connection's remove, in the connections menu"
 					},
 					{
@@ -4327,6 +4330,7 @@
 							"opConfirm.ok": "{Verb}",
 							"opConfirm.queue": "{Verb} Q"
 						},
+						"default": "opConfirm.cancel",
 						"asks": "F8, Delete ({Verb}: Delete; no Exclude filter)"
 					}
 				]

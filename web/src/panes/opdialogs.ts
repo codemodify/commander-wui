@@ -131,7 +131,8 @@ export function confirmOp(verb: "copy" | "move" | "delete", what: string, destin
 		queue.onclick = () => finish("queue");
 		cancel.onclick = () => finish(null);
 		dialog.showModal();
-		setTimeout(() => ok.focus(), 0);
+		// a delete's keys start on Cancel (said.default: R211), a copy's or move's on {Verb}
+		setTimeout(() => (said.default === "opConfirm.cancel" ? cancel : ok).focus(), 0);
 	});
 }
 

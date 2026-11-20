@@ -34,8 +34,8 @@ export function info(message: string): Promise<void> {
 	});
 }
 
-/** confirm asks a yes or no question: true for OK. */
-export function confirm(message: string): Promise<boolean> {
+/** confirm asks a yes or no question: true for OK. The keys start on OK, or on Cancel where cancelFirst (a question that loses data: R211). */
+export function confirm(message: string, cancelFirst = false): Promise<boolean> {
 	const dialog = element<HTMLDialogElement>("confirm-dialog");
 	element("confirm-body").textContent = message;
 	return new Promise((resolve) => {
@@ -51,7 +51,7 @@ export function confirm(message: string): Promise<boolean> {
 		};
 		element<HTMLButtonElement>("confirm-cancel").onclick = () => dialog.close();
 		dialog.showModal();
-		element<HTMLButtonElement>("confirm-ok").focus();
+		element<HTMLButtonElement>(cancelFirst ? "confirm-cancel" : "confirm-ok").focus();
 	});
 }
 
@@ -112,7 +112,8 @@ export function tell(id: Extract<PromptID, `info.${string}`>, values: Values = {
 
 /** ask asks a confirm prompt: true for OK. */
 export function ask(id: Extract<PromptID, `confirm.${string}`>, values: Values = {}): Promise<boolean> {
-	return confirm(say(id, values).text);
+	const said = say(id, values);
+	return confirm(said.text, said.default === "confirm.cancel");
 }
 
 /** inputFor asks an input prompt: its title, its first value, its text above the field. */

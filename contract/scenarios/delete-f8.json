@@ -1,10 +1,15 @@
 {
-	"about": "F8 deletes the entry at the cursor after its dialog; Cancel keeps it",
+	"about": "F8 deletes the entry at the cursor after its dialog; Cancel keeps it, and so does Enter: Cancel is the delete's default (R211)",
 	"steps": [
 		{ "cursor": "hello.txt" },
 		{ "press": "F8" },
 		{ "expectDialog": "opConfirm" },
 		{ "click": "opConfirm.cancel" },
+		{ "expectNoDialog": "opConfirm" },
+		{ "expectFile": "hello.txt" },
+		{ "press": "F8" },
+		{ "expectDialog": "opConfirm" },
+		{ "press": "Enter" },
 		{ "expectNoDialog": "opConfirm" },
 		{ "expectFile": "hello.txt" },
 		{ "press": "F8" },

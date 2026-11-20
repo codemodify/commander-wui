@@ -75,7 +75,9 @@ Shape (version 1):
     right), `cancel` (the dismiss paired with it, just left of it);
   - `prompts[]`: what the code says in it (`id` "<dialog>.<name>",
     `title`, `text`, `initial` the field's first value, `buttons` {ID:
-    words} where they are not the buttons' own, `asks` what shows it):
+    words} where they are not the buttons' own, `default` the button
+    the keys start on and Enter presses where it is not the primary (a
+    question that loses data: its Cancel, R211), `asks` what shows it):
     the confirm's "delete {what}?", the op confirm's "{Verb} {what} to
     {destination}?", the question's "Yes"/"No"….
 
