@@ -18,6 +18,7 @@
 		{ "press": "Enter" },
 		{ "expectNoDialog": "overwrite" },
 		{ "expectFile": "docs/hello.txt", "content": "" },
+		{ "cursor": "hello.txt" },
 		{ "press": "F5" },
 		{ "expectDialog": "opConfirm" },
 		{ "click": "opConfirm.ok" },
