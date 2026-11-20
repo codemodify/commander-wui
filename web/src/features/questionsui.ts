@@ -95,7 +95,8 @@ export function initQuestions(app: App): void {
 		};
 		showing = { id: question.id, dialog: conflictDialog, fallback: { question: question.id, choice: "skip" }, settled: false };
 		conflictDialog.showModal();
-		setTimeout(() => byId(folder ? "overwrite-merge" : "overwrite-overwrite").focus(), 0);
+		// a folder's Merge (it loses nothing), a file's Skip, not Overwrite (R211: the prompt's default)
+		setTimeout(() => byId(folder ? "overwrite-merge" : "overwrite-skip").focus(), 0);
 	};
 
 	const showAsk = (question: Question) => {

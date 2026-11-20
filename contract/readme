@@ -77,7 +77,8 @@ Shape (version 1):
     `title`, `text`, `initial` the field's first value, `buttons` {ID:
     words} where they are not the buttons' own, `default` the button
     the keys start on and Enter presses where it is not the primary (a
-    question that loses data: its Cancel, R211), `asks` what shows it):
+    question that loses data: a delete's Cancel, a file conflict's Skip,
+    R211), `asks` what shows it):
     the confirm's "delete {what}?", the op confirm's "{Verb} {what} to
     {destination}?", the question's "Yes"/"No"….
 

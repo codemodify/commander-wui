@@ -637,7 +637,7 @@ export interface PromptDef {
 	readonly text?: string;
 	readonly initial?: string;
 	readonly buttons?: Readonly<Record<string, string>>;
-	/** default is the button Enter presses and the keys start on where it is not the bar's primary: a question that loses data (delete, remove) defaults to its Cancel (the owner, 2026-11-20, goframework R211); the primary keeps its look and place. */
+	/** default is the button Enter presses and the keys start on where it is not the bar's primary: a question that loses data defaults to the answer that loses none, a delete's or a removal's Cancel, a file conflict's Skip (the owner, 2026-11-20, goframework R211); the primary keeps its look and place. */
 	readonly default?: string;
 	readonly asks: string;
 }
@@ -681,6 +681,8 @@ export const prompts = {
 		title: "Overwrite?",
 		text: "\"{name}\" already exists.\n\n{Existing and Incoming: Size, Created, Modified}",
 		initial: "{name}",
+		// a file's conflict: Skip, not Overwrite (R211; Overwrite keeps its look and place); a folder's keeps Merge, which loses nothing
+		default: "overwrite.skip",
 		asks: "a copy or move whose target holds the name (the daemon's own title, when not \"The target holds this already\", in place of Overwrite?; its message after the table)",
 	},
 	"question.text": { title: "Input", text: "{message}", asks: "the daemon asks for a line (its own title, when it gives one, in place of the prompt's)" },

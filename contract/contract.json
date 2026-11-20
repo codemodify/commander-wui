@@ -4264,6 +4264,7 @@
 						"title": "Overwrite?",
 						"text": "\"{name}\" already exists.\n\n{Existing and Incoming: Size, Created, Modified}",
 						"initial": "{name}",
+						"default": "overwrite.skip",
 						"asks": "a copy or move whose target holds the name (the daemon's own title, when not \"The target holds this already\", in place of Overwrite?; its message after the table)"
 					}
 				]

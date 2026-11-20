@@ -92,14 +92,14 @@ test("contract: a dialog's words the code sets are its prompts' (uitable.ts)", (
 	assert.deepEqual(dialog("syncJob").items.map((item) => ("label" in item ? item.label ?? "" : "")), ["Job name", "Source", "Destination", "Interval (min)", ""]);
 });
 
-test("contract: a question that loses data defaults to its Cancel (R211), the others to the primary", () => {
+test("contract: a question that loses data defaults to the answer that loses none (R211), the others to the primary", () => {
 	const contract = generate();
 	const defaults: Record<string, string> = {};
 	for (const dialog of contract.dialogs) {
 		for (const prompt of dialog.layout?.prompts ?? []) {
 			if (!prompt.default) continue;
 			defaults[prompt.id] = prompt.default;
-			assert.ok(dialog.layout!.footer.some((item) => item.button === prompt.default && item.cancel), `${prompt.id}: ${prompt.default} is not its bar's Cancel`);
+			assert.ok(dialog.layout!.footer.some((item) => item.button === prompt.default && !item.primary), `${prompt.id}: ${prompt.default} is not a button of its bar's, or is its primary`);
 		}
 	}
 	assert.deepEqual(defaults, {
@@ -107,6 +107,7 @@ test("contract: a question that loses data defaults to its Cancel (R211), the ot
 		"confirm.removeSync": "confirm.cancel",
 		"confirm.removeConnection": "confirm.cancel",
 		"opConfirm.delete": "opConfirm.cancel",
+		"overwrite.conflict": "overwrite.skip",
 	});
 });
 

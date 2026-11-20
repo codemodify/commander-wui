@@ -1,5 +1,5 @@
 {
-	"about": "A file copied where another of its name is asks; Rename auto copies it as hello-01.txt, the one there kept. A folder copied onto one of its name asks Merge or New folder; New folder copies it into photos-01",
+	"about": "A file copied where another of its name is asks, Enter skips it (Skip the default, R211: the one there unchanged); Rename auto copies it as hello-01.txt, the one there kept. A folder copied onto one of its name asks Merge or New folder; New folder copies it into photos-01",
 	"steps": [
 		{ "go": "docs", "pane": "right" },
 		{ "activate": "right" },
@@ -11,6 +11,13 @@
 		{ "expectFile": "docs/hello.txt", "content": "" },
 		{ "activate": "left" },
 		{ "cursor": "hello.txt" },
+		{ "press": "F5" },
+		{ "expectDialog": "opConfirm" },
+		{ "click": "opConfirm.ok" },
+		{ "expectDialog": "overwrite", "timeout": 10000 },
+		{ "press": "Enter" },
+		{ "expectNoDialog": "overwrite" },
+		{ "expectFile": "docs/hello.txt", "content": "" },
 		{ "press": "F5" },
 		{ "expectDialog": "opConfirm" },
 		{ "click": "opConfirm.ok" },
