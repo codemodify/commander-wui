@@ -8,7 +8,7 @@
 // plugins bring.
 
 import type { App } from "../app.ts";
-import type { DaemonInfo } from "../commanderapi.ts";
+import { DeleteForGood, DeleteModeKey, DeleteToTrash, type DaemonInfo } from "../commanderapi.ts";
 import { pluginGroups, tildePath } from "../panes/rules.ts";
 import { failed, inputFor, tell } from "../dialogs.ts";
 import { argvSetting, formatCommandLine, parseArgvSetting, parseChoices, parseCommandLine } from "./argv.ts";
@@ -129,6 +129,10 @@ export function initSettings(app: App): void {
 	ssh.parentElement?.setAttribute("hidden", "");
 	ssh.parentElement!.style.display = "none";
 
+	// what a delete does on the daemon's disk (the owner, 2026-11-21)
+	const deleteMode = byId<HTMLSelectElement>("settings-delete-mode");
+	deleteMode.addEventListener("change", () => void set(DeleteModeKey, deleteMode.value));
+
 	// double-click
 	const doubleClick = byId<HTMLInputElement>("settings-dblclick-open");
 	doubleClick.addEventListener("change", () => void set(doubleClickKey, doubleClick.checked ? "true" : "false"));
@@ -223,6 +227,7 @@ export function initSettings(app: App): void {
 		for (const { select, key } of sizes) select.value = String(textSizeOf(settings()[key]));
 		for (const program of programs) fillProgram(program);
 		doubleClick.checked = settings()[doubleClickKey] === "true";
+		deleteMode.value = settings()[DeleteModeKey] === DeleteForGood ? DeleteForGood : DeleteToTrash;
 		for (const [group] of groups) {
 			const field = byId<HTMLInputElement>(`settings-ft-${group}`);
 			if (field !== typing) field.value = settings()[typeKey(group)] || defaults[group] || "";

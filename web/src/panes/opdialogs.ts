@@ -100,7 +100,7 @@ export interface OpAnswer {
  * confirmOp asks before a copy, move or delete: "Copy "a.txt" to /dest?",
  * with the Exclude filter (not for a delete), and the Queue button.
  */
-export function confirmOp(verb: "copy" | "move" | "delete", what: string, destination: string, settings: () => Readonly<Record<string, string>>): Promise<OpAnswer> {
+export function confirmOp(verb: "copy" | "move" | "delete" | "trash", what: string, destination: string, settings: () => Readonly<Record<string, string>>): Promise<OpAnswer> {
 	const dialog = element<HTMLDialogElement>("op-confirm-dialog");
 	const body = element("op-confirm-body");
 	const ok = element<HTMLButtonElement>("op-confirm-do");
@@ -108,12 +108,12 @@ export function confirmOp(verb: "copy" | "move" | "delete", what: string, destin
 	const cancel = element<HTMLButtonElement>("op-confirm-cancel");
 	filter ??= new ExcludeFilter(element("op-confirm-filter"), settings);
 	const Verb = verb.charAt(0).toUpperCase() + verb.slice(1);
-	const said = say(destination ? "opConfirm.transfer" : "opConfirm.delete", { Verb, what, destination });
+	const said = say(destination ? "opConfirm.transfer" : verb === "trash" ? "opConfirm.trash" : "opConfirm.deleteForGood", { Verb, what, destination });
 	body.textContent = said.text;
 	ok.textContent = said.buttons["opConfirm.ok"]!;
 	queue.textContent = said.buttons["opConfirm.queue"]!;
 	filter.reset();
-	filter.hidden = verb === "delete";
+	filter.hidden = verb === "delete" || verb === "trash";
 	const used = filter;
 	return new Promise((resolve) => {
 		let answer: OpAnswer["action"] = null;

@@ -295,6 +295,7 @@ export const keymap: [string, [string, string][]][] = [
 		["Ctrl+Shift+F then S then T", "sort by time"],
 		["Ctrl+Shift+F then S then S", "sort by size"],
 		["Ctrl+Shift+F then D", "download a URL"],
+		["Ctrl+Shift+F then B", "the trash: restore, remove for good, empty"],
 		["Ctrl+Shift+F then T", "settings"],
 		["Ctrl+Shift+F then H", "help"],
 		["Ctrl+Shift+F then K", "capture keys on / off"],

@@ -130,6 +130,8 @@ export interface Hooks {
 	showConnections?: (pane: string, anchor: HTMLElement) => void;
 	/** showSettings opens the settings. */
 	showSettings?: () => void;
+	/** showTrash opens the trash (features/trash.ts). */
+	showTrash?: () => void;
 	/** showHelp opens the help. */
 	showHelp?: () => void;
 }

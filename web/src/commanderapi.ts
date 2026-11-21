@@ -174,6 +174,7 @@ export interface Job {
 	error?: string;
 	pairing?: string;
 	resumable?: boolean;
+	trash?: boolean;
 }
 
 export interface JobControl {
@@ -200,6 +201,7 @@ export interface JobRequest {
 	excludes?: string[] | null;
 	pairing?: string;
 	queue?: boolean;
+	trash?: boolean;
 }
 
 export interface LaunchRequest {
@@ -422,6 +424,20 @@ export interface Theme {
 	theme: string;
 }
 
+export interface TrashItem {
+	id: string;
+	name: string;
+	location: string;
+	deleted?: string;
+	folder?: boolean;
+	size?: number;
+}
+
+export interface TrashListing {
+	items?: TrashItem[] | null;
+	unsupported?: string;
+}
+
 export interface Update {
 	version: number;
 	snapshot?: Snapshot | null;
@@ -488,6 +504,10 @@ export interface Files {
 	Size(input: Place, options?: CallOptions): Promise<Size>;
 	Stat(input: Place, options?: CallOptions): Promise<Entry>;
 	Symlink(input: SymlinkRequest, options?: CallOptions): Promise<void>;
+	TrashEmpty(options?: CallOptions): Promise<void>;
+	TrashList(options?: CallOptions): Promise<TrashListing>;
+	TrashRemove(input: TrashItem, options?: CallOptions): Promise<void>;
+	TrashRestore(input: TrashItem, options?: CallOptions): Promise<void>;
 	View(input: ViewRequest, options?: CallOptions): Promise<AsyncIterable<ViewUpdate>>;
 }
 
@@ -509,6 +529,10 @@ export function newFiles(caller: Caller): Files {
 		Size: (input: Place, options?: CallOptions) => caller.call(FilesAPI + ".Size", { value: input }, "value", options) as Promise<Size>,
 		Stat: (input: Place, options?: CallOptions) => caller.call(FilesAPI + ".Stat", { value: input }, "value", options) as Promise<Entry>,
 		Symlink: (input: SymlinkRequest, options?: CallOptions) => caller.call(FilesAPI + ".Symlink", { value: input }, "none", options) as Promise<void>,
+		TrashEmpty: (options?: CallOptions) => caller.call(FilesAPI + ".TrashEmpty", {}, "none", options) as Promise<void>,
+		TrashList: (options?: CallOptions) => caller.call(FilesAPI + ".TrashList", {}, "value", options) as Promise<TrashListing>,
+		TrashRemove: (input: TrashItem, options?: CallOptions) => caller.call(FilesAPI + ".TrashRemove", { value: input }, "none", options) as Promise<void>,
+		TrashRestore: (input: TrashItem, options?: CallOptions) => caller.call(FilesAPI + ".TrashRestore", { value: input }, "none", options) as Promise<void>,
 		View: (input: ViewRequest, options?: CallOptions) => caller.call(FilesAPI + ".View", { value: input }, "items", options) as Promise<AsyncIterable<ViewUpdate>>,
 	};
 }
@@ -659,6 +683,10 @@ export interface FilesImplementation {
 	Size(input: Place, context: HandlerContext): Promise<Size> | Size;
 	Stat(input: Place, context: HandlerContext): Promise<Entry> | Entry;
 	Symlink(input: SymlinkRequest, context: HandlerContext): Promise<void> | void;
+	TrashEmpty(context: HandlerContext): Promise<void> | void;
+	TrashList(context: HandlerContext): Promise<TrashListing> | TrashListing;
+	TrashRemove(input: TrashItem, context: HandlerContext): Promise<void> | void;
+	TrashRestore(input: TrashItem, context: HandlerContext): Promise<void> | void;
 	View(input: ViewRequest, context: HandlerContext): Promise<AsyncIterable<ViewUpdate>> | AsyncIterable<ViewUpdate>;
 }
 
@@ -682,6 +710,10 @@ export function implementFiles(implementation: FilesImplementation): Implementat
 			Size: { input: true, result: "value", call: (input: unknown, stream: unknown, context: HandlerContext) => implementation.Size(input as Place, context) },
 			Stat: { input: true, result: "value", call: (input: unknown, stream: unknown, context: HandlerContext) => implementation.Stat(input as Place, context) },
 			Symlink: { input: true, result: "none", call: (input: unknown, stream: unknown, context: HandlerContext) => implementation.Symlink(input as SymlinkRequest, context) },
+			TrashEmpty: { input: false, result: "none", call: (input: unknown, stream: unknown, context: HandlerContext) => implementation.TrashEmpty(context) },
+			TrashList: { input: false, result: "value", call: (input: unknown, stream: unknown, context: HandlerContext) => implementation.TrashList(context) },
+			TrashRemove: { input: true, result: "none", call: (input: unknown, stream: unknown, context: HandlerContext) => implementation.TrashRemove(input as TrashItem, context) },
+			TrashRestore: { input: true, result: "none", call: (input: unknown, stream: unknown, context: HandlerContext) => implementation.TrashRestore(input as TrashItem, context) },
 			View: { input: true, result: "items", call: (input: unknown, stream: unknown, context: HandlerContext) => implementation.View(input as ViewRequest, context) },
 		},
 	};
@@ -796,3 +828,6 @@ export const ColoursLimit = 262144;
 export const ColoursLine = 1048576;
 export const FormatLimit = 2147483648;
 export const FormatGrowth = 4;
+export const DeleteModeKey = "delete.mode";
+export const DeleteToTrash = "trash";
+export const DeleteForGood = "forever";

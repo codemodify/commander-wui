@@ -18,17 +18,18 @@ export function active(job: Job): boolean {
 	return job.phase === "planning" || job.phase === "running" || job.phase === "asking";
 }
 
-/** verb is the progress dialog's title for a job: "Copying…". */
-export function verb(kind: string): string {
+/** verb is the progress dialog's title for a job: "Copying…"; a delete to the trash "Moving to the trash…". */
+export function verb(kind: string, trash = false): string {
 	const verbs: Record<string, string> = {
-		copy: "Copying", move: "Moving", delete: "Deleting", mirror: "Syncing", unpack: "Unpacking", pack: "Packing", download: "Downloading",
+		copy: "Copying", move: "Moving", delete: trash ? "Moving to the trash" : "Deleting", mirror: "Syncing", unpack: "Unpacking", pack: "Packing", download: "Downloading",
 	};
 	return say("opProgress.job", { Verbing: verbs[kind] ?? "Working" }).title;
 }
 
-/** kindLabel is the queue's type column: "copy", "sync" for a pairing's run. */
+/** kindLabel is the queue's type column: "copy", "sync" for a pairing's run, "trash" for a delete to the trash. */
 export function kindLabel(job: Job): string {
 	if (job.pairing || job.kind === "mirror") return "sync";
+	if (job.kind === "delete" && job.trash) return "trash";
 	return job.kind || "job";
 }
 

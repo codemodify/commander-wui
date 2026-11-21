@@ -86,7 +86,7 @@ test("contract: the button bars are as the page's CSS places them", () => {
 test("contract: a dialog's words the code sets are its prompts' (uitable.ts)", () => {
 	const contract = generate();
 	const dialog = (id: string) => contract.dialogs.find((one) => one.id === id)!.layout;
-	assert.deepEqual(dialog("confirm").prompts?.map((prompt) => prompt.id), ["confirm.delete", "confirm.removeSync", "confirm.removeConnection", "confirm.renameTaken"]);
+	assert.deepEqual(dialog("confirm").prompts?.map((prompt) => prompt.id), ["confirm.trash", "confirm.deleteForGood", "confirm.removeSync", "confirm.removeConnection", "confirm.renameTaken", "confirm.emptyTrash", "confirm.removeTrash"]);
 	assert.equal(dialog("opConfirm").prompts?.find((prompt) => prompt.id === "opConfirm.transfer")?.text, "{Verb} {what} to {destination}?");
 	assert.deepEqual(dialog("opConfirm").footer.map((item) => item.label), ["{Verb} Q", "Cancel", "{Verb}"]);
 	assert.deepEqual(dialog("syncJob").items.map((item) => ("label" in item ? item.label ?? "" : "")), ["Job name", "Source", "Destination", "Interval (min)", ""]);
@@ -103,10 +103,14 @@ test("contract: a question that loses data defaults to the answer that loses non
 		}
 	}
 	assert.deepEqual(defaults, {
-		"confirm.delete": "confirm.cancel",
+		"confirm.trash": "confirm.cancel",
+		"confirm.deleteForGood": "confirm.cancel",
 		"confirm.removeSync": "confirm.cancel",
 		"confirm.removeConnection": "confirm.cancel",
-		"opConfirm.delete": "opConfirm.cancel",
+		"confirm.emptyTrash": "confirm.cancel",
+		"confirm.removeTrash": "confirm.cancel",
+		"opConfirm.trash": "opConfirm.cancel",
+		"opConfirm.deleteForGood": "opConfirm.cancel",
 		"overwrite.conflict": "overwrite.skip",
 		"question.confirmCancelFirst": "question.cancel",
 	});

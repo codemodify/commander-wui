@@ -282,6 +282,7 @@ export function wireKeys(shared: Shared, actions: Actions, chrome: (pane: PaneID
 			sortSize: sort("size"),
 			download: { disabled: !writable, run: click("download-btn") },
 			settings: { run: () => app.hooks.showSettings?.() },
+			trash: { run: () => app.hooks.showTrash?.() },
 			help: { run: () => app.hooks.showHelp?.() },
 			captureKeys: { subtitle: app.keysCaptured() ? "on" : "off", run: click("capture-keys-btn") },
 			leaveTerminal: {

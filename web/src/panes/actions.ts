@@ -3,7 +3,7 @@
 // that offer it (an entry's, a folder's).
 
 import { other, type PaneID } from "../app.ts";
-import type { ArchiveFormat, JobRequest, Place } from "../commanderapi.ts";
+import { DeleteForGood, DeleteModeKey, type ArchiveFormat, type JobRequest, type Place } from "../commanderapi.ts";
 import { ask, failed, inputFor, tell } from "../dialogs.ts";
 import * as places from "../places.ts";
 import type { Item } from "./entries.ts";
@@ -214,20 +214,26 @@ export class Actions {
 		if (await this.start({ kind, sources, target, excludes: answer.excludes, queue: answer.action === "queue" })) pane.clearSelection();
 	}
 
-	/** remove deletes entries: asked with the op-confirm dialog (F8, Delete), or a plain confirmation (the menu). */
+	/**
+	 * remove deletes entries: asked with the op-confirm dialog (F8, Delete), or a plain confirmation (the menu). On the
+	 * daemon's disk it moves them to the trash unless the setting says for good (the owner, 2026-11-21); in an archive
+	 * or on a connection, always for good. The question's words say which.
+	 */
 	async remove(id: PaneID, items: Item[], plain = false): Promise<void> {
 		const pane = this.pane(id);
 		if (items.length === 0 || pane.readOnly()) return;
 		const what = label(items.map((item) => item.entry.name));
+		const sources = items.map((item) => pane.placeOf(item));
+		const toTrash = this.settings()[DeleteModeKey] !== DeleteForGood && sources.every(onDisk);
 		let queue = false;
 		if (plain) {
-			if (!(await ask("confirm.delete", { what }))) return;
+			if (!(await ask(toTrash ? "confirm.trash" : "confirm.deleteForGood", { what }))) return;
 		} else {
-			const answer = await confirmOp("delete", what, "", () => this.settings());
+			const answer = await confirmOp(toTrash ? "trash" : "delete", what, "", () => this.settings());
 			if (!answer.action) return;
 			queue = answer.action === "queue";
 		}
-		if (await this.start({ kind: "delete", sources: items.map((item) => pane.placeOf(item)), queue })) pane.clearSelection();
+		if (await this.start({ kind: "delete", sources, queue, trash: toTrash })) pane.clearSelection();
 	}
 
 	/** clipboard puts the targets in the workspace's clipboard, cut or copied. */
@@ -559,4 +565,9 @@ export class Actions {
 		void this.shared.archives().then((list) => (this.archiveList = list));
 		return isArchive(name, this.archiveList);
 	}
+}
+
+/** onDisk tells a place on the daemon's own disk: no connection, no archive (where a delete may go to the trash). */
+export function onDisk(place: Place): boolean {
+	return !place.connection && !place.archive;
 }

@@ -115,6 +115,8 @@ export const conditions: Readonly<Record<string, string>> = {
 	viewerNoLayout: "the quick viewer's language has no layout for reading (JSON and XML have one), or it shows hex",
 	viewerFormatted: "the quick viewer shows the file laid out for reading (a virtual view: the file is not changed)",
 	alwaysHidden: "never shown (kept for the old UI's markup)",
+	trashNotListed: "the daemon's system does not let its trash be listed nor emptied (macOS: Finder's Trash); the note says so",
+	trashEmptyOrNotListed: "the trash holds nothing, or is not listed (macOS)",
 };
 
 /** buttons are the buttons the code makes, by ID. */
@@ -171,6 +173,8 @@ export const buttons = {
 	"connections.externalTerminal": { where: "menu:connections", icon: "icon-play", text: "ext", color: "green", title: "Open in external terminal (detached)", action: "sshExternal", shows: "localSession" },
 
 	// the dialogs' buttons the code makes
+	"trash.restore": { where: "dialog:trash", icon: "icon-arrow-left", title: "Restore", action: "restoreTrash" },
+	"trash.remove": { where: "dialog:trash", icon: "icon-trash", title: "Remove for good", action: "removeTrash" },
 	"opsQueue.pause": { where: "dialog:opsQueue", icon: "icon-pause", title: "Pause", action: "pauseJob", shows: "jobRunning" },
 	"opsQueue.resume": { where: "dialog:opsQueue", icon: "icon-play", title: "Resume", action: "resumeJob", shows: "jobPaused" },
 	"opsQueue.details": { where: "dialog:opsQueue", icon: "icon-info", title: "Details", action: "jobDetails", shows: "jobActive" },
@@ -567,15 +571,28 @@ export interface ListDef {
 
 /** lists are the dialogs' lists, by their field's ID; the Ops Q's and Sync Jobs' code lays its rows' buttons (and the cards' lines) out from here. */
 export const lists = {
+	"trash.items": {
+		row: [
+			{ icon: "the item's kind: a folder's or a file's" },
+			{ text: "{name}" },
+			{ text: "{location}", about: "where it was, where Restore puts it back" },
+			{ text: "{deleted}", about: "when it was moved in, as the lists write a time; empty where the trash does not say" },
+			{ text: "{size}", about: "a file's size; none for a folder" },
+			{ buttons: ["trash.restore"] },
+			{ buttons: ["trash.remove"] },
+		],
+		empty: "The trash is empty",
+		loading: "Reading the trash…",
+	},
 	"opsQueue.jobs": {
 		row: [
 			{ icon: "the job's kind" },
-			{ text: "{what} → {where}", about: "a delete: {what} and a skull; a sync job's: (sync: {name}) after" },
+			{ text: "{what} → {where}", about: "a delete for good: {what} and a skull (to the trash: no skull); a sync job's: (sync: {name}) after" },
 			{ text: "{PHASE}", about: "and (n msgs) when the job has failures" },
 			{ buttons: ["opsQueue.pause", "opsQueue.resume"] },
 			{ buttons: ["opsQueue.details", "opsQueue.run"] },
 			{ buttons: ["opsQueue.remove", "opsQueue.cancel"] },
-			{ text: "{KIND}" },
+			{ text: "{KIND}", about: "the job's kind; a delete to the trash: TRASH" },
 		],
 		empty: "empty",
 	},
@@ -644,7 +661,14 @@ export interface PromptDef {
 
 /** prompts are the words the code puts in the dialogs, by "<dialog>.<name>"; the code says them from here (fill). */
 export const prompts = {
-	"confirm.delete": { text: "delete {what}?", default: "confirm.cancel", asks: "the entry menu's delete ({what}: \"name\" or \"n items\")" },
+	"confirm.trash": {
+		text: "Move {what} to the trash?", buttons: { "confirm.ok": "Move to the trash" }, default: "confirm.cancel",
+		asks: "the entry menu's delete on the daemon's disk with the setting Move to the trash, the default ({what}: \"name\" or \"n items\")",
+	},
+	"confirm.deleteForGood": {
+		text: "Delete {what} for good?", buttons: { "confirm.ok": "Delete for good" }, default: "confirm.cancel",
+		asks: "the entry menu's delete with the setting Delete for good, and always in an archive or on a connection ({what}: \"name\" or \"n items\")",
+	},
 	"confirm.removeSync": { text: "remove sync pairing \"{name}\"?", default: "confirm.cancel", asks: "a sync job's Remove" },
 	"confirm.removeConnection": { text: "remove the connection \"{name}\"?\nIts tabs go home; its bookmarks and sync jobs go.", default: "confirm.cancel", asks: "a saved connection's remove, in the connections menu" },
 	"input.newFolder": { title: "New folder name", asks: "F7; Create folder" },
@@ -674,9 +698,25 @@ export const prompts = {
 	"info.badGroupName": { text: "Invalid group name: use lowercase letters/digits/underscore/dash, and don't reuse a built-in name", asks: "Add custom group with a name it cannot take" },
 	"info.groupExists": { text: "That group already exists", asks: "Add custom group with a name it has" },
 	"opConfirm.transfer": { text: "{Verb} {what} to {destination}?", buttons: { "opConfirm.ok": "{Verb}", "opConfirm.queue": "{Verb} Q" }, asks: "F5, F6, paste ({Verb}: Copy or Move)" },
-	"opConfirm.delete": { text: "{Verb} {what}?", buttons: { "opConfirm.ok": "{Verb}", "opConfirm.queue": "{Verb} Q" }, default: "opConfirm.cancel", asks: "F8, Delete ({Verb}: Delete; no Exclude filter)" },
+	"opConfirm.trash": {
+		text: "Move {what} to the trash?", buttons: { "opConfirm.ok": "Move to the trash", "opConfirm.queue": "Move to the trash Q" }, default: "opConfirm.cancel",
+		asks: "F8, Delete on the daemon's disk with the setting Move to the trash, the default (no Exclude filter)",
+	},
+	"opConfirm.deleteForGood": {
+		text: "Delete {what} for good?", buttons: { "opConfirm.ok": "Delete for good", "opConfirm.queue": "Delete for good Q" }, default: "opConfirm.cancel",
+		asks: "F8, Delete with the setting Delete for good, and always in an archive or on a connection (no Exclude filter)",
+	},
 	"drop.entries": { text: "{what} → {folder}", asks: "entries dragged onto a pane's list" },
-	"opProgress.job": { title: "{Verbing}…", asks: "a job started now (Copying, Moving, Deleting, Syncing, Unpacking, Packing, Downloading; else Working)" },
+	"opProgress.job": { title: "{Verbing}…", asks: "a job started now (Copying, Moving, Deleting, Moving to the trash, Syncing, Unpacking, Packing, Downloading; else Working)" },
+	"info.trashFailed": { text: "{what}: {error}", asks: "a trash call that failed (restore, remove, empty, list)" },
+	"confirm.emptyTrash": {
+		text: "Empty the trash? Everything in it is deleted for good, what other programs put there too.", buttons: { "confirm.ok": "Empty the trash" }, default: "confirm.cancel",
+		asks: "the trash's Empty the trash",
+	},
+	"confirm.removeTrash": {
+		text: "Remove {name} from the trash for good?", buttons: { "confirm.ok": "Remove for good" }, default: "confirm.cancel",
+		asks: "a trash item's Remove for good",
+	},
 	"overwrite.conflict": {
 		title: "Overwrite?",
 		text: "\"{name}\" already exists.\n\n{Existing and Incoming: Size, Created, Modified}",

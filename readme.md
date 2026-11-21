@@ -46,6 +46,7 @@ python3 ~/go/src/goframework.io/tools/app-workspace.py .   # writes go.work (ign
 go work use ../commander
 (cd ../commander/commanderapi && GOPROXY=off go run goframework.io/app-plugin/stub \
 	-typescript ../../commander-wui/web/src/commanderapi.ts -events Jobs=JobsEvents \
+	-values SyntaxKinds,ColoursLimit,ColoursLine,FormatLimit,FormatGrowth,DeleteModeKey,DeleteToTrash,DeleteForGood \
 	Workspace Files Jobs Terminals Connections Desktop Daemon)  # after changing the API
 (cd web && ./build.sh)                                      # after changing the page (writes contract/contract.json too)
 (cd web && node --test src/)                                # the page's tests, the contract's freshness among them

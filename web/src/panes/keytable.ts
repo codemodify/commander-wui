@@ -156,7 +156,7 @@ export type MenuAction =
 	| "bookmarkFolder" | "unbookmarkFolder"
 	| "home" | "cdInto"
 	| "newFile" | "clone" | "compare" | "copyPath" | "symlink" | "unpack" | "pack" | "openWith" | "openInTerminal"
-	| "stash" | "showStash" | "note" | "hidden" | "sortName" | "sortTime" | "sortSize" | "download"
+	| "stash" | "showStash" | "note" | "hidden" | "sortName" | "sortTime" | "sortSize" | "download" | "trash"
 	| "settings" | "help" | "captureKeys" | "leaveTerminal" | "terminalMenu";
 
 /** LetterItem is a letter menu's item: its letter, its label, its icon, and what it does or the submenu it opens (a submenu's item has an id). */
@@ -213,6 +213,7 @@ export const letterMenus: Readonly<Record<string, readonly LetterItem[]>> = {
 			],
 		},
 		{ key: "D", label: "download a URL", icon: "icon-download", action: "download" },
+		{ key: "B", label: "the trash", icon: "icon-trash", action: "trash" },
 		{ key: "T", label: "settings", icon: "icon-gear", action: "settings" },
 		{ key: "H", label: "help", icon: "icon-info", action: "help" },
 		{ key: "K", label: "capture keys", icon: "icon-keyboard", action: "captureKeys" },

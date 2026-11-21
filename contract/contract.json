@@ -732,6 +732,11 @@
 			},
 			{
 				"section": "Commands (Ctrl+Shift+F, then a letter)",
+				"keys": "Ctrl+Shift+F then B",
+				"does": "the trash: restore, remove for good, empty"
+			},
+			{
+				"section": "Commands (Ctrl+Shift+F, then a letter)",
 				"keys": "Ctrl+Shift+F then T",
 				"does": "settings"
 			},
@@ -1612,6 +1617,34 @@
 			"action": "background"
 		},
 		{
+			"id": "trash.x",
+			"where": "dialog:trash",
+			"kind": "button",
+			"title": "Close",
+			"icon": "icon-close",
+			"action": "close"
+		},
+		{
+			"id": "trash.empty",
+			"where": "dialog:trash",
+			"kind": "button",
+			"title": "Empty the trash",
+			"icon": "icon-trash",
+			"text": "Empty the trash",
+			"action": "emptyTrash",
+			"dimmed": [
+				"trashEmptyOrNotListed"
+			]
+		},
+		{
+			"id": "trash.close",
+			"where": "dialog:trash",
+			"kind": "button",
+			"title": "Close",
+			"text": "Close",
+			"action": "close"
+		},
+		{
 			"id": "opsQueue.x",
 			"where": "dialog:opsQueue",
 			"kind": "button",
@@ -2069,6 +2102,22 @@
 			"shows": "localSession"
 		},
 		{
+			"id": "trash.restore",
+			"where": "dialog:trash",
+			"kind": "button",
+			"title": "Restore",
+			"icon": "icon-arrow-left",
+			"action": "restoreTrash"
+		},
+		{
+			"id": "trash.remove",
+			"where": "dialog:trash",
+			"kind": "button",
+			"title": "Remove for good",
+			"icon": "icon-trash",
+			"action": "removeTrash"
+		},
+		{
 			"id": "opsQueue.pause",
 			"where": "dialog:opsQueue",
 			"kind": "button",
@@ -2355,6 +2404,12 @@
 			"shows": "alwaysHidden"
 		},
 		{
+			"id": "settings.deleteMode",
+			"where": "dialog:settings",
+			"kind": "select",
+			"about": "what a delete does on the daemon's disk: move to the trash (the default) or delete for good; in an archive or on a connection, always for good"
+		},
+		{
 			"id": "settings.doubleClick",
 			"where": "dialog:settings",
 			"kind": "checkbox"
@@ -2430,6 +2485,11 @@
 			"where": "dialog:opConfirm",
 			"kind": "excludes",
 			"shows": "notDelete"
+		},
+		{
+			"id": "trash.items",
+			"where": "dialog:trash",
+			"kind": "list"
 		},
 		{
 			"id": "opsQueue.jobs",
@@ -3092,6 +3152,14 @@
 					"action": "download"
 				},
 				{
+					"id": "trash",
+					"label": "the trash",
+					"key": "B",
+					"path": "Ctrl+Shift+F B",
+					"icon": "icon-trash",
+					"action": "trash"
+				},
+				{
 					"id": "settings",
 					"label": "settings",
 					"key": "T",
@@ -3413,6 +3481,11 @@
 						"id": "info.groupExists",
 						"text": "That group already exists",
 						"asks": "Add custom group with a name it has"
+					},
+					{
+						"id": "info.trashFailed",
+						"text": "{what}: {error}",
+						"asks": "a trash call that failed (restore, remove, empty, list)"
 					}
 				]
 			}
@@ -3450,10 +3523,22 @@
 				],
 				"prompts": [
 					{
-						"id": "confirm.delete",
-						"text": "delete {what}?",
+						"id": "confirm.trash",
+						"text": "Move {what} to the trash?",
+						"buttons": {
+							"confirm.ok": "Move to the trash"
+						},
 						"default": "confirm.cancel",
-						"asks": "the entry menu's delete ({what}: \"name\" or \"n items\")"
+						"asks": "the entry menu's delete on the daemon's disk with the setting Move to the trash, the default ({what}: \"name\" or \"n items\")"
+					},
+					{
+						"id": "confirm.deleteForGood",
+						"text": "Delete {what} for good?",
+						"buttons": {
+							"confirm.ok": "Delete for good"
+						},
+						"default": "confirm.cancel",
+						"asks": "the entry menu's delete with the setting Delete for good, and always in an archive or on a connection ({what}: \"name\" or \"n items\")"
 					},
 					{
 						"id": "confirm.removeSync",
@@ -3472,6 +3557,24 @@
 						"title": "\"{name}\" is taken",
 						"text": "Rename to the next free numbered name instead ({example})?",
 						"asks": "a rename (F2) onto a name taken: OK renames automatically (RenameRequest.auto)"
+					},
+					{
+						"id": "confirm.emptyTrash",
+						"text": "Empty the trash? Everything in it is deleted for good, what other programs put there too.",
+						"buttons": {
+							"confirm.ok": "Empty the trash"
+						},
+						"default": "confirm.cancel",
+						"asks": "the trash's Empty the trash"
+					},
+					{
+						"id": "confirm.removeTrash",
+						"text": "Remove {name} from the trash for good?",
+						"buttons": {
+							"confirm.ok": "Remove for good"
+						},
+						"default": "confirm.cancel",
+						"asks": "a trash item's Remove for good"
 					}
 				]
 			}
@@ -3809,6 +3912,7 @@
 				"settings.terminal",
 				"settings.compare",
 				"settings.sshClient",
+				"settings.deleteMode",
 				"settings.doubleClick",
 				"settings.types.video",
 				"settings.types.audio",
@@ -3918,6 +4022,11 @@
 							"settings.compareAdd",
 							"settings.compareRemove"
 						]
+					},
+					{
+						"field": "settings.deleteMode",
+						"kind": "select",
+						"label": "Delete (F8)"
 					},
 					{
 						"field": "settings.doubleClick",
@@ -4325,14 +4434,24 @@
 						"asks": "F5, F6, paste ({Verb}: Copy or Move)"
 					},
 					{
-						"id": "opConfirm.delete",
-						"text": "{Verb} {what}?",
+						"id": "opConfirm.trash",
+						"text": "Move {what} to the trash?",
 						"buttons": {
-							"opConfirm.ok": "{Verb}",
-							"opConfirm.queue": "{Verb} Q"
+							"opConfirm.ok": "Move to the trash",
+							"opConfirm.queue": "Move to the trash Q"
 						},
 						"default": "opConfirm.cancel",
-						"asks": "F8, Delete ({Verb}: Delete; no Exclude filter)"
+						"asks": "F8, Delete on the daemon's disk with the setting Move to the trash, the default (no Exclude filter)"
+					},
+					{
+						"id": "opConfirm.deleteForGood",
+						"text": "Delete {what} for good?",
+						"buttons": {
+							"opConfirm.ok": "Delete for good",
+							"opConfirm.queue": "Delete for good Q"
+						},
+						"default": "opConfirm.cancel",
+						"asks": "F8, Delete with the setting Delete for good, and always in an archive or on a connection (no Exclude filter)"
 					}
 				]
 			}
@@ -4386,7 +4505,83 @@
 					{
 						"id": "opProgress.job",
 						"title": "{Verbing}…",
-						"asks": "a job started now (Copying, Moving, Deleting, Syncing, Unpacking, Packing, Downloading; else Working)"
+						"asks": "a job started now (Copying, Moving, Deleting, Moving to the trash, Syncing, Unpacking, Packing, Downloading; else Working)"
+					}
+				]
+			}
+		},
+		{
+			"id": "trash",
+			"title": "Trash",
+			"fields": [
+				"trash.items"
+			],
+			"buttons": [
+				"trash.x",
+				"trash.empty",
+				"trash.close",
+				"trash.restore",
+				"trash.remove"
+			],
+			"layout": {
+				"title": "Trash",
+				"close": true,
+				"items": [
+					{
+						"text": "{text}",
+						"shows": "trashNotListed"
+					},
+					{
+						"list": "trash.items",
+						"row": [
+							{
+								"icon": "the item's kind: a folder's or a file's"
+							},
+							{
+								"text": "{name}"
+							},
+							{
+								"text": "{location}",
+								"about": "where it was, where Restore puts it back"
+							},
+							{
+								"text": "{deleted}",
+								"about": "when it was moved in, as the lists write a time; empty where the trash does not say"
+							},
+							{
+								"text": "{size}",
+								"about": "a file's size; none for a folder"
+							},
+							{
+								"buttons": [
+									"trash.restore"
+								]
+							},
+							{
+								"buttons": [
+									"trash.remove"
+								]
+							}
+						],
+						"empty": "The trash is empty",
+						"loading": "Reading the trash…"
+					}
+				],
+				"footer": [
+					{
+						"button": "trash.empty",
+						"label": "Empty the trash",
+						"icon": "icon-trash",
+						"dimmed": [
+							"trashEmptyOrNotListed"
+						],
+						"side": "left"
+					},
+					{
+						"button": "trash.close",
+						"label": "Close",
+						"side": "right",
+						"primary": true
 					}
 				]
 			}
@@ -4419,7 +4614,7 @@
 							},
 							{
 								"text": "{what} → {where}",
-								"about": "a delete: {what} and a skull; a sync job's: (sync: {name}) after"
+								"about": "a delete for good: {what} and a skull (to the trash: no skull); a sync job's: (sync: {name}) after"
 							},
 							{
 								"text": "{PHASE}",
@@ -4444,7 +4639,8 @@
 								]
 							},
 							{
-								"text": "{KIND}"
+								"text": "{KIND}",
+								"about": "the job's kind; a delete to the trash: TRASH"
 							}
 						],
 						"empty": "empty"
@@ -5053,6 +5249,8 @@
 		"viewerColoured": "the quick viewer colours its text by its language (commanderd's lexers)",
 		"viewerNoLayout": "the quick viewer's language has no layout for reading (JSON and XML have one), or it shows hex",
 		"viewerFormatted": "the quick viewer shows the file laid out for reading (a virtual view: the file is not changed)",
-		"alwaysHidden": "never shown (kept for the old UI's markup)"
+		"alwaysHidden": "never shown (kept for the old UI's markup)",
+		"trashNotListed": "the daemon's system does not let its trash be listed nor emptied (macOS: Finder's Trash); the note says so",
+		"trashEmptyOrNotListed": "the trash holds nothing, or is not listed (macOS)"
 	}
 }

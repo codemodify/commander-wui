@@ -1087,6 +1087,10 @@
           <button type="button" id="settings-ssh-client-add" data-ui="settings.sshClientAdd" data-action="addProgram" data-shows="alwaysHidden" class="icon-btn" title="Add SSH client"><svg class="glyph"><use href="#icon-file-new"/></svg></button>
           <button type="button" id="settings-ssh-client-del" data-ui="settings.sshClientRemove" data-action="removeProgram" data-shows="alwaysHidden" class="icon-btn" title="Remove selected SSH client"><svg class="glyph"><use href="#icon-trash"/></svg></button>
         </div>
+        <label for="settings-delete-mode" style="color:var(--fg-dim);font-size:calc(12px * var(--text-scale))">Delete (F8)</label>
+        <div style="display:flex;gap:4px;align-items:center">
+          <select id="settings-delete-mode" data-ui="settings.deleteMode" data-about="what a delete does on the daemon's disk: move to the trash (the default) or delete for good; in an archive or on a connection, always for good" style="flex:1 1 auto"><option value="trash">Move to the trash</option><option value="forever">Delete for good</option></select>
+        </div>
         <div style="grid-column:2;justify-self:start;display:flex;align-items:center;gap:6px">
           <input type="checkbox" id="settings-dblclick-open" data-ui="settings.doubleClick" style="margin:0;width:13px;height:13px;flex:0 0 auto">
           <label for="settings-dblclick-open" style="font-size:calc(12px * var(--text-scale));cursor:pointer">Double-click opens file with the OS default application</label>
@@ -1233,6 +1237,17 @@
     <div class="dlg-footer">
       <button type="button" id="op-progress-cancel" data-ui="opProgress.cancel" data-action="cancel" class="cancel">Cancel</button>
       <button type="button" id="op-progress-background" data-ui="opProgress.background" data-action="background" class="primary">Q</button>
+    </div>
+  </dialog>
+  <dialog id="trash-dialog" data-ui="trash">
+    <div class="dlg-header"><span>Trash</span><button type="button" class="dlg-x" data-ui="trash.x" data-action="close" aria-label="Close"><svg class="glyph"><use href="#icon-close"/></svg></button></div>
+    <div class="dlg-body" style="min-width:520px">
+      <div id="trash-note" data-text="{text}" data-shows="trashNotListed" hidden style="margin:0 0 8px 0;color:var(--fg-dim);font-size:calc(12px * var(--text-scale));white-space:pre-wrap"></div>
+      <div id="trash-body" data-ui="trash.items" data-kind="list" style="max-height:50vh;overflow:auto"></div>
+    </div>
+    <div class="dlg-footer">
+      <button type="button" id="trash-empty" data-ui="trash.empty" data-action="emptyTrash" data-dimmed="trashEmptyOrNotListed"><svg class="glyph"><use href="#icon-trash"/></svg> <span>Empty the trash</span></button>
+      <button type="button" id="trash-close" data-ui="trash.close" data-action="close" class="primary">Close</button>
     </div>
   </dialog>
   <dialog id="ops-queue-dialog" data-ui="opsQueue">

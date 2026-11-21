@@ -42,7 +42,7 @@ export function initJobs(app: App): void {
 			dialog.showModal();
 		}
 		const view = shown(job, app.progress.of(job.id));
-		byId("op-progress-title").textContent = verb(job.kind);
+		byId("op-progress-title").textContent = verb(job.kind, job.trash);
 		byId("op-progress-file").textContent = view.file || " ";
 		bar("op-progress-bar", "op-progress-pct", view.total);
 		bar("op-progress-cur-bar", "op-progress-cur-pct", view.current);
@@ -106,7 +106,7 @@ export function initJobs(app: App): void {
 		const text = make("span", { style: "display:inline-flex;align-items:center;gap:6px;min-width:0;overflow:hidden" });
 		text.title = where ? `${what} → ${where}` : what;
 		text.appendChild(make("span", { text: what, style: "overflow:hidden;text-overflow:ellipsis;white-space:nowrap" }));
-		if (job.kind === "delete") text.appendChild(glyph("icon-skull"));
+		if (job.kind === "delete" && !job.trash) text.appendChild(glyph("icon-skull")); // for good
 		else if (where) text.appendChild(make("span", { text: ` → ${where}`, style: "overflow:hidden;text-overflow:ellipsis;white-space:nowrap" }));
 		if (job.pairing) {
 			const pairing = app.workspace.state?.pairings.find((found) => found.id === job.pairing);

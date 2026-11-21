@@ -11,6 +11,7 @@ import { initPairings } from "./pairings.ts";
 import { initQuestions } from "./questionsui.ts";
 import { initSettings } from "./settings.ts";
 import { initTerminals } from "./terminals.ts";
+import { initTrash } from "./trash.ts";
 import { initViewer } from "./viewer.ts";
 
 export function initFeatures(app: App): void {
@@ -21,5 +22,6 @@ export function initFeatures(app: App): void {
 	initQuestions(app);
 	initPairings(app);
 	initSettings(app);
+	initTrash(app);
 	initHeader(app);
 }
