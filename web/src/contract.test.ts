@@ -108,6 +108,7 @@ test("contract: a question that loses data defaults to the answer that loses non
 		"confirm.removeConnection": "confirm.cancel",
 		"opConfirm.delete": "opConfirm.cancel",
 		"overwrite.conflict": "overwrite.skip",
+		"question.confirmCancelFirst": "question.cancel",
 	});
 });
 

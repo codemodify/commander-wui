@@ -121,7 +121,8 @@ export function initQuestions(app: App): void {
 		ask.cancel.onclick = () => settle(askAnswer(question, false));
 		showing = { id: question.id, dialog: ask.dialog, fallback: askAnswer(question, false), settled: false };
 		ask.dialog.showModal();
-		setTimeout(() => (laid.field === "none" ? ask.ok : ask.field).focus(), 0);
+		// a yes that loses something (a host's key replaced): the keys on No (R211)
+		setTimeout(() => (laid.field !== "none" ? ask.field : question.cancelFirst ? ask.cancel : ask.ok).focus(), 0);
 	};
 
 	const sync = () => {

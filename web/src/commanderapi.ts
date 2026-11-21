@@ -272,6 +272,7 @@ export interface Question {
 	link?: string;
 	code?: string;
 	conflict?: Conflict | null;
+	cancelFirst?: boolean;
 	asked: string;
 }
 

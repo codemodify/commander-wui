@@ -688,6 +688,13 @@ export const prompts = {
 	"question.text": { title: "Input", text: "{message}", asks: "the daemon asks for a line (its own title, when it gives one, in place of the prompt's)" },
 	"question.secret": { title: "Password", text: "{message}", asks: "the daemon asks for a password (masked)" },
 	"question.confirm": { title: "Confirm", text: "{message}", buttons: { "question.ok": "Yes", "question.cancel": "No" }, asks: "the daemon asks yes or no (no field)" },
+	"question.confirmCancelFirst": {
+		title: "Confirm",
+		text: "{message}",
+		buttons: { "question.ok": "Yes", "question.cancel": "No" },
+		default: "question.cancel",
+		asks: "the daemon asks yes or no where yes loses something (no field; Question.cancelFirst: an SSH host's known key replaced): No the default (R211)",
+	},
 	"viewerSearch.forward": { title: "Search", asks: "the quick viewer's search…" },
 	"viewerSearch.backward": { title: "Search backward", asks: "the quick viewer's search backward…" },
 	"upload.files": { text: "Transferring {count} {files}…", asks: "places dropped on an SSH host's terminal ({files}: file or files)" },

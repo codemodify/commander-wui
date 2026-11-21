@@ -4733,6 +4733,17 @@
 							"question.cancel": "No"
 						},
 						"asks": "the daemon asks yes or no (no field)"
+					},
+					{
+						"id": "question.confirmCancelFirst",
+						"title": "Confirm",
+						"text": "{message}",
+						"buttons": {
+							"question.ok": "Yes",
+							"question.cancel": "No"
+						},
+						"default": "question.cancel",
+						"asks": "the daemon asks yes or no where yes loses something (no field; Question.cancelFirst: an SSH host's known key replaced): No the default (R211)"
 					}
 				]
 			}
