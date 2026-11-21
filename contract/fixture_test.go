@@ -37,6 +37,8 @@ func makeHome(t *testing.T, folder string) {
 	file("hello.txt", []byte("hello world\n"))
 	file("docs/readme.md", []byte("# Readme\n\nSome *markdown* with `code` and a [link](https://example.com).\n\n- one\n- two\n"))
 	file("docs/notes/todo.txt", []byte("plain text\nsecond line\n"))
+	// a Markdown file with HTML of its own: shown as text, dimmed, never as HTML (R321)
+	file("docs/notes/raw.md", []byte("Some <b>bold</b> words.\n\n<script>alert(1)</script>\n"))
 	// a one-line JSON file, for the quick viewer's colours and format for reading
 	file("docs/notes/data.json", []byte(`{"name":"commander","list":[1,2,3],"nested":{"ok":true,"none":null}}`))
 	// a big text (50 000 lines, 4.5 MB: more than the 4 MiB the viewer once
@@ -62,7 +64,7 @@ func makeHome(t *testing.T, folder string) {
 	}
 	// one time for every file, so that sorting by time is the same each run
 	when := time.Date(2026, 1, 2, 3, 4, 5, 0, time.UTC)
-	for _, name := range []string{"hello.txt", "docs/readme.md", "docs/big.txt", "docs/notes/todo.txt", "photos/pixel.png", "with space/a file.txt", ".hidden-file", "archive.zip"} {
+	for _, name := range []string{"hello.txt", "docs/readme.md", "docs/big.txt", "docs/notes/todo.txt", "docs/notes/raw.md", "photos/pixel.png", "with space/a file.txt", ".hidden-file", "archive.zip"} {
 		if err := os.Chtimes(filepath.Join(folder, filepath.FromSlash(name)), when, when); err != nil {
 			t.Fatal(err)
 		}

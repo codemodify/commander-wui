@@ -755,6 +755,9 @@
     .qv-md-inner p, .qv-md-inner ul, .qv-md-inner ol, .qv-md-inner blockquote { margin: 0.6em 0; }
     .qv-md-inner ul, .qv-md-inner ol { padding-left: 1.6em; }
     .qv-md-inner li { margin: 0.15em 0; }
+    /* a Markdown file's own HTML: text, dimmed, never HTML (the daemon escapes it; the owner, 2026-11-20, R321) */
+    .qv-md-inner .md-raw { color: var(--fg-dim); }
+    .qv-md-inner pre.md-raw { white-space: pre-wrap; font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 0.9em; margin: 0.6em 0; }
     .qv-md-inner code { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 0.9em; background: var(--panel-active); padding: 0 4px; border-radius: 3px; }
     .qv-md-inner pre { background: var(--panel); border: 1px solid var(--border-subtle); border-radius: 4px; padding: 8px 12px; overflow: auto; }
     .qv-md-inner pre code { background: transparent; padding: 0; }

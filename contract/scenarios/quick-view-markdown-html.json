@@ -1,0 +1,12 @@
+{
+	"about": "A Markdown file's own HTML shows in the quick viewer as text, dimmed, never as HTML: its tags as they are written (the owner, 2026-11-20, goframework R321)",
+	"steps": [
+		{ "go": "docs/notes" },
+		{ "cursor": "raw.md" },
+		{ "press": "Ctrl+Q" },
+		{ "expectViewer": true, "text": "<script>alert(1)</script>" },
+		{ "expectViewer": true, "text": "<b>" },
+		{ "press": "Ctrl+Q" },
+		{ "expectViewer": false }
+	]
+}
