@@ -202,3 +202,6 @@ commander-tui and commander-wui, and its rows in goframework's ledger,
 
 ## 2026-11-20: R211, destructive questions default to Cancel
 - Delete (the menu's and F8's), Remove sync pairing and remove connection open with Cancel as the default and the focus. OK and Delete keep their look and place. The contract prompts' `default` holds the three UIs together. The gate PASSES at scale 1.75. Details: ../commander/handover.md.
+
+## 2026-11-21: delete follows the setting, the trash view
+- Settings' "Delete (F8)": Move to the trash (default) or Delete for good. The question, action and progress words follow it (always for good in archives and on connections). A Trash dialog (Ctrl+Shift+F then B) lists the daemon's trash with Restore and Remove for good per item and Empty the trash. Details: ../commander/handover.md.
