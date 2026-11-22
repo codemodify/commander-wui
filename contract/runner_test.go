@@ -381,7 +381,9 @@ func (thisRef *run) reset() error {
 			return err
 		}
 	}
-	thisRef.process = apptest.Start(thisRef.t, thisRef.daemon, apptest.Options{Env: places.Environ(), Dir: places.Home, Output: thisRef.log})
+	// a delete's trash, and the trash view's, kept to the sample home's own (goframework R372): never a trash of the machine's
+	env := append(places.Environ(), "GOFRAMEWORK_VFS_TRASH_FOLDERS="+filepath.Join(places.Home, ".local", "share", "Trash"))
+	thisRef.process = apptest.Start(thisRef.t, thisRef.daemon, apptest.Options{Env: env, Dir: places.Home, Output: thisRef.log})
 	return nil
 }
 

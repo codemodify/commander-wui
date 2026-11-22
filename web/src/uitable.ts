@@ -24,9 +24,12 @@ export interface ButtonDef {
 	readonly icon?: string;
 	readonly iconWhen?: Readonly<Record<string, string>>;
 	readonly emoji?: string;
-	/** text is the words on the button; title its tooltip ("{name}" stands for what it is about). */
+	/** text is the words on the button; title its tooltip ("{name}" stands for what it is about); textWhen and
+	 * titleWhen other words while a condition holds. */
 	readonly text?: string;
 	readonly title: string;
+	readonly textWhen?: Readonly<Record<string, string>>;
+	readonly titleWhen?: Readonly<Record<string, string>>;
 	/** action is what it does: keytable.ts's Action or MenuAction where one is the same, else a name of its own. */
 	readonly action?: string;
 	/** shows is the condition the button shows under (always, when absent); dimmed the ones it is dimmed under; lit the one it is lit under. */
@@ -115,6 +118,7 @@ export const conditions: Readonly<Record<string, string>> = {
 	viewerNoLayout: "the quick viewer's language has no layout for reading (JSON and XML have one), or it shows hex",
 	viewerFormatted: "the quick viewer shows the file laid out for reading (a virtual view: the file is not changed)",
 	alwaysHidden: "never shown (kept for the old UI's markup)",
+	deleteForGood: "a delete in the pane is for good: Settings' Delete says Delete for good, or the pane shows an archive or a connection (else it moves to the trash)",
 	trashNotListed: "the daemon's system does not let its trash be listed nor emptied (macOS: Finder's Trash); the note says so",
 	trashEmptyOrNotListed: "the trash holds nothing, or is not listed (macOS)",
 };
@@ -138,7 +142,7 @@ export const buttons = {
 	"toolbar.properties": { where: "toolbar", icon: "icon-info", title: "Properties", action: "properties" },
 	"toolbar.mkdir": { where: "toolbar", icon: "icon-folder-new", title: "Create folder", action: "mkdir", dimmed: ["readOnly"] },
 	"toolbar.newFile": { where: "toolbar", icon: "icon-file-new", title: "Create file", action: "newFile", dimmed: ["readOnly"] },
-	"toolbar.delete": { where: "toolbar", icon: "icon-trash", title: "Delete", action: "delete", dimmed: ["readOnly"] },
+	"toolbar.delete": { where: "toolbar", icon: "icon-trash", title: "Move to the trash", titleWhen: { deleteForGood: "Delete for good" }, action: "delete", dimmed: ["readOnly"] },
 	"toolbar.clone": { where: "toolbar", icon: "icon-clone", title: "Clone", action: "clone", dimmed: ["readOnly"] },
 	"toolbar.symlink": { where: "toolbar", icon: "icon-link", title: "Symbolic Link", action: "symlink", dimmed: ["readOnly"] },
 	"toolbar.cut": { where: "toolbar", icon: "icon-cut", title: "Cut", action: "clipCut", dimmed: ["readOnly"] },
@@ -157,7 +161,9 @@ export const buttons = {
 	"footer.F5": { where: "footer", text: "F5 Copy", title: "F5 — Copy", action: "copy" },
 	"footer.F6": { where: "footer", text: "F6 Move", title: "F6 — Move", action: "move" },
 	"footer.F7": { where: "footer", text: "F7 MkDir", title: "F7 — MkDir", action: "mkdir" },
-	"footer.F8": { where: "footer", text: "F8 Delete", title: "F8 — Delete", action: "delete" },
+	"footer.F8": {
+		where: "footer", text: "F8 Trash", title: "F8 — Trash", textWhen: { deleteForGood: "F8 Delete" }, titleWhen: { deleteForGood: "F8 — Delete" }, action: "delete",
+	},
 	"footer.F9": { where: "footer", text: "F9 Ops Q", title: "F9 — Ops Q", action: "jobs" },
 	"footer.F10": { where: "footer", text: "F10 Sync Jobs", title: "F10 — Sync Jobs", action: "pairings" },
 	"footer.opsDot": { where: "footer", kind: "mark", title: "No operations running", lit: "jobsBusy" },
@@ -214,7 +220,7 @@ export const toolbar: readonly (ToolbarID | "|" | " ")[] = [
 export type FooterID = Extract<ButtonID, `footer.F${number}`>;
 
 /** footer are the footer's shortcuts, in order: the key and the label (F9 and F10 sit on the right, each with a dot). */
-export const footer: readonly { readonly id: FooterID; readonly key: string; readonly label: string }[] = [
+export const footer: readonly { readonly id: FooterID; readonly key: string; readonly label: string; readonly labelWhen?: Readonly<Record<string, string>> }[] = [
 	{ id: "footer.F1", key: "F1", label: "Props" },
 	{ id: "footer.F2", key: "F2", label: "Rename" },
 	{ id: "footer.F3", key: "F3", label: "View" },
@@ -222,7 +228,7 @@ export const footer: readonly { readonly id: FooterID; readonly key: string; rea
 	{ id: "footer.F5", key: "F5", label: "Copy" },
 	{ id: "footer.F6", key: "F6", label: "Move" },
 	{ id: "footer.F7", key: "F7", label: "MkDir" },
-	{ id: "footer.F8", key: "F8", label: "Delete" },
+	{ id: "footer.F8", key: "F8", label: "Trash", labelWhen: { deleteForGood: "Delete" } },
 	{ id: "footer.F9", key: "F9", label: "Ops Q" },
 	{ id: "footer.F10", key: "F10", label: "Sync Jobs" },
 ];
@@ -275,7 +281,7 @@ export const menus = {
 			{ id: "note", label: "note", icon: "icon-form-edit" },
 			{ id: "sync", label: "sync", icon: "icon-sync", dimmed: ["notOneFolder", "noOtherFolder"] },
 			"-",
-			{ id: "delete", label: "delete", icon: "icon-trash", dimmed: ["readOnly"] },
+			{ id: "delete", label: "move to the trash", labelWhen: { deleteForGood: "delete for good" }, icon: "icon-trash", dimmed: ["readOnly"] },
 			{ id: "rename", label: "rename", icon: "icon-edit", dimmed: ["readOnly", "notOne"] },
 			{ id: "clone", label: "clone", icon: "icon-clone", dimmed: ["readOnly"] },
 			{ id: "symlink", label: "sym-link", icon: "icon-link", dimmed: ["readOnly"] },

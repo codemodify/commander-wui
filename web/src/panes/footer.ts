@@ -4,6 +4,20 @@
 
 import { footer, type FooterID } from "../uitable.ts";
 
+/** paintFooterWords shows the footer's words where they follow a condition (F8: Trash, or Delete where deleteForGood holds). */
+export function paintFooterWords(holds: (condition: string) => boolean): void {
+	for (const { id, key, label, labelWhen } of footer) {
+		if (!labelWhen) continue;
+		const condition = Object.keys(labelWhen).find(holds);
+		const text = condition ? labelWhen[condition]! : label;
+		const button = document.querySelector<HTMLElement>(`#shortcut-bar [data-ui="${id}"], #shortcut-bar-right [data-ui="${id}"]`);
+		const shown = button?.querySelector<HTMLElement>(".sc-label");
+		if (!button || !shown || shown.textContent === text) continue;
+		shown.textContent = text;
+		button.title = `${key} — ${text}`;
+	}
+}
+
 /** buildFooter puts the footer's buttons (uitable.ts's footer) in it, each running what runs gives it. */
 export function buildFooter(runs: Record<FooterID, () => void>): void {
 	const left: HTMLElement[] = [];

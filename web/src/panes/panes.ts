@@ -6,7 +6,7 @@ import { panes as paneIDs, type App, type PaneID } from "../app.ts";
 import type { ArchiveFormat, SourceDescription } from "../commanderapi.ts";
 import { Actions } from "./actions.ts";
 import { Chrome } from "./chrome.ts";
-import { buildFooter } from "./footer.ts";
+import { buildFooter, paintFooterWords } from "./footer.ts";
 import { wireKeys } from "./keys.ts";
 import { wireMenu } from "./menu.ts";
 import { PaneView } from "./pane.ts";
@@ -127,6 +127,9 @@ export function initPanes(app: App): void {
 			for (const id of paneIDs) syncPane(id);
 		}
 		if (changed.whole || changed.stash) stash.render();
+		// F8's word follows the setting and the active pane's place (the owner, 2026-11-21)
+		paintFooterWords((condition) => condition === "deleteForGood" && actions.deleteForGood(active()));
+		if (changed.whole || changed.settings) for (const id of paneIDs) chromes.get(id)!.render();
 	});
 
 	void loadColumns().then((columns) => {

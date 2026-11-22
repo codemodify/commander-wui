@@ -214,6 +214,12 @@ export class Actions {
 		if (await this.start({ kind, sources, target, excludes: answer.excludes, queue: answer.action === "queue" })) pane.clearSelection();
 	}
 
+	/** deleteForGood tells whether a delete in a pane is for good: the setting says so, or the pane shows an archive or a connection (the words follow it: deleteForGood). */
+	deleteForGood(id: PaneID): boolean {
+		const folder = this.pane(id).folder();
+		return this.settings()[DeleteModeKey] === DeleteForGood || (!!folder && !onDisk(folder));
+	}
+
 	/**
 	 * remove deletes entries: asked with the op-confirm dialog (F8, Delete), or a plain confirmation (the menu). On the
 	 * daemon's disk it moves them to the trash unless the setting says for good (the owner, 2026-11-21); in an archive
@@ -224,7 +230,7 @@ export class Actions {
 		if (items.length === 0 || pane.readOnly()) return;
 		const what = label(items.map((item) => item.entry.name));
 		const sources = items.map((item) => pane.placeOf(item));
-		const toTrash = this.settings()[DeleteModeKey] !== DeleteForGood && sources.every(onDisk);
+		const toTrash = !this.deleteForGood(id) && sources.every(onDisk);
 		let queue = false;
 		if (plain) {
 			if (!(await ask(toTrash ? "confirm.trash" : "confirm.deleteForGood", { what }))) return;
@@ -519,7 +525,7 @@ export class Actions {
 				disabled: !(one && item.folder && this.pane(there).folder()),
 				run: () => this.app.hooks.newPairing?.(place, this.pane(there).folder()!),
 			},
-			delete: { disabled: readOnly, run: () => void this.remove(id, items, true) },
+			delete: { label: this.deleteForGood(id) ? "delete for good" : "move to the trash", disabled: readOnly, run: () => void this.remove(id, items, true) },
 			rename: { disabled: readOnly || !one, run: () => void this.rename(id, item) },
 			clone: { disabled: readOnly, run: () => void this.clone(id, items) },
 			symlink: { disabled: readOnly, run: () => void this.symlink(id, items) },

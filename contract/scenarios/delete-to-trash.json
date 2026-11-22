@@ -1,0 +1,11 @@
+{
+	"about": "F8 on the daemon's disk moves to the trash (the setting's default; the owner, 2026-11-21): the file in the home's own trash (XDG_DATA_HOME's), not deleted. The trash view itself, which lists every trash the user has (goframework R372), is checked in the VM (e2e/smoke/vm.py), never on a host",
+	"steps": [
+		{ "cursor": "hello.txt" },
+		{ "press": "F8" },
+		{ "expectDialog": "opConfirm" },
+		{ "click": "opConfirm.ok" },
+		{ "expectNoFile": "hello.txt" },
+		{ "expectFile": ".local/share/Trash/files/hello.txt", "content": "hello world\n" }
+	]
+}

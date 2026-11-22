@@ -1858,8 +1858,11 @@
 			"id": "toolbar.delete",
 			"where": "toolbar",
 			"kind": "button",
-			"title": "Delete",
+			"title": "Move to the trash",
 			"icon": "icon-trash",
+			"titleWhen": {
+				"deleteForGood": "Delete for good"
+			},
 			"action": "delete",
 			"dimmed": [
 				"readOnly"
@@ -2016,8 +2019,14 @@
 			"id": "footer.F8",
 			"where": "footer",
 			"kind": "button",
-			"title": "F8 — Delete",
-			"text": "F8 Delete",
+			"title": "F8 — Trash",
+			"text": "F8 Trash",
+			"textWhen": {
+				"deleteForGood": "F8 Delete"
+			},
+			"titleWhen": {
+				"deleteForGood": "F8 — Delete"
+			},
 			"action": "delete"
 		},
 		{
@@ -2638,8 +2647,11 @@
 				"-",
 				{
 					"id": "delete",
-					"label": "delete",
+					"label": "move to the trash",
 					"icon": "icon-trash",
+					"labelWhen": {
+						"deleteForGood": "delete for good"
+					},
 					"dimmed": [
 						"readOnly"
 					]
@@ -5250,6 +5262,7 @@
 		"viewerNoLayout": "the quick viewer's language has no layout for reading (JSON and XML have one), or it shows hex",
 		"viewerFormatted": "the quick viewer shows the file laid out for reading (a virtual view: the file is not changed)",
 		"alwaysHidden": "never shown (kept for the old UI's markup)",
+		"deleteForGood": "a delete in the pane is for good: Settings' Delete says Delete for good, or the pane shows an archive or a connection (else it moves to the trash)",
 		"trashNotListed": "the daemon's system does not let its trash be listed nor emptied (macOS: Finder's Trash); the note says so",
 		"trashEmptyOrNotListed": "the trash holds nothing, or is not listed (macOS)"
 	}

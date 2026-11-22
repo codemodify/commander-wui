@@ -129,6 +129,8 @@ export interface Button {
 	emoji?: string;
 	text?: string;
 	title: string;
+	textWhen?: Record<string, string>;
+	titleWhen?: Record<string, string>;
 	action?: string;
 	menu?: string;
 	rightMenu?: string;
@@ -555,6 +557,8 @@ function fromTable(id: string, def: ButtonDef): Button {
 	if (def.iconWhen) button.iconWhen = { ...def.iconWhen };
 	if (def.emoji) button.emoji = def.emoji;
 	if (def.text) button.text = def.text;
+	if (def.textWhen) button.textWhen = { ...def.textWhen };
+	if (def.titleWhen) button.titleWhen = { ...def.titleWhen };
 	if (def.action) button.action = def.action;
 	if (def.shows) button.shows = def.shows;
 	if (def.dimmed) button.dimmed = [...def.dimmed];
@@ -728,7 +732,9 @@ export function generate(): Contract {
 	const used = (what: string, names: (string | undefined)[]) => {
 		for (const name of names) if (name && !conditionNames.has(name)) problems.push(`${what}: condition "${name}" is not in uitable.ts's conditions`);
 	};
-	for (const button of all.values()) used(button.id, [button.shows, button.lit, ...(button.dimmed ?? []), ...Object.keys(button.iconWhen ?? {})]);
+	for (const button of all.values()) {
+		used(button.id, [button.shows, button.lit, ...(button.dimmed ?? []), ...Object.keys(button.iconWhen ?? {}), ...Object.keys(button.textWhen ?? {}), ...Object.keys(button.titleWhen ?? {})]);
+	}
 	for (const field of fields) used(field.id, [field.shows, ...(field.dimmed ?? [])]);
 	const items = (menu: string, list: (MenuItem | "-")[]) => {
 		for (const item of list) {

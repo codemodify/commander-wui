@@ -474,7 +474,7 @@ export class Chrome {
 			element.type = "button";
 			element.className = "tool";
 			element.dataset.ui = id;
-			element.title = def.title;
+			element.title = def.titleWhen?.deleteForGood && this.actions.deleteForGood(this.id) ? def.titleWhen.deleteForGood : def.title;
 			element.appendChild(glyph(icon ?? def.icon!, ""));
 			element.disabled = disabled || (write && readOnly);
 			element.addEventListener("click", (event) => {
@@ -489,7 +489,7 @@ export class Chrome {
 			element.classList.toggle("active", on);
 			return element;
 		};
-		const signature = [tab.id, readOnly, pasteable, !!tab.showHidden, view.filterShown, view.searchShown, this.shared.os()].join("|");
+		const signature = [tab.id, readOnly, pasteable, !!tab.showHidden, view.filterShown, view.searchShown, this.shared.os(), this.actions.deleteForGood(this.id)].join("|");
 		if (this.pane.el.toolbar.dataset.signature === signature) return;
 		this.pane.el.toolbar.dataset.signature = signature;
 		const does: Record<ToolbarID, (() => HTMLElement) | undefined> = {
