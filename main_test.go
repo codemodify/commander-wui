@@ -9,6 +9,7 @@ import (
 	"strings"
 	"testing"
 
+	"goframework.io/app-plugin/client/ensure/webui"
 	httpserver "goframework.io/networking-http-server"
 	disk "goframework.io/vfs-source-disk"
 )
@@ -24,7 +25,7 @@ func TestPageAddress(t *testing.T) {
 		"localhost:50001":  "http://localhost:50001/",
 		"192.0.2.10:50001": "http://192.0.2.10:50001/",
 	} {
-		if got := pageAddress(listen); got != want {
+		if got := (webui.Page{Listen: listen}).Address(); got != want {
 			t.Errorf("%s: %s, want %s", listen, got, want)
 		}
 	}
@@ -35,11 +36,11 @@ func TestPageAddress(t *testing.T) {
 // browser in to the server's Launch.
 func TestTheLinkCommandsKey(t *testing.T) {
 	places := disk.Places{Runtime: filepath.Join(t.TempDir(), "run")}
-	server, err := launchKey(places)
+	server, err := page(places, Config{}).LaunchKey()
 	if err != nil {
 		t.Fatal(err)
 	}
-	command, err := launchKey(places)
+	command, err := page(places, Config{}).LaunchKey()
 	if err != nil || string(command) != string(server) {
 		t.Fatalf("the key read again: %v", err)
 	}
@@ -50,7 +51,7 @@ func TestTheLinkCommandsKey(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	link, err := httpserver.LaunchLink(command, pageAddress("127.0.0.1:50001"))
+	link, err := httpserver.LaunchLink(command, (webui.Page{Listen: "127.0.0.1:50001"}).Address())
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -112,9 +113,9 @@ func captured(t *testing.T, do func() error) string {
 func TestTheLinkCommandsBothWays(t *testing.T) {
 	places := disk.Places{Runtime: filepath.Join(t.TempDir(), "run")}
 	var opened []string
-	saved := openAddress
-	openAddress = func(address string) error { opened = append(opened, address); return nil }
-	defer func() { openAddress = saved }()
+	saved := openBrowser
+	openBrowser = func(address string) error { opened = append(opened, address); return nil }
+	defer func() { openBrowser = saved }()
 
 	off := Config{Listen: "0.0.0.0:50001"}
 	if got := captured(t, func() error { return giveLink("link", places, off) }); got != "http://127.0.0.1:50001/\n" {

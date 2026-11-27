@@ -34,7 +34,6 @@ import (
 	"net/http"
 	"os"
 	"path/filepath"
-	"strings"
 	"time"
 
 	"github.com/codemodify/commander-wui/internal/frontend"
@@ -42,12 +41,11 @@ import (
 	app "goframework.io/app-as-service"
 	"goframework.io/app-plugin/client/ensure"
 	"goframework.io/app-plugin/client/ensure/userservice"
+	"goframework.io/app-plugin/client/ensure/webui"
 	"goframework.io/app-spec/protocol/transport"
 	config "goframework.io/config-json"
 	source "goframework.io/config-source-file"
 	logconfig "goframework.io/logging-config"
-	httpserver "goframework.io/networking-http-server"
-	open "goframework.io/system-open"
 	disk "goframework.io/vfs-source-disk"
 )
 
@@ -149,7 +147,7 @@ func main() {
 		Logging: logconfig.Config{Level: logconfig.Info},
 		Start: func(ctx context.Context, a *app.Context[Config]) error {
 			settings := a.Config()
-			key, err := launchKey(places)
+			key, err := page(places, settings).LaunchKey()
 			if err != nil {
 				return err
 			}
@@ -189,7 +187,7 @@ func main() {
 			// the link is printed where only the person sees it: a terminal,
 			// not a log or a service's journal
 			if info, err := os.Stdout.Stat(); err == nil && info.Mode()&os.ModeCharDevice != 0 {
-				link, err := web.Link(pageAddress(listener.Addr().String()))
+				link, err := web.Link((webui.Page{Listen: listener.Addr().String()}).Address())
 				if err != nil {
 					return err
 				}
@@ -232,87 +230,42 @@ func ensureDaemon(places disk.Places, address string) func(ctx context.Context, 
 	}
 }
 
-// launchKey is the key the links are signed with: commander-wui.key's, made
-// when missing, only the user may read it.
-func launchKey(places disk.Places) ([]byte, error) {
-	text, err := transport.TokenFile(filepath.Join(places.Runtime, KeyFile))
-	if err != nil {
-		return nil, err
-	}
-	return []byte(text), nil
-}
-
 // giveLink prints a new launch link ("link"), or opens it in the default
 // browser ("open") through a page in the runtime folder that sends the
 // browser on, so that the link is never on a command line other users of
 // the machine may read (xdg-open's, the browser's). With sign-in off, the
 // page's plain address, printed or opened as it is: it holds no secret.
-// "open" first starts the server when none answers (serving), so that
-// App Katalog's Run reaches the page whether it runs or not.
+// "open" first starts the server when none answers (webui.Page.Open), so
+// that App Katalog's Run reaches the page whether it runs or not.
 func giveLink(how string, places disk.Places, settings Config) error {
 	if how == "open" {
-		var args []string
-		if settings.SignIn {
-			args = append(args, SignInFlag)
-		}
-		if err := serving("commander-wui", settings.Listen, args, places); err != nil {
-			return err
-		}
+		return page(places, settings).Open(context.Background())
 	}
-	if !settings.SignIn {
-		address := pageAddress(settings.Listen)
-		if how == "link" {
-			fmt.Println(address)
-			return nil
-		}
-		return openAddress(address)
-	}
-	key, err := launchKey(places)
+	link, err := page(places, settings).Link()
 	if err != nil {
 		return err
 	}
-	link, err := httpserver.LaunchLink(key, pageAddress(settings.Listen))
-	if err != nil {
-		return err
-	}
-	if how == "link" {
-		fmt.Println(link)
-		return nil
-	}
-	page := filepath.Join(places.Runtime, "commander-wui-open.html")
-	escaped := strings.NewReplacer("&", "&amp;", `"`, "&quot;", "<", "&lt;", ">", "&gt;").Replace(link)
-	content := "<!doctype html><meta charset=utf-8><meta name=referrer content=no-referrer><meta http-equiv=refresh content=\"0;url=" + escaped + "\"><title>commander</title><a href=\"" + escaped + "\">commander</a>\n"
-	os.Remove(page)
-	file, err := os.OpenFile(page, os.O_CREATE|os.O_EXCL|os.O_WRONLY, 0o600)
-	if err != nil {
-		return err
-	}
-	if _, err := file.WriteString(content); err != nil {
-		file.Close()
-		return err
-	}
-	if err := file.Close(); err != nil {
-		return err
-	}
-	return open.File(page)
+	_, err = fmt.Println(link)
+	return err
 }
 
-// openAddress opens the page's plain address in the default browser; a
-// variable, for tests.
-var openAddress = func(address string) error { return open.URI(address, "http") }
+// The tests' hooks: nil, ensure.Daemon and the user's browser.
+var (
+	startServing func(context.Context, ensure.Options) (ensure.Result, error)
+	openBrowser  func(target string) error
+)
 
-// pageAddress is the page's address for a link, from where the server
-// listens: an address of every interface (0.0.0.0, ::, none) is reached at
-// 127.0.0.1.
-func pageAddress(listen string) string {
-	host, port, err := net.SplitHostPort(listen)
-	if err != nil {
-		return "http://" + listen + "/"
+// page is the web UI's page for its "open" and "link" commands and its
+// server's launch key (goframework's app-plugin/client/ensure/webui, R408):
+// "open" starts the server when nothing answers (App Katalog's Run starts
+// "<wui> open"), the sign-in passed on.
+func page(places disk.Places, settings Config) webui.Page {
+	p := webui.Page{Name: "commander-wui", Title: "commander", Listen: settings.Listen, SignIn: settings.SignIn,
+		Runtime: places.Runtime, Logs: places.Logs, Start: startServing, Browser: openBrowser}
+	if settings.SignIn {
+		p.Args = []string{SignInFlag}
 	}
-	if ip := net.ParseIP(host); host == "" || ip != nil && ip.IsUnspecified() {
-		host = "127.0.0.1"
-	}
-	return "http://" + net.JoinHostPort(host, port) + "/"
+	return p
 }
 
 func fail(err error) {
