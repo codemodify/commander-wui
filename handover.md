@@ -7,6 +7,10 @@ to commanderd). The four repositories are handed over together: read
 commander-tui and commander-wui, and its rows in goframework's ledger,
 `/home/user/go/src/goframework.io/app-requests.md`.
 
+## 2026-11-27: webui
+
+- The owner, 2026-11-27: the WUI's open and link are goframework's app-plugin/client/ensure/webui (R408), its own serve.go and open-page code gone; checked on desk offline: with nothing running, link printed the address, open started the server and the page answered.
+
 ## 2026-11-26: Run
 
 - The owner, 2026-11-26: `open` starts the server when nothing answers (serve.go, the suite's one shape: app-plugin/client/ensure at the page's address, this program, under a lock in commander's runtime folder, 10 s), then opens the signed link; App Katalog's Run starts `commander-wui open` (test: TestOpenStartsTheServerFirst).
