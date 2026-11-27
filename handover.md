@@ -7,6 +7,10 @@ to commanderd). The four repositories are handed over together: read
 commander-tui and commander-wui, and its rows in goframework's ledger,
 `/home/user/go/src/goframework.io/app-requests.md`.
 
+## 2026-11-26: Run
+
+- The owner, 2026-11-26: `open` starts the server when nothing answers (serve.go, the suite's one shape: app-plugin/client/ensure at the page's address, this program, under a lock in commander's runtime folder, 10 s), then opens the signed link; App Katalog's Run starts `commander-wui open` (test: TestOpenStartsTheServerFirst).
+
 ## where it stands
 
 - 2026-11-09, R25 (uncommitted): the proxy (internal/server/server.go's
