@@ -157,8 +157,8 @@ and the scenarios still run one after the other in one UI process.
 ## the runner, a UI's driver
 
 `./run` (`go test -run TestContract` in this folder; runner_test.go)
-builds commanderd and commander-plugins from ../commander (linked in the
-plugins folder as the zip source), starts the daemon on the sample home,
+builds commanderd and commander-plugins from ../commander (side by side,
+commanderd.json's sources the zip one alone), starts the daemon on the sample home,
 runs each UI's driver that exists, one after the other, and prints the
 matrix scenario × UI (pass, fail @step, skip, missing, no driver) and each
 UI's coverage; it fails on any failure or missing result, and on a contract

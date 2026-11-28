@@ -201,7 +201,7 @@ func newRun(t *testing.T) *run {
 			t.Fatal(err)
 		}
 	}
-	for _, folder := range []string{work, filepath.Join(work, "bin"), filepath.Join(work, "plugins")} {
+	for _, folder := range []string{work, filepath.Join(work, "bin")} {
 		if err := os.MkdirAll(folder, 0o755); err != nil {
 			t.Fatal(err)
 		}
@@ -213,17 +213,9 @@ func newRun(t *testing.T) *run {
 	}
 	copyFile(t, apptest.Build(t, "github.com/codemodify/commander/daemon"), bin["commanderd"])
 	copyFile(t, apptest.Build(t, "github.com/codemodify/commander/plugins/commander-plugins"), bin["commander-plugins"])
-	// commander's sources are one program, linked once a source in the
-	// plugins folder (goframework R29): a hard link, or a symbolic one
-	for _, source := range []string{"zip"} {
-		link := filepath.Join(work, "plugins", "commander-plugin-fs-"+source)
-		os.Remove(link)
-		if os.Link(bin["commander-plugins"], link) != nil {
-			if err := os.Symlink(bin["commander-plugins"], link); err != nil {
-				t.Fatal(err)
-			}
-		}
-	}
+	// commander's sources are one program beside commanderd, which starts
+	// it by name once a source commanderd.json's sources names (the owner,
+	// 2026-11-28): the zip source alone here
 	fixture := filepath.Join(work, "fixture")
 	if err := os.RemoveAll(fixture); err != nil {
 		t.Fatal(err)
@@ -248,7 +240,7 @@ func newRun(t *testing.T) *run {
 	settings, _ := json.MarshalIndent(map[string]any{
 		"listen":      []string{"unix://" + socket, fmt.Sprintf("ws://127.0.0.1:%d/clients", daemonPort)},
 		"origins":     origins,
-		"plugins":     []string{filepath.Join(work, "plugins")},
+		"sources":     []string{"zip"},
 		"pluginsPoll": 0,
 	}, "", "\t")
 	if err := os.MkdirAll(filepath.Join(places.Config, "commander"), 0o700); err != nil {
@@ -286,7 +278,7 @@ func newRun(t *testing.T) *run {
 		session: session{
 			Daemon: fmt.Sprintf("ws://127.0.0.1:%d/clients", daemonPort), Socket: socket, Home: places.Home,
 			Token: filepath.Join(filepath.Dir(socket), "commanderd.token"),
-			Env: environment(places), Ports: ports, Work: work, Bin: bin,
+			Env:   environment(places), Ports: ports, Work: work, Bin: bin,
 			Reset: []string{program, resetCommand, resetSocket},
 		}}
 	t.Cleanup(func() {
